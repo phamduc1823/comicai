@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNotificationStore } from '@/stores/notification'
 import type { NotificationItem } from '@/types/notification'
@@ -82,6 +82,50 @@ function formatRelativeTime(isoString: string | null): string {
   }
 }
 
+function getItemIcon(item: NotificationItem): string {
+  switch (item.type) {
+    case 'post_liked':
+      return '❤️'
+    case 'creator_application_approved':
+      return '✍️'
+    case 'creator_application_rejected':
+      return '❌'
+    case 'creator_application_submitted':
+      return '📝'
+    case 'report_submitted':
+      return '🚩'
+    case 'comic_submitted_for_review':
+    case 'comic_changes_submitted':
+      return '📚'
+    case 'comic_changes_review_result':
+      return '📚'
+    case 'chapter_submitted_for_review':
+      return '📑'
+    case 'error_feedback_submitted':
+      return '⚠️'
+    case 'content_violation_warning':
+      return '⚠️'
+    case 'report_processed':
+      return '📋'
+    case 'wallet_refund':
+      return '🪙'
+    case 'account_status_changed':
+      return '🛡️'
+    case 'creator_privilege_changed':
+      return '✍️'
+    case 'user_followed':
+      return '👤'
+    case 'new_chapter_published':
+      return '📖'
+    case 'creator_revenue_received':
+      return '🪙'
+    case 'system_broadcast':
+      return '📢'
+    default:
+      return '💬'
+  }
+}
+
 function resolveNotificationRoute(item: NotificationItem): string | { path: string; query?: Record<string, string> } | null {
   if (item.target?.type === 'conversation' && item.target.id) {
     // Strictly navigate using conversation_id so lazy conversation creation (CAI-MSG-01) is preserved
@@ -95,8 +139,39 @@ function resolveNotificationRoute(item: NotificationItem): string | { path: stri
     return `/posts/${item.target.id}`
   }
 
-  if (item.target?.type === 'comic' && item.target.id) {
-    return `/comics/${item.target.id}`
+  if (item.type === 'comic_changes_review_result' || item.type === 'comic_review_result') {
+    const slug = (item.target as any)?.slug || (item as any)?.comic_slug
+    if (slug) return `/comics/${slug}`
+    if (item.target?.url && typeof item.target.url === 'string' && item.target.url.startsWith('/') && !item.target.url.startsWith('//')) {
+      return item.target.url
+    }
+    const comicId = item.target?.id || (item as any)?.comic_id || (item as any)?.meta?.comic_id
+    if (comicId) return `/comics/${comicId}`
+    return '/comics'
+  }
+
+  if (item.type === 'comic_submitted_for_review' || item.target?.type === 'comic_moderation') {
+    return {
+      path: '/admin/moderation/comics',
+      query: { type: 'new' },
+    }
+  }
+
+  if (item.type === 'comic_changes_submitted' || item.target?.type === 'comic_changes_moderation') {
+    return {
+      path: '/admin/moderation/comics',
+      query: { type: 'changes' },
+    }
+  }
+
+  if (item.target?.type === 'comic') {
+    const slug = (item.target as any)?.slug || (item as any)?.comic_slug
+    if (slug) return `/comics/${slug}`
+    if (item.target?.url && typeof item.target.url === 'string' && item.target.url.startsWith('/') && !item.target.url.startsWith('//')) {
+      return item.target.url
+    }
+    if (item.target.id) return `/comics/${item.target.id}`
+    return '/comics'
   }
 
   if (item.target?.type === 'chapter') {
@@ -107,16 +182,73 @@ function resolveNotificationRoute(item: NotificationItem): string | { path: stri
     return item.target.url || '/become-creator'
   }
 
+  if (item.target?.type === 'creator_application_moderation' && item.target.id) {
+    return `/admin/creator-applications/${item.target.id}`
+  }
+
+  if (item.target?.type === 'report_moderation') {
+    return `/admin/reports`
+  }
+
+  if (item.target?.type === 'comic_changes_moderation') {
+    return {
+      path: '/admin/moderation/comics',
+      query: { type: 'changes' },
+    }
+  }
+
+  if (item.target?.type === 'chapter_moderation') {
+    return `/admin/moderation/chapters`
+  }
+
+  if (item.type === 'creator_revenue_received' || item.target?.type === 'wallet') {
+    return '/wallet'
+  }
+
+  if (item.target?.type === 'error_feedback') {
+    return `/admin/dashboard`
+  }
+
   if (item.target?.type === 'comic_moderation') {
     return item.target.url || (item.target.id ? `/admin/comics/${item.target.id}` : '/admin/moderation/comics')
   }
 
   if (item.target?.type === 'creator_comic') {
+    if (typeof item.target.url === 'string' && /^\/creator\/comics\/\d+$/.test(item.target.url)) {
+      return item.target.url.replace('/creator/comics/', '/comics/')
+    }
     return item.target.url || (item.target.id ? `/creator/comics/${item.target.id}/chapters` : '/creator/comics')
+  }
+
+  if (item.target?.type === 'wallet') {
+    return '/wallet'
+  }
+
+  if (item.target?.type === 'report_result') {
+    return '/community'
+  }
+
+  if (item.target?.type === 'content_violation') {
+    return item.target.url || '/community'
+  }
+
+  if (item.target?.type === 'user_profile') {
+    return '/profile'
+  }
+
+  if (item.target?.type === 'creator_privilege') {
+    return item.target.url || '/'
+  }
+
+  if (item.target?.type === 'system') {
+    return item.target.url || '/'
   }
 
   const rawUrl = item.target?.url
   if (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//')) {
+    if (/^\/creator\/comics\/\d+$/.test(rawUrl)) {
+      return rawUrl.replace('/creator/comics/', '/comics/')
+    }
     return rawUrl
   }
 
@@ -133,7 +265,20 @@ async function handleNotificationClick(item: NotificationItem) {
   closePanel()
 
   if (destination) {
-    await router.push(destination)
+    try {
+      await router.push(destination)
+    } catch {
+      // Ignore NavigationDuplicated or redundant navigation errors
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app:notification-navigated', { detail: item }))
+    }
+    await nextTick()
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      document.documentElement.scrollTop = 0
+      document.body.scrollTop = 0
+    }
   }
 }
 
@@ -296,7 +441,7 @@ function handleLoadMore() {
                   }"
                   aria-hidden="true"
                 >
-                  {{ item.type === 'post_liked' ? '❤️' : (item.type === 'creator_application_approved' ? '✍️' : (item.type === 'creator_application_rejected' ? '❌' : '💬')) }}
+                  {{ getItemIcon(item) }}
                 </span>
               </div>
 

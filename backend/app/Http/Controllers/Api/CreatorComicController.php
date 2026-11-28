@@ -118,6 +118,19 @@ class CreatorComicController extends Controller
                 $comic->age_rating = $validated['age_rating'] ?? '13+';
                 $comic->status = $validated['status'] ?? 'ongoing';
                 $comic->approval_status = 'draft'; // Strictly draft on creation
+
+                $isVip = array_key_exists('is_vip', $validated)
+                    ? filter_var($validated['is_vip'], FILTER_VALIDATE_BOOLEAN)
+                    : false;
+                $minPrice = (int) config('vip.comic_pricing.min_price', 10);
+                $maxPrice = (int) config('vip.comic_pricing.max_price', 500);
+                $price = $isVip ? (int) ($validated['price'] ?? $minPrice) : 0;
+                if ($isVip) {
+                    $price = max($minPrice, min($maxPrice, $price));
+                }
+
+                $comic->is_vip = $isVip;
+                $comic->price = $price;
                 $comic->approved_by = null;
                 $comic->approved_at = null;
                 $comic->rejection_reason = null;
@@ -278,12 +291,27 @@ class CreatorComicController extends Controller
                         ? array_values(array_unique(array_map('intval', $validated['tags'])))
                         : $locked->tags->pluck('id')->map(fn ($id) => (int) $id)->all();
 
+                    $minPrice = (int) config('vip.comic_pricing.min_price', 10);
+                    $maxPrice = (int) config('vip.comic_pricing.max_price', 500);
+
+                    $isVip = array_key_exists('is_vip', $validated)
+                        ? filter_var($validated['is_vip'], FILTER_VALIDATE_BOOLEAN)
+                        : (bool) $locked->is_vip;
+
+                    $price = array_key_exists('price', $validated)
+                        ? (int) $validated['price']
+                        : (int) ($locked->price ?? $minPrice);
+
+                    $finalPrice = $isVip ? max($minPrice, min($maxPrice, $price)) : 0;
+
                     $locked->pending_changes = [
                         'title' => $validated['title'] ?? $locked->title,
                         'author_name' => $validated['author_name'] ?? $locked->author_name,
                         'description' => array_key_exists('description', $validated) ? $validated['description'] : $locked->description,
                         'cover_path' => $newCoverPath ?? $locked->cover_path,
                         'age_rating' => $validated['age_rating'] ?? $locked->age_rating,
+                        'is_vip' => $isVip,
+                        'price' => $finalPrice,
                         'genres' => $genreIds,
                         'tags' => $tagIds,
                         'submitted_at' => now()->toIso8601String(),
@@ -295,6 +323,9 @@ class CreatorComicController extends Controller
                 }
 
                 // 4. Branch B: Comic is in 'draft' or 'rejected'
+                $minPrice = (int) config('vip.comic_pricing.min_price', 10);
+                $maxPrice = (int) config('vip.comic_pricing.max_price', 500);
+
                 if (isset($validated['title'])) {
                     $locked->title = $validated['title'];
                 }
@@ -309,6 +340,18 @@ class CreatorComicController extends Controller
                 }
                 if (isset($validated['age_rating'])) {
                     $locked->age_rating = $validated['age_rating'];
+                }
+                if (array_key_exists('is_vip', $validated)) {
+                    $locked->is_vip = filter_var($validated['is_vip'], FILTER_VALIDATE_BOOLEAN);
+                    if (! $locked->is_vip) {
+                        $locked->price = 0;
+                    } elseif (isset($validated['price'])) {
+                        $locked->price = max($minPrice, min($maxPrice, (int) $validated['price']));
+                    } else {
+                        $locked->price = max($minPrice, min($maxPrice, (int) ($locked->price ?: $minPrice)));
+                    }
+                } elseif (isset($validated['price']) && $locked->is_vip) {
+                    $locked->price = max($minPrice, min($maxPrice, (int) $validated['price']));
                 }
                 if (isset($validated['status'])) {
                     $locked->status = $validated['status'];
@@ -354,6 +397,16 @@ class CreatorComicController extends Controller
         $comic->load(['genres', 'tags', 'user:id,name,avatar_path', 'approver:id,name']);
 
         if ($isApprovedBranch) {
+            $creator = $request->user();
+            if ($creator && $comic->pending_changes !== null) {
+                try {
+                    $batchKey = $comic->pending_changes['submitted_at'] ?? (string) time();
+                    app(NotificationService::class)->notifyComicChangesSubmitted($comic, $creator, $batchKey);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            }
+
             return response()->json([
                 'status' => 'success',
                 'message' => 'Bản chỉnh sửa quan trọng đã được gửi vào hàng đợi duyệt của Quản trị viên.',
@@ -431,9 +484,12 @@ class CreatorComicController extends Controller
             }
         }
 
+        $isResubmission = $comic->approval_status === 'rejected' || ! empty($comic->rejection_reason);
+
         DB::transaction(function () use ($comic, $selectedChapterIds) {
             $lockedComic = Comic::where('id', $comic->id)->lockForUpdate()->firstOrFail();
             $lockedComic->approval_status = 'pending';
+            $lockedComic->rejection_reason = null;
             $lockedComic->save();
 
             if (! empty($selectedChapterIds)) {
@@ -453,7 +509,14 @@ class CreatorComicController extends Controller
         // Notify admins with consolidated notification per comic submission batch
         $creator = $request->user();
         if ($creator) {
-            $notificationService->notifyComicSubmittedForReview($comic, $creator, $submittedCount);
+            $batchKey = (string) Str::uuid();
+            $notificationService->notifyComicSubmittedForReview(
+                $comic,
+                $creator,
+                $submittedCount,
+                $isResubmission,
+                $batchKey
+            );
         }
 
         $message = $submittedCount > 0
@@ -480,6 +543,9 @@ class CreatorComicController extends Controller
 
         $comic->approval_status = 'draft';
         $comic->save();
+
+        // Dismiss pending admin review notifications
+        app(\App\Services\NotificationService::class)->dismissPendingReviewsForComic($comic);
 
         return response()->json([
             'status' => 'success',

@@ -168,6 +168,29 @@ const statusDiff = computed(() => {
   return { current, proposed: proposed ?? current, isChanged }
 })
 
+function toBoolean(val: unknown): boolean {
+  if (typeof val === 'boolean') return val
+  if (typeof val === 'number') return val === 1
+  if (typeof val === 'string') return val === '1' || val.toLowerCase() === 'true'
+  return Boolean(val)
+}
+
+const isVipDiff = computed(() => {
+  if (!props.comic || !pendingChanges.value) return null
+  const current = toBoolean(props.comic.is_vip)
+  const proposed = 'is_vip' in pendingChanges.value ? toBoolean(pendingChanges.value.is_vip) : current
+  const isChanged = 'is_vip' in pendingChanges.value && proposed !== current
+  return { current, proposed, isChanged }
+})
+
+const priceDiff = computed(() => {
+  if (!props.comic || !pendingChanges.value) return null
+  const current = Number(props.comic.price ?? 0)
+  const proposed = 'price' in pendingChanges.value ? Number(pendingChanges.value.price ?? 0) : current
+  const isChanged = ('price' in pendingChanges.value || isVipDiff.value?.isChanged) && proposed !== current
+  return { current, proposed, isChanged }
+})
+
 const coverDiff = computed(() => {
   if (!props.comic || !pendingChanges.value) return null
   const currentPath = props.comic.cover_path
@@ -282,6 +305,8 @@ const totalChangesCount = computed(() => {
   if (authorDiff.value?.isChanged) count++
   if (ageRatingDiff.value?.isChanged) count++
   if (statusDiff.value?.isChanged) count++
+  if (isVipDiff.value?.isChanged) count++
+  if (priceDiff.value?.isChanged) count++
   if (genresDiff.value?.isChanged) count++
   if (tagsDiff.value?.isChanged) count++
   if (descDiff.value?.isChanged) count++
@@ -531,6 +556,68 @@ const totalChangesCount = computed(() => {
                   <div class="diff-col-value" :class="{ 'highlight-proposed': statusDiff.isChanged }">
                     <span class="value-label">Đề xuất:</span>
                     <span class="badge-pill font-semibold">{{ statusDiff.proposed }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VIP Type Diff -->
+              <div
+                v-if="isVipDiff"
+                class="diff-row"
+                :class="{ 'diff-row-changed': isVipDiff.isChanged }"
+              >
+                <div class="diff-col-field">
+                  <span class="field-title">Loại truyện (Phí đọc)</span>
+                  <span
+                    class="status-indicator"
+                    :class="isVipDiff.isChanged ? 'text-warning' : 'text-muted'"
+                  >
+                    {{ isVipDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                  </span>
+                </div>
+                <div class="diff-comparison-grid">
+                  <div class="diff-col-value">
+                    <span class="value-label">Hiện tại:</span>
+                    <span class="badge-pill" :class="isVipDiff.current ? 'badge-vip' : 'badge-free'">
+                      {{ isVipDiff.current ? '👑 Truyện VIP' : 'Miễn phí' }}
+                    </span>
+                  </div>
+                  <div class="diff-col-value" :class="{ 'highlight-proposed': isVipDiff.isChanged }">
+                    <span class="value-label">Đề xuất:</span>
+                    <span class="badge-pill font-semibold" :class="isVipDiff.proposed ? 'badge-vip' : 'badge-free'">
+                      {{ isVipDiff.proposed ? '👑 Truyện VIP' : 'Miễn phí' }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Price Diff -->
+              <div
+                v-if="priceDiff && (isVipDiff?.current || isVipDiff?.proposed || priceDiff.current > 0 || priceDiff.proposed > 0)"
+                class="diff-row"
+                :class="{ 'diff-row-changed': priceDiff.isChanged }"
+              >
+                <div class="diff-col-field">
+                  <span class="field-title">Giá mua trọn bộ (Coin)</span>
+                  <span
+                    class="status-indicator"
+                    :class="priceDiff.isChanged ? 'text-warning' : 'text-muted'"
+                  >
+                    {{ priceDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                  </span>
+                </div>
+                <div class="diff-comparison-grid">
+                  <div class="diff-col-value">
+                    <span class="value-label">Hiện tại:</span>
+                    <span class="text-content font-semibold">
+                      {{ priceDiff.current > 0 ? `${priceDiff.current} Coin` : '0 Coin (Miễn phí)' }}
+                    </span>
+                  </div>
+                  <div class="diff-col-value" :class="{ 'highlight-proposed': priceDiff.isChanged }">
+                    <span class="value-label">Đề xuất:</span>
+                    <span class="text-content font-semibold" :class="{ 'text-warning': priceDiff.isChanged }">
+                      {{ priceDiff.proposed > 0 ? `${priceDiff.proposed} Coin` : '0 Coin (Miễn phí)' }}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -971,6 +1058,18 @@ const totalChangesCount = computed(() => {
   border-radius: var(--radius-sm);
   font-size: var(--font-size-xs);
   color: var(--color-text-secondary);
+}
+
+.badge-vip {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fef08a;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.badge-free {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.3);
 }
 
 .cover-thumb-wrap {

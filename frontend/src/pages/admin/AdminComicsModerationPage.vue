@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import AdminComicDetailModal from '@/components/admin/AdminComicDetailModal.vue'
 import AdminComicDiffModal from '@/components/admin/AdminComicDiffModal.vue'
@@ -22,12 +23,66 @@ const paginationMeta = ref<PaginationMeta | null>(null)
 const availableGenres = ref<Genre[]>([])
 const availableTags = ref<Tag[]>([])
 
+const route = useRoute()
+
 // Filter & query states
 const filterType = ref<ModerationComicFilterType>('all')
 const searchInput = ref('')
 const debouncedQuery = ref('')
 const currentPage = ref(1)
 const perPage = ref(15)
+
+function syncFilterFromRoute() {
+  const queryType = route.query.type as string | undefined
+  if (queryType === 'changes' || queryType === 'new' || queryType === 'all') {
+    if (filterType.value !== queryType) {
+      filterType.value = queryType as ModerationComicFilterType
+      currentPage.value = 1
+    }
+  }
+}
+
+watch(
+  () => [route.path, route.query],
+  () => {
+    syncFilterFromRoute()
+    loadModerationComics()
+  },
+  { deep: true }
+)
+
+function onNotificationNavigated(event: Event) {
+  const customEvent = event as CustomEvent<any>
+  const detail = customEvent?.detail
+  if (detail?.type === 'comic_changes_submitted' || detail?.target?.type === 'comic_changes_moderation') {
+    filterType.value = 'changes'
+  } else if (detail?.type === 'comic_submitted_for_review' || detail?.target?.type === 'comic_moderation') {
+    filterType.value = 'new'
+  } else {
+    syncFilterFromRoute()
+  }
+  currentPage.value = 1
+  debouncedQuery.value = ''
+  searchInput.value = ''
+  loadModerationComics()
+}
+
+function onNotificationReceived(event: Event) {
+  const customEvent = event as CustomEvent<{ notification?: any }>
+  const notif = customEvent?.detail?.notification
+  if (notif?.type === 'comic_changes_submitted' || notif?.target?.type === 'comic_changes_moderation') {
+    if (filterType.value === 'all' || filterType.value === 'changes') {
+      loadModerationComics()
+    }
+  } else if (notif?.type === 'comic_submitted_for_review' || notif?.target?.type === 'comic_moderation') {
+    if (filterType.value === 'all' || filterType.value === 'new') {
+      loadModerationComics()
+    }
+  } else {
+    loadModerationComics()
+  }
+}
+
 
 // Loading & UI states
 const isLoading = ref(true)
@@ -449,13 +504,22 @@ function formatDate(isoString: string | null | undefined): string {
 
 // Lifecycle
 onMounted(() => {
+  syncFilterFromRoute()
   loadTaxonomies()
   loadModerationComics()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('app:notification-navigated', onNotificationNavigated)
+    window.addEventListener('app:notification-received', onNotificationReceived)
+  }
 })
 
 onUnmounted(() => {
   if (debounceTimer) clearTimeout(debounceTimer)
   if (toastTimer) clearTimeout(toastTimer)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('app:notification-navigated', onNotificationNavigated)
+    window.removeEventListener('app:notification-received', onNotificationReceived)
+  }
 })
 </script>
 

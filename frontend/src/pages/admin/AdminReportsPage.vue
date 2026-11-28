@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import { AdminService } from '@/services/adminService'
 import { getErrorMessage } from '@/services/httpClient'
@@ -261,8 +261,23 @@ function getTargetExcerpt(report: Report): string {
   }
 }
 
+function onDataRefresh() {
+  fetchReports(currentPage.value)
+}
+
 onMounted(() => {
   fetchReports(1)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('app:notification-navigated', onDataRefresh)
+    window.addEventListener('app:notification-received', onDataRefresh)
+  }
+})
+
+onUnmounted(() => {
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('app:notification-navigated', onDataRefresh)
+    window.removeEventListener('app:notification-received', onDataRefresh)
+  }
 })
 </script>
 

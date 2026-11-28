@@ -15,7 +15,8 @@ class ComicSubmittedForReviewNotification extends Notification
         public readonly Comic $comic,
         public readonly User $creator,
         public readonly int $chaptersCount = 0,
-        public readonly ?string $batchKey = null
+        public readonly ?string $batchKey = null,
+        public readonly bool $isResubmission = false
     ) {}
 
     /**
@@ -34,7 +35,7 @@ class ComicSubmittedForReviewNotification extends Notification
     public function dedupeKey(): string
     {
         $batch = $this->batchKey ?? ($this->comic->updated_at?->timestamp ?? time());
-        return self::KIND . ':' . $this->comic->id . ':c' . $this->chaptersCount . ':b' . $batch;
+        return self::KIND . ':' . $this->comic->id . ':c' . $this->chaptersCount . ':b' . $batch . ($this->isResubmission ? ':resubmit' : '');
     }
 
     /**
@@ -58,13 +59,23 @@ class ComicSubmittedForReviewNotification extends Notification
             ? Storage::disk('public')->url($this->creator->avatar_path)
             : null;
 
-        $body = $this->chaptersCount > 0
-            ? "Truyện \"{$this->comic->title}\" có {$this->chaptersCount} chương cần duyệt"
-            : "Truyện \"{$this->comic->title}\" cần được duyệt";
+        $title = $this->isResubmission
+            ? 'Yêu cầu duyệt lại bộ truyện'
+            : 'Yêu cầu kiểm duyệt truyện';
+
+        if ($this->isResubmission) {
+            $body = $this->chaptersCount > 0
+                ? "Tác giả \"{$this->creator->name}\" vừa gửi duyệt lại bộ truyện \"{$this->comic->title}\" cùng {$this->chaptersCount} chương."
+                : "Tác giả \"{$this->creator->name}\" vừa gửi duyệt lại bộ truyện \"{$this->comic->title}\".";
+        } else {
+            $body = $this->chaptersCount > 0
+                ? "Truyện \"{$this->comic->title}\" có {$this->chaptersCount} chương cần duyệt"
+                : "Truyện \"{$this->comic->title}\" cần được duyệt";
+        }
 
         return [
             'kind' => self::KIND,
-            'title' => 'Yêu cầu kiểm duyệt truyện',
+            'title' => $title,
             'body' => $body,
             'actor' => [
                 'id' => (int) $this->creator->id,
@@ -76,12 +87,13 @@ class ComicSubmittedForReviewNotification extends Notification
             'target' => [
                 'type' => 'comic_moderation',
                 'id' => (int) $this->comic->id,
-                'url' => "/admin/comics/{$this->comic->id}",
+                'url' => '/admin/moderation/comics?type=new',
             ],
             'meta' => [
                 'comic_id' => (int) $this->comic->id,
                 'comic_title' => $this->comic->title,
                 'chapters_count' => $this->chaptersCount,
+                'is_resubmission' => $this->isResubmission,
             ],
         ];
     }

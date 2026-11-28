@@ -72,6 +72,10 @@ class ComicReviewResultNotification extends Notification
             $body = "Truyện \"{$this->comic->title}\" đã bị từ chối" . ($this->reason ? ": {$this->reason}" : '.');
         }
 
+        $targetUrl = $this->action === 'approved'
+            ? "/comics/{$this->comic->slug}"
+            : "/creator/comics/{$this->comic->id}/chapters";
+
         return [
             'kind' => self::KIND,
             'title' => $title,
@@ -84,12 +88,14 @@ class ComicReviewResultNotification extends Notification
                 'role' => (string) $this->admin->role,
             ],
             'target' => [
-                'type' => 'creator_comic',
+                'type' => $this->action === 'approved' ? 'comic' : 'creator_comic',
                 'id' => (int) $this->comic->id,
-                'url' => "/creator/comics/{$this->comic->id}/chapters",
+                'slug' => (string) $this->comic->slug,
+                'url' => $targetUrl,
             ],
             'meta' => [
                 'comic_id' => (int) $this->comic->id,
+                'comic_slug' => (string) $this->comic->slug,
                 'action' => $this->action,
                 'approved_chapters_count' => $this->approvedChaptersCount,
                 'reason' => $this->reason,

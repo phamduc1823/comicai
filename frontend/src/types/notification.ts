@@ -11,7 +11,16 @@ export type NotificationKind =
   | 'creator_application_rejected'
   | 'comic_submitted_for_review'
   | 'comic_review_result'
+  | 'comic_changes_review_result'
   | 'chapter_batch_review_result'
+  | 'report_processed'
+  | 'content_violation_warning'
+  | 'wallet_refund'
+  | 'account_status_changed'
+  | 'creator_privilege_changed'
+  | 'user_followed'
+  | 'new_chapter_published'
+  | 'system_broadcast'
   | string
 
 export interface NotificationActor {

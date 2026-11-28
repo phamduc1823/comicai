@@ -201,7 +201,7 @@ export const useNotificationStore = defineStore('notification', () => {
 
     const incoming = payload.notification
 
-    // Strictly isolate to bell notification types (Likes, Comments, and Creator application status)
+    // Strictly isolate to bell notification types (Likes, Comments, Creator application status, and Admin moderation requests)
     const bellTypes = [
       'post_liked',
       'post_commented',
@@ -209,6 +209,24 @@ export const useNotificationStore = defineStore('notification', () => {
       'chapter_commented',
       'creator_application_approved',
       'creator_application_rejected',
+      'creator_application_submitted',
+      'comic_submitted_for_review',
+      'comic_changes_submitted',
+      'comic_review_result',
+      'comic_changes_review_result',
+      'chapter_submitted_for_review',
+      'chapter_batch_review_result',
+      'report_submitted',
+      'report_processed',
+      'error_feedback_submitted',
+      'creator_revenue_received',
+      'wallet_refund',
+      'content_violation_warning',
+      'account_status_changed',
+      'creator_privilege_changed',
+      'user_followed',
+      'new_chapter_published',
+      'system_broadcast',
     ]
     if (incoming.type && !bellTypes.includes(incoming.type)) {
       return

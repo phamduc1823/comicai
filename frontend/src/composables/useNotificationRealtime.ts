@@ -106,11 +106,32 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
           'chapter_commented',
           'creator_application_approved',
           'creator_application_rejected',
+          'creator_application_submitted',
+          'comic_submitted_for_review',
+          'comic_changes_submitted',
+          'comic_review_result',
+          'comic_changes_review_result',
+          'chapter_submitted_for_review',
+          'chapter_batch_review_result',
+          'report_submitted',
+          'report_processed',
+          'error_feedback_submitted',
+          'creator_revenue_received',
+          'wallet_refund',
+          'content_violation_warning',
+          'account_status_changed',
+          'creator_privilege_changed',
+          'user_followed',
+          'new_chapter_published',
+          'system_broadcast',
         ]
         if (bellTypes.includes(type)) {
           notificationStore.handleRealtimeNotification(payload)
           if (type === 'creator_application_approved') {
             useAuthStore().fetchUser()
+          }
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('app:notification-received', { detail: payload }))
           }
         }
       }

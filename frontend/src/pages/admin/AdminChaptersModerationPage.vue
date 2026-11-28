@@ -305,13 +305,25 @@ function getParentStatusBadge(status?: string) {
   }
 }
 
+function onDataRefresh() {
+  loadModerationChapters()
+}
+
 onMounted(() => {
   loadModerationChapters()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('app:notification-navigated', onDataRefresh)
+    window.addEventListener('app:notification-received', onDataRefresh)
+  }
 })
 
 onUnmounted(() => {
   if (debounceTimer) clearTimeout(debounceTimer)
   if (toastTimer) clearTimeout(toastTimer)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('app:notification-navigated', onDataRefresh)
+    window.removeEventListener('app:notification-received', onDataRefresh)
+  }
 })
 </script>
 

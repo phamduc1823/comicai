@@ -488,7 +488,7 @@ class CreatorChapterController extends Controller
      * Submit chapter for admin review.
      * Allowed only when in draft or rejected status, and must contain at least 1 image.
      */
-    public function submitReview(int|string $id): JsonResponse
+    public function submitReview(Request $request, int|string $id, NotificationService $notificationService): JsonResponse
     {
         $chapter = Chapter::with(['comic:id,title,slug,user_id', 'images'])->findOrFail($id);
         $this->authorize('submitReview', $chapter);
@@ -500,6 +500,8 @@ class CreatorChapterController extends Controller
                 'message' => 'Chương truyện phải có ít nhất một ảnh trước khi gửi duyệt.',
             ], 422);
         }
+
+        $isResubmission = $chapter->status === 'rejected' || ! empty($chapter->rejection_reason);
 
         DB::transaction(function () use ($id, &$chapter) {
             $locked = Chapter::where('id', $id)->lockForUpdate()->firstOrFail();
@@ -514,6 +516,23 @@ class CreatorChapterController extends Controller
         });
 
         $chapter->load(['comic:id,title,slug,user_id', 'images']);
+
+        // Dispatch real-time notification to all active administrators
+        $creator = $request->user();
+        if ($creator && $chapter->comic) {
+            $batchKey = (string) Str::uuid();
+            try {
+                $notificationService->notifyChapterSubmittedForReview(
+                    $chapter->comic,
+                    $chapter,
+                    $creator,
+                    $isResubmission,
+                    $batchKey
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
 
         return response()->json([
             'status' => 'success',
@@ -575,6 +594,8 @@ class CreatorChapterController extends Controller
             }
         }
 
+        $hasRejected = $chapters->contains(fn ($ch) => $ch->status === 'rejected' || ! empty($ch->rejection_reason));
+
         DB::transaction(function () use ($selectedChapterIds) {
             Chapter::whereIn('id', $selectedChapterIds)
                 ->lockForUpdate()
@@ -588,7 +609,18 @@ class CreatorChapterController extends Controller
         $submittedCount = count($selectedChapterIds);
         $creator = $request->user();
         if ($creator) {
-            $notificationService->notifyComicSubmittedForReview($comic, $creator, $submittedCount);
+            $batchKey = (string) Str::uuid();
+            try {
+                $notificationService->notifyChaptersBulkSubmittedForReview(
+                    $comic,
+                    $creator,
+                    $submittedCount,
+                    $batchKey,
+                    $hasRejected
+                );
+            } catch (\Throwable $e) {
+                report($e);
+            }
         }
 
         return response()->json([
@@ -622,6 +654,9 @@ class CreatorChapterController extends Controller
 
         $chapter->load(['comic:id,title,slug,user_id', 'images']);
 
+        // Dismiss pending admin review notifications
+        app(\App\Services\NotificationService::class)->dismissPendingReviewsForChapter($chapter);
+
         return response()->json([
             'status' => 'success',
             'message' => 'Rút yêu cầu duyệt chương thành công.',
@@ -649,6 +684,9 @@ class CreatorChapterController extends Controller
         });
 
         $chapter->load(['comic:id,title,slug,user_id', 'images']);
+
+        // Dismiss pending admin review notifications
+        app(\App\Services\NotificationService::class)->dismissPendingReviewsForChapter($chapter);
 
         return response()->json([
             'status' => 'success',

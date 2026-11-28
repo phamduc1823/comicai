@@ -274,6 +274,22 @@ const bannerDisplayUrl = computed(() => {
                   </div>
 
                   <div class="meta-item">
+                    <span class="meta-label">Loại truyện</span>
+                    <span class="meta-value">
+                      <span class="badge-pill" :class="comic.is_vip ? 'badge-vip' : 'badge-free'">
+                        {{ comic.is_vip ? '👑 Truyện VIP' : 'Miễn phí' }}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div v-if="comic.is_vip" class="meta-item">
+                    <span class="meta-label">Giá trọn bộ</span>
+                    <span class="meta-value font-semibold text-warning">
+                      🪙 {{ comic.price ?? 0 }} Coin
+                    </span>
+                  </div>
+
+                  <div class="meta-item">
                     <span class="meta-label">Thời gian tạo</span>
                     <span class="meta-value">{{ formatDate(comic.created_at) }}</span>
                   </div>
@@ -875,6 +891,32 @@ const bannerDisplayUrl = computed(() => {
 
 .btn-success:hover:not(:disabled) {
   background-color: #059669;
+}
+
+.badge-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  border: 1px solid transparent;
+}
+
+.badge-vip {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fef08a;
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.badge-free {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.text-warning {
+  color: #f59e0b;
 }
 
 /* Modal Animations */

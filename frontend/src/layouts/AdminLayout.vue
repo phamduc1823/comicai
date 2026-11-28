@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, toRef, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { getErrorMessage } from '@/services/httpClient'
 import { useAdminSidebarScroll } from '@/composables/useAdminSidebarScroll'
+import { useNotificationRealtime } from '@/composables/useNotificationRealtime'
 
 const router = useRouter()
 const route = useRoute()
 const authStore = useAuthStore()
+
+// Initialize real-time notification listener for Admin
+useNotificationRealtime(toRef(authStore, 'user'))
 
 const { getSavedScrollTop, setSavedScrollTop } = useAdminSidebarScroll()
 const navRef = ref<HTMLElement | null>(null)
@@ -68,12 +72,30 @@ function saveNavScrollPosition() {
   }
 }
 
+function scrollToTop() {
+  if (typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }
+}
+
+watch(
+  () => route.fullPath,
+  async () => {
+    await nextTick()
+    scrollToTop()
+  }
+)
+
 function closeMobileSidebar() {
   saveNavScrollPosition()
   isMobileSidebarOpen.value = false
+  scrollToTop()
 }
 
 onMounted(() => {
+  scrollToTop()
   const savedTop = getSavedScrollTop()
   if (savedTop > 0 && navRef.value) {
     isRestoringScroll = true
