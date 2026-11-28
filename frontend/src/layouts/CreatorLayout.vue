@@ -11,6 +11,7 @@ const currentSectionTitle = computed(() => {
   if (route.path.includes('/edit')) return 'Chỉnh sửa truyện'
   if (route.path.includes('/images')) return 'Quản lý ảnh chương'
   if (route.path.includes('/chapters')) return 'Quản lý chương'
+  if (route.path === '/creator/earnings') return 'Doanh thu & Thu nhập'
   return 'Truyện của tôi'
 })
 
@@ -65,6 +66,17 @@ function closeMobileSidebar() {
         >
           <span class="nav-icon" aria-hidden="true">➕</span>
           <span class="nav-label">Đăng truyện mới</span>
+        </RouterLink>
+
+        <div class="nav-section-label" style="margin-top: 16px;">Tài chính & Thu nhập</div>
+        <RouterLink
+          to="/creator/earnings"
+          class="sidebar-nav-item"
+          :class="{ active: route.path === '/creator/earnings' }"
+          @click="closeMobileSidebar"
+        >
+          <span class="nav-icon" aria-hidden="true">💰</span>
+          <span class="nav-label">Thu nhập tác giả</span>
         </RouterLink>
       </nav>
 
