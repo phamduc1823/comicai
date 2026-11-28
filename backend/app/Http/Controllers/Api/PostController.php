@@ -8,6 +8,7 @@ use App\Http\Requests\UpdatePostRequest;
 use App\Http\Resources\PostResource;
 use App\Models\Like;
 use App\Models\Post;
+use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -235,7 +236,24 @@ class PostController extends Controller
 
         $this->authorize('delete', $post);
 
+        $authorId = (int) $post->user_id;
+        $admin = $request->user();
+
         $post->delete();
+
+        // If deleted by an admin who is not the author, notify author of content moderation
+        if ($admin && $admin->role === 'admin' && (int) $admin->id !== $authorId) {
+            $author = User::find($authorId);
+            if ($author) {
+                app(\App\Services\NotificationService::class)->notifyModerationRemoval(
+                    author: $author,
+                    admin: $admin,
+                    entityType: 'post',
+                    entityId: (int) $id,
+                    reason: 'Bài viết vi phạm tiêu chuẩn cộng đồng'
+                );
+            }
+        }
 
         return response()->json([
             'status' => 'success',

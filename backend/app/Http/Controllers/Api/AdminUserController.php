@@ -154,6 +154,14 @@ class AdminUserController extends Controller
 
         $statusText = $user->is_active ? 'Mở khóa' : 'Khóa';
 
+        // Notify user about account status shift
+        app(\App\Services\NotificationService::class)->notifyAccountStatusChanged(
+            targetUser: $user,
+            admin: $admin,
+            actionType: 'status',
+            details: ['is_active' => (bool) $user->is_active]
+        );
+
         return response()->json([
             'status' => 'success',
             'message' => "{$statusText} tài khoản '{$user->email}' thành công.",
@@ -230,8 +238,17 @@ class AdminUserController extends Controller
             }
         }
 
+        $oldRole = (string) $user->role;
         $user->role = $newRole;
         $user->save();
+
+        // Notify user about role change
+        app(\App\Services\NotificationService::class)->notifyAccountStatusChanged(
+            targetUser: $user,
+            admin: $admin,
+            actionType: 'role',
+            details: ['old_role' => $oldRole, 'new_role' => $newRole]
+        );
 
         return response()->json([
             'status' => 'success',

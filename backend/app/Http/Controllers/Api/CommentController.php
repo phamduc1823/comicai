@@ -10,6 +10,7 @@ use App\Models\Comic;
 use App\Models\Comment;
 use App\Models\Like;
 use App\Models\Post;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -257,7 +258,24 @@ class CommentController extends Controller
 
         $this->authorize('delete', $comment);
 
+        $authorId = (int) $comment->user_id;
+        $admin = $request->user();
+
         $comment->delete();
+
+        // If deleted by an admin who is not the author, notify author of content moderation
+        if ($admin && $admin->role === 'admin' && (int) $admin->id !== $authorId) {
+            $author = User::find($authorId);
+            if ($author) {
+                app(\App\Services\NotificationService::class)->notifyModerationRemoval(
+                    author: $author,
+                    admin: $admin,
+                    entityType: 'comment',
+                    entityId: (int) $id,
+                    reason: 'Bình luận vi phạm tiêu chuẩn cộng đồng'
+                );
+            }
+        }
 
         return response()->json([
             'status' => 'success',

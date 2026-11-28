@@ -12,6 +12,7 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Models\Report;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -100,6 +101,13 @@ class ReportController extends Controller
             'reporter:id,name,avatar_path,role',
             'reportable',
         ]);
+
+        // Dispatch real-time notification to all active administrators
+        try {
+            app(NotificationService::class)->notifyReportSubmitted($report, $user);
+        } catch (\Throwable $e) {
+            report($e);
+        }
 
         return (new ReportResource($report))
             ->additional([
@@ -248,6 +256,14 @@ class ReportController extends Controller
             'resolver:id,name,avatar_path,role',
             'reportable',
         ]);
+
+        // Dispatch two-way notification: notify reporter of outcome
+        app(NotificationService::class)->notifyReportProcessed($updatedReport, $user);
+
+        // If violation resolved, notify content owner without exposing reporter identity
+        if ($updatedReport->status === 'resolved') {
+            app(NotificationService::class)->notifyContentViolation($updatedReport, $user);
+        }
 
         return response()->json([
             'status' => 'success',

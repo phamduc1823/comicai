@@ -331,6 +331,17 @@ class AdminComicModerationController extends Controller
                 $locked->age_rating = $changes['age_rating'];
             }
 
+            if (array_key_exists('is_vip', $changes)) {
+                $locked->is_vip = (bool) $changes['is_vip'];
+                if (! $locked->is_vip) {
+                    $locked->price = 0;
+                } elseif (isset($changes['price'])) {
+                    $locked->price = max(0, (int) $changes['price']);
+                }
+            } elseif (isset($changes['price']) && $locked->is_vip) {
+                $locked->price = max(0, (int) $changes['price']);
+            }
+
             if (! empty($changes['cover_path']) && $changes['cover_path'] !== $locked->cover_path) {
                 $oldCoverPath = $locked->cover_path;
                 $newCoverPath = $changes['cover_path'];
@@ -376,6 +387,9 @@ class AdminComicModerationController extends Controller
         }
 
         $updatedComic->load(['genres', 'tags', 'user:id,name,avatar_path', 'approver:id,name']);
+
+        // Notify creator with review result for approved changes
+        app(NotificationService::class)->notifyComicChangesReviewed($updatedComic, $request->user(), 'approved');
 
         return response()->json([
             'status' => 'success',
@@ -447,6 +461,14 @@ class AdminComicModerationController extends Controller
         }
 
         $updatedComic->load(['genres', 'tags', 'user:id,name,avatar_path', 'approver:id,name']);
+
+        // Notify creator with review result for rejected changes
+        app(NotificationService::class)->notifyComicChangesReviewed(
+            $updatedComic,
+            $request->user(),
+            'rejected',
+            $validated['rejection_reason']
+        );
 
         return response()->json([
             'status' => 'success',

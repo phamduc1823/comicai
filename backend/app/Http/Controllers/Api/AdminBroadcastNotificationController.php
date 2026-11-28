@@ -46,9 +46,18 @@ class AdminBroadcastNotificationController extends Controller
         );
 
         $recipientsCount = 0;
-        $query->chunk(100, function ($users) use ($notification, &$recipientsCount) {
+        $notifService = app(\App\Services\NotificationService::class);
+        $query->chunk(100, function ($users) use ($notification, &$recipientsCount, $notifService) {
             Notification::send($users, $notification);
             $recipientsCount += $users->count();
+
+            // Broadcast real-time NotificationCreated event to online users
+            foreach ($users as $user) {
+                $latest = $user->notifications()->where('type', SystemBroadcastNotification::class)->latest('id')->first();
+                if ($latest) {
+                    $notifService->broadcastExternalNotification($user, $latest);
+                }
+            }
         });
 
         return response()->json([

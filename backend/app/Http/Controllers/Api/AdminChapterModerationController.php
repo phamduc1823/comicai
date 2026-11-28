@@ -123,6 +123,9 @@ class AdminChapterModerationController extends Controller
                 approvedCount: 1,
                 rejectedCount: 0
             );
+
+            // Notify followers about new chapter published
+            $notificationService->notifyFollowersNewChapter($updatedChapter->comic, $updatedChapter);
         }
 
         return response()->json([

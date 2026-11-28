@@ -57,7 +57,7 @@ class CreatorManagementService
      */
     public function submitApplication(User $user, array $data): CreatorApplication
     {
-        return DB::transaction(function () use ($user, $data) {
+        $application = DB::transaction(function () use ($user, $data) {
             // 1. Check email verification requirement
             if (! $user->email_verified_at) {
                 throw new CreatorManagementException('Bạn cần xác minh email trước khi đăng ký làm tác giả.', 422, 'EMAIL_NOT_VERIFIED');
@@ -217,6 +217,15 @@ class CreatorManagementService
 
             return $application;
         });
+
+        // Trigger notification to active admins
+        try {
+            app(NotificationService::class)->notifyCreatorApplicationSubmitted($application, $user, false);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $application;
     }
 
     /**
@@ -287,7 +296,7 @@ class CreatorManagementService
      */
     public function resubmitApplication(User $user, int $applicationId, array $data): CreatorApplication
     {
-        return DB::transaction(function () use ($user, $applicationId, $data) {
+        $application = DB::transaction(function () use ($user, $applicationId, $data) {
             User::query()->where('id', $user->id)->lockForUpdate()->first();
 
             $application = CreatorApplication::query()
@@ -397,6 +406,15 @@ class CreatorManagementService
 
             return $application;
         });
+
+        // Trigger notification to active admins
+        try {
+            app(NotificationService::class)->notifyCreatorApplicationSubmitted($application, $user, true);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $application;
     }
 
     /**
@@ -717,7 +735,7 @@ class CreatorManagementService
      */
     public function revokeCreator(User $admin, int $targetUserId, string $reason): CreatorProfile
     {
-        return DB::transaction(function () use ($admin, $targetUserId, $reason) {
+        $profile = DB::transaction(function () use ($admin, $targetUserId, $reason) {
             $reason = trim($reason);
             if (empty($reason)) {
                 throw new CreatorManagementException('Lý do thu hồi quyền là bắt buộc.', 422, 'REASON_REQUIRED');
@@ -753,6 +771,14 @@ class CreatorManagementService
 
             return $profile;
         });
+
+        // Dispatch two-way notification to target user
+        $targetUser = User::find($targetUserId);
+        if ($targetUser) {
+            app(NotificationService::class)->notifyCreatorPrivilegeChanged($targetUser, $admin, 'revoked', $reason);
+        }
+
+        return $profile;
     }
 
     /**
@@ -760,7 +786,7 @@ class CreatorManagementService
      */
     public function grantReapply(User $admin, int $targetUserId, string $reason): CreatorProfile
     {
-        return DB::transaction(function () use ($admin, $targetUserId, $reason) {
+        $profile = DB::transaction(function () use ($admin, $targetUserId, $reason) {
             $reason = trim($reason);
             if (empty($reason)) {
                 throw new CreatorManagementException('Lý do cấp phép đăng ký lại là bắt buộc.', 422, 'REASON_REQUIRED');
@@ -795,6 +821,14 @@ class CreatorManagementService
 
             return $profile;
         });
+
+        // Dispatch two-way notification to target user
+        $targetUser = User::find($targetUserId);
+        if ($targetUser) {
+            app(NotificationService::class)->notifyCreatorPrivilegeChanged($targetUser, $admin, 'reapply_granted', $reason);
+        }
+
+        return $profile;
     }
 
     /**
