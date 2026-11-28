@@ -553,10 +553,13 @@ class ConversationApiTest extends TestCase
                 'last_message_at' => now(),
             ]);
 
-        // Stranger tries to view A and B's conversation -> 403 Forbidden
+        // Stranger tries to view A and B's conversation -> 404 Not Found (Anti-Enumeration)
         $this->actingAs($stranger, 'sanctum')
             ->getJson("/api/chat/conversations/{$conversation->id}")
-            ->assertForbidden();
+            ->assertNotFound()
+            ->assertJson([
+                'message' => 'Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.',
+            ]);
     }
 
     public function test_c4_tampering_with_conversation_id_in_url_is_blocked(): void
@@ -572,10 +575,38 @@ class ConversationApiTest extends TestCase
         // Conversation 2: C and D
         $conv2 = Conversation::factory()->betweenUsers($userC->id, $userD->id)->withParticipants()->create();
 
-        // User A tries to access Conversation 2
+        // User A tries to access Conversation 2 -> 404 Not Found (Anti-Enumeration)
         $this->actingAs($userA, 'sanctum')
             ->getJson("/api/chat/conversations/{$conv2->id}")
-            ->assertForbidden();
+            ->assertNotFound()
+            ->assertJson([
+                'message' => 'Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.',
+            ]);
+    }
+
+    public function test_c4b_unauthorized_and_non_existent_conversation_return_identical_404_response(): void
+    {
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+        $userC = User::factory()->create();
+
+        // Conversation belonging to B and C
+        $convBC = Conversation::factory()->betweenUsers($userB->id, $userC->id)->withParticipants()->create();
+
+        // User A accesses convBC (unauthorized)
+        $unauthorizedResponse = $this->actingAs($userA, 'sanctum')
+            ->getJson("/api/chat/conversations/{$convBC->id}");
+
+        // User A accesses non-existent conversation ID 999999
+        $nonExistentResponse = $this->actingAs($userA, 'sanctum')
+            ->getJson('/api/chat/conversations/999999');
+
+        $unauthorizedResponse->assertNotFound();
+        $nonExistentResponse->assertNotFound();
+
+        // Responses must be completely identical to prevent enumeration
+        $this->assertSame($unauthorizedResponse->json(), $nonExistentResponse->json());
+        $this->assertEquals('Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.', $unauthorizedResponse->json('message'));
     }
 
     public function test_c5_non_existent_conversation_returns_404(): void

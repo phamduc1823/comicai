@@ -329,6 +329,9 @@ class MessageService
             // Send message within the same transaction (sendMessage updates last_message atomically)
             $msgResult = $this->sendMessage($user, $conversation, $data);
 
+            $conversation->refresh();
+            $conversation->load(['users', 'lastMessage', 'participants']);
+
             return [
                 'message' => $msgResult['message'],
                 'conversation' => $conversation,

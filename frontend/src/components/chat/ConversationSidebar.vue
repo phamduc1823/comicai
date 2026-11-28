@@ -28,9 +28,24 @@ const searchQuery = ref('')
 
 const filteredConversations = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
-  const validList = props.conversations.filter(
-    (conv) => conv.id !== 0 && (conv.last_message !== null || conv.last_message_at !== null)
-  )
+  const validList = props.conversations
+    .filter(
+      (conv) => conv.id !== 0 && (conv.last_message !== null || conv.last_message_at !== null)
+    )
+    .slice()
+    .sort((a, b) => {
+      const timeA = a.last_message_at
+        ? new Date(a.last_message_at).getTime()
+        : (a.last_message?.created_at ? new Date(a.last_message.created_at).getTime() : 0)
+      const timeB = b.last_message_at
+        ? new Date(b.last_message_at).getTime()
+        : (b.last_message?.created_at ? new Date(b.last_message.created_at).getTime() : 0)
+      if (timeA !== timeB) {
+        return timeB - timeA
+      }
+      return Number(b.id) - Number(a.id)
+    })
+
   if (!query) {
     return validList
   }
@@ -240,7 +255,7 @@ const connectionStatus = computed(() => echoConnectionStatus.value)
 }
 
 .sidebar-header {
-  padding: var(--spacing-sm) var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-md) 0 var(--spacing-md);
   border-bottom: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -250,12 +265,11 @@ const connectionStatus = computed(() => echoConnectionStatus.value)
 
 .sidebar-tabs {
   display: flex;
-  gap: 4px;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  padding: 3px;
-  border-radius: var(--radius-md, 8px);
-  margin-top: 6px;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin-top: 4px;
 }
 
 .sidebar-tab-btn {
@@ -264,35 +278,62 @@ const connectionStatus = computed(() => echoConnectionStatus.value)
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 10px 8px;
   border: none;
   background: transparent;
-  color: #0f172a;
-  font-size: 0.85rem;
-  font-weight: 700;
-  border-radius: 6px;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: var(--font-weight-medium, 500);
   cursor: pointer;
-  transition: all 0.15s ease;
+  position: relative;
+  transition: color var(--transition-fast, 0.15s ease);
+}
+
+.sidebar-tab-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background-color: var(--color-primary);
+  border-radius: var(--radius-full, 9999px);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
 }
 
 .sidebar-tab-btn:hover {
-  color: #000000;
-  background: #e2e8f0;
+  color: var(--color-primary);
+  background: transparent;
+}
+
+.sidebar-tab-btn:hover::after {
+  transform: scaleX(1);
 }
 
 .sidebar-tab-btn.active {
-  background: #0f172a;
-  color: #38bdf8;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-  font-weight: 700;
+  color: var(--color-primary);
+  background: transparent;
+  font-weight: var(--font-weight-bold, 700);
+  box-shadow: none;
+}
+
+.sidebar-tab-btn.active::after {
+  transform: scaleX(1);
 }
 
 .tab-count-badge {
-  background: #ef4444;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-danger, #ef4444);
   color: #ffffff;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 5px;
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-bold, 700);
+  padding: 1px 6px;
   border-radius: 9999px;
   line-height: 1.2;
 }

@@ -55,10 +55,13 @@ class MessageApiTest extends TestCase
 
         $conversation = Conversation::factory()->betweenUsers($userA->id, $userB->id)->withParticipants()->create();
 
-        // User C is NOT a participant of this conversation
+        // User C is NOT a participant of this conversation -> 404 Not Found (Anti-Enumeration)
         $this->actingAs($userC, 'sanctum')
             ->getJson("/api/chat/conversations/{$conversation->id}/messages")
-            ->assertForbidden();
+            ->assertNotFound()
+            ->assertJson([
+                'message' => 'Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.',
+            ]);
     }
 
     public function test_a4_user_not_participant_cannot_send_messages(): void
@@ -69,11 +72,14 @@ class MessageApiTest extends TestCase
 
         $conversation = Conversation::factory()->betweenUsers($userA->id, $userB->id)->withParticipants()->create();
 
-        // User C attempts to send a message into A & B's conversation
+        // User C attempts to send a message into A & B's conversation -> 404 Not Found (Anti-Enumeration)
         $this->actingAs($userC, 'sanctum')
             ->postJson("/api/chat/conversations/{$conversation->id}/messages", [
                 'body' => 'Tin nhắn spam trái phép',
-            ])->assertForbidden();
+            ])->assertNotFound()
+            ->assertJson([
+                'message' => 'Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.',
+            ]);
     }
 
     public function test_a5_deactivated_user_cannot_access_messages(): void
@@ -103,10 +109,13 @@ class MessageApiTest extends TestCase
         $convAB = Conversation::factory()->betweenUsers($userA->id, $userB->id)->withParticipants()->create();
         $convCD = Conversation::factory()->betweenUsers($userC->id, $userD->id)->withParticipants()->create();
 
-        // User A tampers URL to read convCD
+        // User A tampers URL to read convCD -> 404 Not Found (Anti-Enumeration)
         $this->actingAs($userA, 'sanctum')
             ->getJson("/api/chat/conversations/{$convCD->id}/messages")
-            ->assertForbidden();
+            ->assertNotFound()
+            ->assertJson([
+                'message' => 'Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.',
+            ]);
     }
 
     public function test_a7_cannot_use_cursor_of_other_conversation_to_retrieve_its_data(): void
@@ -546,7 +555,7 @@ class MessageApiTest extends TestCase
         $this->actingAs($userA, 'sanctum')
             ->postJson("/api/chat/conversations/{$conversation->id}/messages", [
                 'body' => 'Hello',
-                'type' => 'image',
+                'type' => 'unsupported_invalid_type',
             ])->assertStatus(422)
             ->assertJsonValidationErrors(['type']);
     }
@@ -562,7 +571,10 @@ class MessageApiTest extends TestCase
         $this->actingAs($stranger, 'sanctum')
             ->postJson("/api/chat/conversations/{$conversation->id}/messages", [
                 'body' => 'Unauthorized hello',
-            ])->assertForbidden();
+            ])->assertNotFound()
+            ->assertJson([
+                'message' => 'Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.',
+            ]);
     }
 
     public function test_c10_conversation_last_message_id_updated_correctly(): void

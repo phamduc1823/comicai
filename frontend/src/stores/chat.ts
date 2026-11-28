@@ -76,16 +76,62 @@ export const useChatStore = defineStore('chat', () => {
 
   /**
    * Sort conversations list with newest last_message_at at the top.
+   * Guarantees a new array reference so Vue 3 reactivity triggers everywhere.
    */
   function sortConversations(): void {
     conversations.value.sort((a, b) => {
-      const timeA = a.last_message_at ? new Date(a.last_message_at).getTime() : 0
-      const timeB = b.last_message_at ? new Date(b.last_message_at).getTime() : 0
+      const timeA = a.last_message_at
+        ? new Date(a.last_message_at).getTime()
+        : (a.last_message?.created_at ? new Date(a.last_message.created_at).getTime() : 0)
+      const timeB = b.last_message_at
+        ? new Date(b.last_message_at).getTime()
+        : (b.last_message?.created_at ? new Date(b.last_message.created_at).getTime() : 0)
       if (timeA !== timeB) {
         return timeB - timeA
       }
-      return b.id - a.id
+      return Number(b.id) - Number(a.id)
     })
+    conversations.value = [...conversations.value]
+  }
+
+  /**
+   * Bump a conversation directly to index 0 (top of the sidebar) immediately,
+   * updating its last_message preview and last_message_at timestamp.
+   */
+  function bumpConversationToTop(
+    convId: number,
+    lastMsg?: { id: number; sender_id: number; type: string; body: string; created_at?: string | null } | null,
+    lastMsgAt?: string | null
+  ): void {
+    const timestamp = lastMsgAt || lastMsg?.created_at || new Date().toISOString()
+    const idx = conversations.value.findIndex((c) => Number(c.id) === Number(convId))
+    const formattedLastMsg = lastMsg
+      ? {
+          id: lastMsg.id,
+          sender_id: lastMsg.sender_id,
+          type: lastMsg.type,
+          body: lastMsg.body,
+          created_at: lastMsg.created_at || timestamp,
+        }
+      : null
+
+    if (idx !== -1) {
+      const conv = conversations.value[idx]
+      if (formattedLastMsg) {
+        conv.last_message = formattedLastMsg
+      }
+      conv.last_message_at = timestamp
+      conversations.value.splice(idx, 1)
+      conversations.value.unshift(conv)
+    } else if (activeConversation.value && Number(activeConversation.value.id) === Number(convId)) {
+      const newConv = {
+        ...activeConversation.value,
+        last_message: formattedLastMsg || activeConversation.value.last_message,
+        last_message_at: timestamp,
+      }
+      conversations.value.unshift(newConv)
+    }
+    sortConversations()
   }
 
   /**
@@ -215,7 +261,15 @@ export const useChatStore = defineStore('chat', () => {
       }
     } catch (err) {
       if (token === openConversationToken) {
-        error.value = getErrorMessage(err, 'Không thể mở cuộc trò chuyện.')
+        const status = (err as any)?.response?.status
+        if (status === 404 || status === 403) {
+          activeConversation.value = null
+          activeMessages.value = []
+          error.value = getErrorMessage(err, 'Cuộc trò chuyện không tồn tại hoặc bạn không có quyền truy cập.')
+        } else {
+          error.value = getErrorMessage(err, 'Không thể mở cuộc trò chuyện.')
+        }
+        throw err
       }
     } finally {
       if (token === openConversationToken) {
@@ -431,8 +485,21 @@ export const useChatStore = defineStore('chat', () => {
 
         clearClientMessageId()
 
+        const createdLastMsg = {
+          id: Number(res.data.id),
+          sender_id: Number(res.data.sender_id),
+          type: res.data.type,
+          body: res.data.body,
+          created_at: res.data.created_at,
+        }
+        const updatedConv = {
+          ...res.conversation,
+          last_message: res.conversation.last_message || createdLastMsg,
+          last_message_at: res.conversation.last_message_at || res.data.created_at,
+        }
+
         // Transition from draft to persisted conversation
-        activeConversation.value = res.conversation
+        activeConversation.value = updatedConv
         activeMessages.value = [{ ...res.data, status: 'sent' }]
         messagesPagination.value = {
           limit: 25,
@@ -452,13 +519,12 @@ export const useChatStore = defineStore('chat', () => {
           }).catch(() => {})
         }
 
-        // Add to conversations list
-        const idx = conversations.value.findIndex((c) => Number(c.id) === Number(res.conversation.id))
+        // Add to conversations list and immediately bump to top
+        const idx = conversations.value.findIndex((c) => Number(c.id) === Number(updatedConv.id))
         if (idx !== -1) {
-          conversations.value[idx] = res.conversation
-        } else {
-          conversations.value.unshift(res.conversation)
+          conversations.value.splice(idx, 1)
         }
+        conversations.value.unshift(updatedConv)
         sortConversations()
         return res.data
       } catch (err) {
@@ -508,13 +574,8 @@ export const useChatStore = defineStore('chat', () => {
     activeConversation.value.last_message = optimisticLastMsg
     activeConversation.value.last_message_at = optimisticMsg.created_at
 
-    // Update conversation sidebar preview immediately
-    const conv = conversations.value.find((c) => Number(c.id) === convId)
-    if (conv) {
-      conv.last_message = optimisticLastMsg
-      conv.last_message_at = optimisticMsg.created_at
-      sortConversations()
-    }
+    // Update conversation sidebar preview and bump to top immediately
+    bumpConversationToTop(convId, optimisticLastMsg, optimisticMsg.created_at)
 
     isSendingMessage.value = true
     error.value = null
@@ -568,18 +629,14 @@ export const useChatStore = defineStore('chat', () => {
         activeConversation.value.last_message_at = createdMessage.created_at
       }
 
-      // Update conversation in list
-      if (conv) {
-        conv.last_message = {
-          id: Number(createdMessage.id),
-          sender_id: Number(createdMessage.sender_id),
-          type: createdMessage.type,
-          body: createdMessage.body,
-          created_at: createdMessage.created_at,
-        }
-        conv.last_message_at = createdMessage.created_at
-        sortConversations()
-      }
+      // Update conversation in list and bump to top immediately
+      bumpConversationToTop(convId, {
+        id: Number(createdMessage.id),
+        sender_id: Number(createdMessage.sender_id),
+        type: createdMessage.type,
+        body: createdMessage.body,
+        created_at: createdMessage.created_at,
+      }, createdMessage.created_at)
 
       return createdMessage
     } catch (err) {
@@ -756,16 +813,17 @@ export const useChatStore = defineStore('chat', () => {
       }
     }
 
-    // 2. Update conversation in conversations list
+    // 2. Update conversation in conversations list and bump to top immediately
     const conv = conversations.value.find((c) => Number(c.id) === convId)
     if (conv) {
-      conv.last_message = {
+      const incomingLastMsg = {
         id: Number(message.id),
         sender_id: Number(message.sender_id),
         type: message.type,
         body: message.body,
         created_at: message.created_at,
       }
+      conv.last_message = incomingLastMsg
       conv.last_message_at = message.created_at
 
       // If not currently actively viewing, increment unread count
@@ -776,7 +834,7 @@ export const useChatStore = defineStore('chat', () => {
         }
       }
 
-      sortConversations()
+      bumpConversationToTop(convId, incomingLastMsg, message.created_at)
     } else {
       // Conversation not yet loaded in list; fetch authoritative list & unread count
       if (!isViewing && currentUserId && Number(message.sender_id) !== Number(currentUserId)) {
@@ -853,14 +911,15 @@ export const useChatStore = defineStore('chat', () => {
         return
       }
 
-      // Event is newer or equal: update last_message
-      conv.last_message = {
+      // Event is newer or equal: update last_message and bump to top
+      const updatedLastMsg = {
         id: Number(payload.last_message.id),
         sender_id: Number(payload.last_message.sender_id),
         type: payload.last_message.type,
         body: payload.last_message.body,
         created_at: payload.last_message.created_at,
       }
+      conv.last_message = updatedLastMsg
       conv.last_message_at = payload.last_message.created_at
 
       // If user is currently looking at this conversation, unread count remains 0
@@ -871,7 +930,7 @@ export const useChatStore = defineStore('chat', () => {
         conv.unread_count = Number(payload.unread_count)
       }
 
-      sortConversations()
+      bumpConversationToTop(convId, updatedLastMsg, payload.last_message.created_at)
       updateComputedTotalUnread()
     } else {
       // Conversation not yet loaded in list (e.g. user on another page such as HomePage)

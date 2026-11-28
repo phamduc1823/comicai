@@ -92,7 +92,10 @@ async function handleRouteParams() {
         if (res.data) {
           // Conversation already exists and has messages, open it directly
           await chatStore.openConversation(res.data.id, authStore.user?.id)
-          router.replace({ path: '/chat', query: { conversation_id: res.data.id } })
+          const currentQuery = { ...route.query }
+          delete currentQuery.user_id
+          currentQuery.conversation_id = String(res.data.id)
+          router.replace({ path: '/chat', query: currentQuery })
         } else if (res.recipient) {
           // No conversation exists yet: open draft conversation state without DB record
           chatStore.openDraftConversation(res.recipient)
@@ -109,20 +112,41 @@ async function handleRouteParams() {
   if (convIdQuery) {
     const targetConvId = parseInt(String(convIdQuery), 10)
     if (!isNaN(targetConvId) && targetConvId !== chatStore.activeConversation?.id) {
-      await chatStore.openConversation(targetConvId, authStore.user?.id)
+      try {
+        await chatStore.openConversation(targetConvId, authStore.user?.id)
+      } catch (err: any) {
+        const status = err?.response?.status
+        if (status === 404 || status === 403) {
+          const currentQuery = { ...route.query }
+          delete currentQuery.conversation_id
+          await router.replace({ path: '/chat', query: currentQuery })
+        }
+      }
     }
   }
 }
 
 async function handleSelectConversation(conversationId: number) {
   if (chatStore.activeConversation?.id === conversationId) return
-  await chatStore.openConversation(conversationId, authStore.user?.id)
-  router.replace({ path: '/chat', query: { conversation_id: conversationId } })
+  try {
+    await chatStore.openConversation(conversationId, authStore.user?.id)
+    const currentQuery = { ...route.query, conversation_id: String(conversationId) }
+    router.replace({ path: '/chat', query: currentQuery })
+  } catch (err: any) {
+    const status = err?.response?.status
+    if (status === 404 || status === 403) {
+      const currentQuery = { ...route.query }
+      delete currentQuery.conversation_id
+      await router.replace({ path: '/chat', query: currentQuery })
+    }
+  }
 }
 
 function handleBackToSidebar() {
   chatStore.closeConversation()
-  router.replace({ path: '/chat' })
+  const currentQuery = { ...route.query }
+  delete currentQuery.conversation_id
+  router.replace({ path: '/chat', query: currentQuery })
 }
 
 async function handleSendMessage(payload: any) {
@@ -144,7 +168,8 @@ async function handleSendMessage(payload: any) {
     }
     composerRef.value?.clear()
     if (wasDraft && chatStore.activeConversation?.id) {
-      router.replace({ path: '/chat', query: { conversation_id: chatStore.activeConversation.id } })
+      const currentQuery = { ...route.query, conversation_id: String(chatStore.activeConversation.id) }
+      router.replace({ path: '/chat', query: currentQuery })
     }
   } catch {
     // MessageComposer preserves user's text on error
