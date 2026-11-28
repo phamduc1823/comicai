@@ -36,10 +36,14 @@ class UserFollowController extends Controller
             ], 404);
         }
 
-        UserFollow::firstOrCreate([
+        $relation = UserFollow::firstOrCreate([
             'follower_id' => $authUser->id,
             'following_id' => $targetUser->id,
         ]);
+
+        if ($relation->wasRecentlyCreated) {
+            app(\App\Services\NotificationService::class)->notifyUserFollowed($targetUser, $authUser);
+        }
 
         return response()->json([
             'message' => 'Đã theo dõi ' . $targetUser->name . '.',

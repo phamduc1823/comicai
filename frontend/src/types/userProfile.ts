@@ -3,6 +3,8 @@ import type { UserRole } from './auth'
 export interface UserProfileStats {
   posts_count: number
   comics_count: number
+  followers_count?: number
+  following_count?: number
 }
 
 export interface UserProfile {
@@ -12,6 +14,7 @@ export interface UserProfile {
   avatar_path: string | null
   avatar_url: string | null
   created_at: string
+  is_following?: boolean
   stats: UserProfileStats
 }
 

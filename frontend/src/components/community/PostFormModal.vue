@@ -398,7 +398,7 @@ onUnmounted(() => {
                   @click="triggerFileInput"
                 >
                   <span class="upload-icon" aria-hidden="true">📷</span>
-                  <span>Chọn ảnh tải lên (JPEG, PNG, WebP $\le$ 2MB)</span>
+                  <span>Chọn ảnh tải lên (JPEG, PNG, WebP <= 2MB)</span>
                 </button>
               </div>
 

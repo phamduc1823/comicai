@@ -142,6 +142,15 @@ function closeDropdown() {
   isDropdownOpen.value = false
 }
 
+function handleAdminNavClick() {
+  closeDropdown()
+  if (typeof window !== 'undefined') {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+    document.documentElement.scrollTop = 0
+    document.body.scrollTop = 0
+  }
+}
+
 function handleClickOutside(e: MouseEvent) {
   if (dropdownContainerRef.value && !dropdownContainerRef.value.contains(e.target as Node)) {
     closeDropdown()
@@ -463,7 +472,7 @@ async function handleDropdownLogout() {
                     to="/admin/moderation/comics"
                     class="dropdown-menu-item"
                     role="menuitem"
-                    @click="closeDropdown"
+                    @click="handleAdminNavClick"
                   >
                     <span class="item-icon" aria-hidden="true">🛡️</span>
                     <div class="item-info">

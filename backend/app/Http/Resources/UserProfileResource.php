@@ -42,9 +42,12 @@ class UserProfileResource extends JsonResource
             'avatar_path' => $this->avatar_path,
             'avatar_url' => $avatarUrl,
             'created_at' => $this->created_at?->toISOString(),
+            'is_following' => (bool) ($this->meta['is_following'] ?? false),
             'stats' => [
                 'posts_count' => (int) ($this->meta['posts_count'] ?? 0),
                 'comics_count' => (int) ($this->meta['comics_count'] ?? 0),
+                'followers_count' => (int) ($this->meta['followers_count'] ?? 0),
+                'following_count' => (int) ($this->meta['following_count'] ?? 0),
             ],
         ];
     }

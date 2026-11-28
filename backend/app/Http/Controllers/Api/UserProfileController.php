@@ -44,9 +44,21 @@ class UserProfileController extends Controller
                 ->count();
         }
 
+        $currentUser = auth('sanctum')->user() ?? $request->user();
+        $isFollowing = false;
+        if ($currentUser) {
+            $isFollowing = $currentUser->isFollowingUser($user->id);
+        }
+
+        $followersCount = $user->userFollowers()->count();
+        $followingCount = $user->userFollowing()->count();
+
         return new UserProfileResource($user, [
             'posts_count' => $postsCount,
             'comics_count' => $comicsCount,
+            'is_following' => $isFollowing,
+            'followers_count' => $followersCount,
+            'following_count' => $followingCount,
         ]);
     }
 

@@ -3,6 +3,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { UserProfileService } from '@/services/userProfileService'
+import { CommunityService } from '@/services/communityService'
 import { getErrorMessage, isNotFoundError } from '@/services/httpClient'
 import type { UserProfile } from '@/types/userProfile'
 import type { ComicListItem, PaginationMeta } from '@/types/catalog'
@@ -176,6 +177,58 @@ function handleStartMessage() {
   })
 }
 
+// Follow / Unfollow state & handler
+const isFollowActionLoading = ref(false)
+const isFollowingUser = computed(() => Boolean(profile.value?.is_following))
+
+async function handleToggleFollowUser() {
+  if (!profile.value) return
+
+  // Unauthenticated guests redirected to login
+  if (!authStore.isAuthenticated) {
+    router.push({
+      path: '/login',
+      query: { redirect: route.fullPath },
+    })
+    return
+  }
+
+  if (isOwnProfile.value || isFollowActionLoading.value) return
+
+  const targetId = profile.value.id
+  const currentlyFollowing = Boolean(profile.value.is_following)
+  isFollowActionLoading.value = true
+
+  // Optimistic UI update
+  profile.value.is_following = !currentlyFollowing
+  if (profile.value.stats.followers_count !== undefined) {
+    profile.value.stats.followers_count = Math.max(
+      0,
+      profile.value.stats.followers_count + (currentlyFollowing ? -1 : 1)
+    )
+  }
+
+  try {
+    if (currentlyFollowing) {
+      await CommunityService.unfollowUser(targetId)
+    } else {
+      await CommunityService.followUser(targetId)
+    }
+  } catch (err) {
+    // Rollback on error
+    profile.value.is_following = currentlyFollowing
+    if (profile.value.stats.followers_count !== undefined) {
+      profile.value.stats.followers_count = Math.max(
+        0,
+        profile.value.stats.followers_count + (currentlyFollowing ? 1 : -1)
+      )
+    }
+    console.error('Không thể cập nhật trạng thái theo dõi:', err)
+  } finally {
+    isFollowActionLoading.value = false
+  }
+}
+
 // Post events handlers
 function handlePostLikeToggle(updatedPost: Post) {
   const idx = posts.value.findIndex((p) => p.id === updatedPost.id)
@@ -343,11 +396,33 @@ onUnmounted(() => {
                 <strong class="stat-number">{{ profile.stats.posts_count }}</strong>
                 <span class="stat-label">Bài viết</span>
               </div>
+              <div v-if="profile.stats.followers_count !== undefined" class="stat-box">
+                <strong class="stat-number">{{ profile.stats.followers_count }}</strong>
+                <span class="stat-label">Người theo dõi</span>
+              </div>
             </div>
           </div>
 
-          <!-- Action Button: Nhắn tin (chỉ hiển thị trên profile người khác) -->
+          <!-- Action Buttons: Theo dõi & Nhắn tin (chỉ hiển thị trên profile người khác) -->
           <div v-if="!isOwnProfile" class="profile-action-block">
+            <button
+              type="button"
+              class="btn-follow-user"
+              :class="{ 'is-following': isFollowingUser }"
+              :disabled="isFollowActionLoading"
+              :aria-label="isFollowingUser ? 'Bỏ theo dõi người dùng này' : 'Theo dõi người dùng này'"
+              @click="handleToggleFollowUser"
+            >
+              <span v-if="isFollowActionLoading" class="btn-spinner" aria-hidden="true">⏳</span>
+              <template v-else>
+                <span class="btn-icon" aria-hidden="true">{{ isFollowingUser ? '✓' : '+' }}</span>
+                <span class="btn-text">
+                  <span class="btn-text-default">{{ isFollowingUser ? 'Đang theo dõi' : 'Theo dõi' }}</span>
+                  <span v-if="isFollowingUser" class="btn-text-hover">Bỏ theo dõi</span>
+                </span>
+              </template>
+            </button>
+
             <button
               type="button"
               class="btn-message"
@@ -771,9 +846,72 @@ onUnmounted(() => {
   color: var(--color-text-secondary);
 }
 
-/* Action block: Nhắn tin button */
+/* Action block: Theo dõi & Nhắn tin buttons */
 .profile-action-block {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm, 10px);
+}
+
+.btn-follow-user {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs, 6px);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background-color: var(--color-primary);
+  color: #fff;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-fast);
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+  min-width: 120px;
+}
+
+.btn-follow-user:hover:not(:disabled) {
+  background-color: var(--color-primary-hover, #0284c7);
+  border-color: var(--color-primary-hover, #0284c7);
+  transform: translateY(-1px);
+}
+
+.btn-follow-user.is-following {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: var(--color-border);
+  color: var(--color-text);
+  box-shadow: none;
+}
+
+.btn-follow-user.is-following .btn-text-hover {
+  display: none;
+}
+
+.btn-follow-user.is-following:hover:not(:disabled) {
+  background-color: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.5);
+  color: #ef4444;
+}
+
+.btn-follow-user.is-following:hover:not(:disabled) .btn-icon {
+  display: none;
+}
+
+.btn-follow-user.is-following:hover:not(:disabled) .btn-text-default {
+  display: none;
+}
+
+.btn-follow-user.is-following:hover:not(:disabled) .btn-text-hover {
+  display: inline;
+}
+
+.btn-follow-user:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .btn-message {
@@ -1072,8 +1210,11 @@ onUnmounted(() => {
 
   .profile-action-block {
     width: 100%;
+    flex-direction: column;
+    gap: var(--spacing-sm);
   }
 
+  .btn-follow-user,
   .btn-message {
     width: 100%;
     justify-content: center;
