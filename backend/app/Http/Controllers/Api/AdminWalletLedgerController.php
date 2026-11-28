@@ -7,6 +7,7 @@ use App\Http\Requests\AdminRefundRequest;
 use App\Models\CoinTransaction;
 use App\Models\ComicPurchase;
 use App\Models\Wallet;
+use App\Services\Contracts\ComicRefundServiceInterface;
 use App\Services\Contracts\WalletServiceInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -172,10 +173,40 @@ class AdminWalletLedgerController extends Controller
     /**
      * Process refund & revoke access for a comic purchase or chapter unlock.
      */
-    public function refund(AdminRefundRequest $request): JsonResponse
+    public function refund(AdminRefundRequest $request, ComicRefundServiceInterface $comicRefundService): JsonResponse
     {
         $validated = $request->validated();
         $idempotencyKey = $request->header('X-Idempotency-Key') ?? ($validated['idempotency_key'] ?? null);
+
+        $purchaseIdOrTxId = $request->route('id') ?? ($validated['purchase_id'] ?? ($validated['transaction_id'] ?? null));
+
+        // Detect if this transaction is for a full VIP comic purchase
+        $isComicPurchase = false;
+        if (! empty($validated['purchase_id'])) {
+            $isComicPurchase = true;
+        } elseif (! empty($validated['transaction_id'])) {
+            $tx = CoinTransaction::find($validated['transaction_id']);
+            if ($tx && ($tx->type === 'comic_purchase' || $tx->reference_type === ComicPurchase::class)) {
+                $isComicPurchase = true;
+            } elseif (ComicPurchase::where('transaction_id', $validated['transaction_id'])->exists()) {
+                $isComicPurchase = true;
+            }
+        }
+
+        if ($isComicPurchase && $purchaseIdOrTxId) {
+            $result = $comicRefundService->refundPurchase(
+                $purchaseIdOrTxId,
+                $validated['reason'],
+                $request->user(),
+                $idempotencyKey
+            );
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Hoàn tiền cho người dùng thành công và đã thu hồi quyền đọc VIP.',
+                'data' => $result,
+            ], 200);
+        }
 
         $result = $this->walletService->refund(
             (int) $validated['transaction_id'],

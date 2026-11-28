@@ -195,7 +195,7 @@ class WalletService implements WalletServiceInterface
      */
     public function refund(int $originalTransactionId, string $reason, ?string $idempotencyKey = null, ?User $admin = null): array
     {
-        return DB::transaction(function () use ($originalTransactionId, $reason, $idempotencyKey) {
+        $result = DB::transaction(function () use ($originalTransactionId, $reason, $idempotencyKey) {
             $originalTx = CoinTransaction::where('id', $originalTransactionId)
                 ->lockForUpdate()
                 ->first();
@@ -277,5 +277,21 @@ class WalletService implements WalletServiceInterface
                 'unlock_status' => 'revoked',
             ];
         });
+
+        if (isset($result['user_id'])) {
+            $recipient = User::find($result['user_id']);
+            if ($recipient) {
+                app(\App\Services\NotificationService::class)->notifyWalletRefund(
+                    recipient: $recipient,
+                    refundAmount: (int) $result['refunded_amount'],
+                    reason: (string) $reason,
+                    refundTxId: (int) $result['refund_transaction_id'],
+                    chapterId: $result['chapter_id'] ? (int) $result['chapter_id'] : null,
+                    admin: $admin
+                );
+            }
+        }
+
+        return $result;
     }
 }

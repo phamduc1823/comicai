@@ -15,6 +15,18 @@ class AdminRefundRequest extends FormRequest
     }
 
     /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->route('id') && ! $this->has('purchase_id') && ! $this->has('transaction_id')) {
+            $this->merge([
+                'purchase_id' => $this->route('id'),
+            ]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
@@ -22,7 +34,8 @@ class AdminRefundRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'transaction_id' => ['required', 'integer'],
+            'transaction_id' => ['nullable', 'integer', 'required_without:purchase_id'],
+            'purchase_id' => ['nullable', 'integer', 'required_without:transaction_id'],
             'reason' => ['required', 'string', 'max:500'],
             'idempotency_key' => ['nullable', 'string', 'max:255'],
         ];

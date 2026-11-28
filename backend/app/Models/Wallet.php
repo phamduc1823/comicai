@@ -25,6 +25,7 @@ class Wallet extends Model
      */
     protected $attributes = [
         'balance' => 0,
+        'debt_balance' => 0,
     ];
 
     /**
@@ -35,6 +36,7 @@ class Wallet extends Model
     protected $fillable = [
         'user_id',
         'balance',
+        'debt_balance',
     ];
 
     /**
@@ -46,6 +48,7 @@ class Wallet extends Model
     {
         return [
             'balance' => 'integer',
+            'debt_balance' => 'integer',
         ];
     }
 

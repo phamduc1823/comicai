@@ -55,4 +55,14 @@ class ComicPurchase extends Model
     {
         return $this->belongsTo(CoinTransaction::class, 'refund_transaction_id');
     }
+
+    public function refund(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ComicRefund::class, 'purchase_id');
+    }
+
+    public function platformRevenueLedgers(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(PlatformRevenueLedger::class, 'purchase_id');
+    }
 }

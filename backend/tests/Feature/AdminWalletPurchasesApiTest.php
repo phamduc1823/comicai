@@ -105,8 +105,8 @@ class AdminWalletPurchasesApiTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonPath('status', 'success');
 
-        // Verify purchase revoked
-        $this->assertEquals('revoked', $purchase->fresh()->status);
+        // Verify purchase refunded/revoked
+        $this->assertEquals('refunded', $purchase->fresh()->status);
         $this->assertNotNull($purchase->fresh()->revoked_at);
 
         // Verify wallet refunded

@@ -10,6 +10,8 @@ export interface AdminComicPendingChanges {
   description?: string | null
   age_rating?: 'all' | '13+' | '16+' | '18+'
   status?: 'ongoing' | 'completed' | 'hiatus'
+  is_vip?: boolean
+  price?: number
   cover_path?: string
   cover_url?: string
   genres?: number[]
@@ -33,6 +35,8 @@ export interface AdminModerationComic {
   banner_url: string | null
   age_rating: 'all' | '13+' | '16+' | '18+'
   status: 'ongoing' | 'completed' | 'hiatus'
+  is_vip: boolean
+  price: number
   approval_status: 'draft' | 'pending' | 'approved' | 'rejected'
   rejection_reason: string | null
   pending_changes: AdminComicPendingChanges | null
@@ -500,7 +504,7 @@ export interface AdminComicPurchaseItem {
   id: number
   user_id: number
   comic_id: number
-  status: 'active' | 'revoked'
+  status: 'active' | 'revoked' | 'refunded'
   price_paid: number
   transaction_id: number
   refund_transaction_id: number | null

@@ -201,7 +201,7 @@ onMounted(() => {
             </td>
             <td>
               <span class="status-badge" :class="p.status">
-                {{ p.status === 'active' ? 'Đang hiệu lực' : 'Đã thu hồi' }}
+                {{ p.status === 'active' ? 'Đang hiệu lực' : (p.status === 'refunded' ? 'Đã hoàn tiền' : 'Đã thu hồi') }}
               </span>
             </td>
             <td>
@@ -437,6 +437,11 @@ onMounted(() => {
 .status-badge.revoked {
   background: rgba(239, 68, 68, 0.15);
   color: #f87171;
+}
+
+.status-badge.refunded {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
 }
 
 .btn-danger-outline {
