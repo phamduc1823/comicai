@@ -818,4 +818,43 @@ class ComicCatalogApiTest extends TestCase
         $resAll->assertOk();
         $this->assertGreaterThanOrEqual(2, $resAll->json('meta.total'));
     }
+
+    /**
+     * 28. Test comics index filters by is_vip and vip alias.
+     */
+    public function test_comics_index_filters_by_is_vip_and_vip_alias(): void
+    {
+        $vipComic = $this->createComic([
+            'title' => 'Comic VIP Paid',
+            'slug' => 'comic-vip-paid',
+            'is_vip' => true,
+            'price' => 50,
+        ]);
+
+        $freeComic = $this->createComic([
+            'title' => 'Comic Free',
+            'slug' => 'comic-free',
+            'is_vip' => false,
+            'price' => 0,
+        ]);
+
+        // Filter with is_vip=1
+        $res1 = $this->getJson('/api/comics?is_vip=1');
+        $res1->assertOk();
+        $res1->assertJsonCount(1, 'data');
+        $this->assertSame('comic-vip-paid', $res1->json('data.0.slug'));
+
+        // Filter with vip=1 alias
+        $res2 = $this->getJson('/api/comics?vip=1');
+        $res2->assertOk();
+        $res2->assertJsonCount(1, 'data');
+        $this->assertSame('comic-vip-paid', $res2->json('data.0.slug'));
+
+        // Filter with is_vip=0
+        $res3 = $this->getJson('/api/comics?is_vip=0');
+        $res3->assertOk();
+        $slugs = collect($res3->json('data'))->pluck('slug');
+        $this->assertTrue($slugs->contains('comic-free'));
+        $this->assertFalse($slugs->contains('comic-vip-paid'));
+    }
 }

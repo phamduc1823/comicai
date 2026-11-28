@@ -35,9 +35,14 @@ export interface ComicListItem {
   cover_url: string | null
   age_rating: string
   status: ComicStatus
+  approval_status?: 'draft' | 'pending' | 'approved' | 'rejected' | string
+  pending_changes?: Record<string, unknown> | null
   views_count: number
   follows_count: number
   is_featured: boolean
+  rating_average?: number | null
+  ratings_count?: number
+  user_rating?: number | null
   is_vip?: boolean
   price?: number
   is_purchased?: boolean
@@ -161,6 +166,8 @@ export interface ListComicsParams {
   sorts?: ComicSortOption[]
   is_featured?: boolean | number | string
   featured?: boolean | number | string
+  is_vip?: boolean | number | string
+  vip?: boolean | number | string
   q?: string
 }
 

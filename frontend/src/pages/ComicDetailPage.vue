@@ -27,6 +27,7 @@ import CommentSection from '@/components/community/CommentSection.vue'
 import ReportModal from '@/components/common/ReportModal.vue'
 import ComicPurchaseModal from '@/components/common/ComicPurchaseModal.vue'
 import ShareRecipientModal from '@/components/chat/ShareRecipientModal.vue'
+import ComicRatingWidget from '@/components/comic/ComicRatingWidget.vue'
 import { useWalletStore } from '@/stores/wallet'
 import type { PurchaseComicResult } from '@/types/wallet'
 
@@ -46,6 +47,18 @@ function handleShareComic() {
     return
   }
   isShareModalOpen.value = true
+}
+
+function handleComicRated(payload: {
+  rating_average: number | null
+  ratings_count: number
+  user_rating: number
+}) {
+  if (comic.value) {
+    comic.value.rating_average = payload.rating_average
+    comic.value.ratings_count = payload.ratings_count
+    comic.value.user_rating = payload.user_rating
+  }
 }
 
 // VIP Comic Purchase state
@@ -272,6 +285,21 @@ const statusBadge = computed(() => {
     case 'ongoing':
     default:
       return { label: 'Đang tiến hành', className: 'status-ongoing' }
+  }
+})
+
+const approvalBadge = computed(() => {
+  if (!comic.value?.approval_status) return { label: 'Đã duyệt', className: 'approval-approved' }
+  switch (comic.value.approval_status) {
+    case 'approved':
+      return { label: '✓ Đã duyệt', className: 'approval-approved' }
+    case 'pending':
+      return { label: '⏳ Chờ duyệt', className: 'approval-pending' }
+    case 'rejected':
+      return { label: '✕ Bị từ chối', className: 'approval-rejected' }
+    case 'draft':
+    default:
+      return { label: '📝 Bản nháp', className: 'approval-draft' }
   }
 })
 
@@ -564,6 +592,9 @@ watch(
 onMounted(() => {
   // Reset window scroll to top when opening comic from home page or direct navigation
   window.scrollTo(0, 0)
+  if (authStore.isAuthenticated) {
+    walletStore.fetchWallet().catch(() => {})
+  }
   const slug = String(route.params.slug || '')
   if (slug) {
     loadComicData(slug)
@@ -688,6 +719,16 @@ onUnmounted(() => {
                   {{ statusBadge.label }}
                 </span>
 
+                <!-- Approval Status Badge for Creator / Admin (Hidden when already approved) -->
+                <span
+                  v-if="(isCreatorOfComic || authStore.userRole === 'admin') && comic.approval_status && comic.approval_status !== 'approved'"
+                  class="badge-approval"
+                  :class="approvalBadge.className"
+                  :title="'Trạng thái kiểm duyệt: ' + approvalBadge.label"
+                >
+                  {{ approvalBadge.label }}
+                </span>
+
                 <!-- Age Rating Badge -->
                 <span v-if="comic.age_rating" class="badge-age">
                   {{ comic.age_rating.toUpperCase() }}
@@ -733,6 +774,33 @@ onUnmounted(() => {
                 </RouterLink>
               </div>
 
+              <!-- Creator Management Toolbar if viewer is author -->
+              <div v-if="isCreatorOfComic" class="creator-owner-toolbar">
+                <div class="creator-toolbar-status">
+                  <span class="creator-toolbar-icon" aria-hidden="true">🎨</span>
+                  <span>Truyện của bạn: <strong>{{ approvalBadge.label }}</strong></span>
+                  <span v-if="comic.pending_changes" class="badge-pending-changes">
+                    (Có bản sửa đổi đang chờ Admin duyệt)
+                  </span>
+                </div>
+                <div class="creator-toolbar-actions">
+                  <RouterLink
+                    :to="`/creator/comics/${comic.id}/chapters`"
+                    class="btn-creator-action btn-creator-chapters"
+                    title="Quản lý danh sách chương"
+                  >
+                    📑 Quản lý chương
+                  </RouterLink>
+                  <RouterLink
+                    :to="`/creator/comics/${comic.id}/edit`"
+                    class="btn-creator-action btn-creator-edit"
+                    title="Chỉnh sửa thông tin truyện"
+                  >
+                    ✏️ Sửa truyện
+                  </RouterLink>
+                </div>
+              </div>
+
               <!-- Stat Pills -->
               <div class="stats-pills">
                 <div class="stat-pill" :title="comic.views_count + ' lượt xem'">
@@ -751,6 +819,15 @@ onUnmounted(() => {
                   <span class="stat-icon" aria-hidden="true">📑</span>
                   <span class="stat-val">{{ comic.published_chapters_count || chapters.length }}</span>
                   <span class="stat-lbl">Chương</span>
+                </div>
+
+                <div
+                  class="stat-pill"
+                  :title="comic.rating_average ? (comic.rating_average + '/5 (' + (comic.ratings_count || 0) + ' đánh giá)') : 'Chưa có đánh giá'"
+                >
+                  <span class="stat-icon" aria-hidden="true">⭐</span>
+                  <span class="stat-val">{{ comic.rating_average !== null && comic.rating_average !== undefined ? Number(comic.rating_average).toFixed(1) : '—' }}</span>
+                  <span class="stat-lbl">Đánh giá</span>
                 </div>
               </div>
 
@@ -788,6 +865,16 @@ onUnmounted(() => {
                   </div>
                 </div>
               </div>
+
+              <!-- Comic 5-Star Rating Widget -->
+              <ComicRatingWidget
+                :comic-id="comic.id"
+                :comic-slug="comic.slug"
+                :rating-average="comic.rating_average"
+                :ratings-count="comic.ratings_count ?? 0"
+                :user-rating="comic.user_rating"
+                @rated="handleComicRated"
+              />
 
               <!-- Action Call to Reads & Interactions -->
               <div class="cta-actions">
@@ -831,16 +918,23 @@ onUnmounted(() => {
                     <span class="owned-icon" aria-hidden="true">👑✓</span>
                     <span>Đã sở hữu trọn bộ</span>
                   </div>
-                  <button
+                  <div
                     v-else-if="!isCreatorOfComic && authStore.userRole !== 'admin'"
-                    type="button"
-                    class="btn-buy-vip-comic"
-                    :aria-label="'Mua trọn bộ truyện VIP: ' + (comic.price || 0) + ' Coin'"
-                    @click="isPurchaseModalOpen = true"
+                    class="vip-buy-wrap"
                   >
-                    <span class="btn-icon" aria-hidden="true">👑</span>
-                    <span>Mua trọn bộ VIP ({{ comic.price || 0 }} Coin)</span>
-                  </button>
+                    <button
+                      type="button"
+                      class="btn-buy-vip-comic"
+                      :aria-label="'Mua trọn bộ truyện VIP: ' + (comic.price || 0) + ' Coin'"
+                      @click="isPurchaseModalOpen = true"
+                    >
+                      <span class="btn-icon" aria-hidden="true">👑</span>
+                      <span>Mua trọn bộ VIP ({{ comic.price || 0 }} Coin)</span>
+                    </button>
+                    <span v-if="authStore.isAuthenticated" class="wallet-balance-indicator" title="Số dư ví hiện tại">
+                      Số dư: <strong>{{ walletStore.balance }}</strong> Coin
+                    </span>
+                  </div>
                 </div>
 
                 <!-- User Library Actions: Follow & Bookmark -->
@@ -1536,6 +1630,102 @@ onUnmounted(() => {
   z-index: 2;
 }
 
+.badge-approval {
+  position: absolute;
+  bottom: var(--spacing-xs);
+  left: var(--spacing-xs);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  z-index: 2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.approval-approved {
+  background-color: #10b981;
+  color: #ffffff;
+}
+
+.approval-pending {
+  background-color: #f59e0b;
+  color: #111827;
+}
+
+.approval-rejected {
+  background-color: #ef4444;
+  color: #ffffff;
+}
+
+.approval-draft {
+  background-color: #6b7280;
+  color: #ffffff;
+}
+
+.creator-owner-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0;
+  padding: 10px 14px;
+  background: rgba(59, 130, 246, 0.08);
+  border: 1px solid rgba(59, 130, 246, 0.25);
+  border-radius: var(--radius-md);
+}
+
+.creator-toolbar-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: #93c5fd;
+}
+
+.badge-pending-changes {
+  font-size: 12px;
+  color: #fde047;
+  font-style: italic;
+}
+
+.creator-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-creator-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.btn-creator-chapters {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.btn-creator-chapters:hover {
+  background: #1d4ed8;
+}
+
+.btn-creator-edit {
+  background: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+}
+
+.btn-creator-edit:hover {
+  background: var(--color-bg-surface);
+}
+
 /* Info Column */
 .info-column {
   flex: 1;
@@ -1818,6 +2008,27 @@ onUnmounted(() => {
   background: linear-gradient(135deg, #facc15, #eab308);
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(234, 179, 8, 0.5);
+}
+
+.vip-buy-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.wallet-balance-indicator {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-elevated);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.wallet-balance-indicator strong {
+  color: #eab308;
+  font-weight: 700;
 }
 
 .vip-owned-badge {

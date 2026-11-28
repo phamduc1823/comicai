@@ -38,7 +38,22 @@ class StoreCreatorComicRequest extends FormRequest
             'age_rating' => ['nullable', 'string', 'in:all,13+,16+,18+'],
             'status' => ['nullable', 'string', 'in:ongoing,completed'],
             'is_vip' => ['nullable', 'boolean'],
-            'price' => ['nullable', 'integer', 'min:0', 'max:500'],
+            'price' => [
+                'nullable',
+                'integer',
+                'min:0',
+                'max:' . (int) config('vip.comic_pricing.max_price', 500),
+                function ($attribute, $value, $fail) {
+                    $isVip = filter_var($this->input('is_vip', false), FILTER_VALIDATE_BOOLEAN);
+                    $minPrice = (int) config('vip.comic_pricing.min_price', 10);
+                    $maxPrice = (int) config('vip.comic_pricing.max_price', 500);
+                    if ($isVip) {
+                        if ($value === null || (int) $value < $minPrice || (int) $value > $maxPrice) {
+                            $fail("Giá truyện VIP phải nằm trong khoảng từ {$minPrice} đến {$maxPrice} Coin.");
+                        }
+                    }
+                },
+            ],
             'genres' => ['required', 'array', 'min:1'],
             'genres.*' => ['integer', 'exists:genres,id'],
             'tags' => ['nullable', 'array', 'max:10'],

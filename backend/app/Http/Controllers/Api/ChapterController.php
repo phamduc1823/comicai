@@ -18,13 +18,30 @@ class ChapterController extends Controller
     /**
      * Display a listing of published chapters for the specified approved comic.
      */
-    public function index(string $slug): JsonResponse|AnonymousResourceCollection
+    public function index(Request $request, string $slug): JsonResponse|AnonymousResourceCollection
     {
-        $comic = Comic::query()
+        $currentUser = $request->user() ?? $request->user('sanctum');
+
+        $query = Comic::query()
             ->select(['id', 'title', 'slug', 'user_id', 'approval_status'])
-            ->where('slug', $slug)
-            ->where('approval_status', 'approved')
-            ->first();
+            ->where(function ($q) use ($slug) {
+                if (is_numeric($slug)) {
+                    $q->where('id', (int) $slug)->orWhere('slug', $slug);
+                } else {
+                    $q->where('slug', $slug);
+                }
+            });
+
+        if (! $currentUser || $currentUser->role !== 'admin') {
+            $query->where(function ($q) use ($currentUser) {
+                $q->where('approval_status', 'approved');
+                if ($currentUser) {
+                    $q->orWhere('user_id', $currentUser->id);
+                }
+            });
+        }
+
+        $comic = $query->first();
 
         if (! $comic) {
             return response()->json([
@@ -59,11 +76,28 @@ class ChapterController extends Controller
         $intNumber = (int) (float) $chapterNumber;
         $canonicalNumber = sprintf('%.2f', (float) $chapterNumber);
 
-        $comic = Comic::query()
-            ->select(['id', 'title', 'slug', 'user_id', 'approval_status'])
-            ->where('slug', $slug)
-            ->where('approval_status', 'approved')
-            ->first();
+        $currentUser = $request->user() ?? $request->user('sanctum');
+
+        $comicQuery = Comic::query()
+            ->select(['id', 'title', 'slug', 'user_id', 'approval_status', 'is_vip', 'price'])
+            ->where(function ($q) use ($slug) {
+                if (is_numeric($slug)) {
+                    $q->where('id', (int) $slug)->orWhere('slug', $slug);
+                } else {
+                    $q->where('slug', $slug);
+                }
+            });
+
+        if (! $currentUser || $currentUser->role !== 'admin') {
+            $comicQuery->where(function ($q) use ($currentUser) {
+                $q->where('approval_status', 'approved');
+                if ($currentUser) {
+                    $q->orWhere('user_id', $currentUser->id);
+                }
+            });
+        }
+
+        $comic = $comicQuery->first();
 
         if (! $comic) {
             return response()->json([

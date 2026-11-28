@@ -18,14 +18,17 @@ use App\Policies\ReportPolicy;
 use App\Services\AiSearchService;
 use App\Services\ChapterUnlockService;
 use App\Services\ComicPurchaseService;
+use App\Services\ComicRefundService;
 use App\Services\Contracts\AiSearchServiceInterface;
 use App\Services\Contracts\ChapterUnlockServiceInterface;
 use App\Services\Contracts\ComicPurchaseServiceInterface;
+use App\Services\Contracts\ComicRefundServiceInterface;
 use App\Services\Contracts\EmbeddingServiceInterface;
 use App\Services\Contracts\WalletServiceInterface;
 use App\Services\FallbackSearchService;
 use App\Services\GeminiEmbeddingService;
 use App\Services\GeminiQueryUnderstandingService;
+use App\Services\NotificationService;
 use App\Services\WalletService;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -71,6 +74,13 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(ComicPurchaseServiceInterface::class, function ($app) {
             return new ComicPurchaseService($app->make(WalletServiceInterface::class));
+        });
+
+        $this->app->singleton(ComicRefundServiceInterface::class, function ($app) {
+            return new ComicRefundService(
+                $app->make(WalletServiceInterface::class),
+                $app->make(NotificationService::class)
+            );
         });
     }
 

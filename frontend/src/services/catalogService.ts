@@ -149,4 +149,63 @@ export class CatalogService {
     )
     return response.data
   }
+
+  /**
+   * Rate an approved comic (1 to 5 stars).
+   * POST /api/comics/{slug}/rating
+   */
+  static async rateComic(
+    comicIdOrSlug: number | string,
+    rating: number
+  ): Promise<{
+    status: string
+    message: string
+    data: {
+      comic_id: number
+      rating_average: number | null
+      ratings_count: number
+      user_rating: number
+    }
+  }> {
+    const encoded = encodeURIComponent(String(comicIdOrSlug))
+    const response = await httpClient.post<{
+      status: string
+      message: string
+      data: {
+        comic_id: number
+        rating_average: number | null
+        ratings_count: number
+        user_rating: number
+      }
+    }>(`/comics/${encoded}/rating`, { rating })
+    return response.data
+  }
+
+  /**
+   * Fetch rating summary and current user rating for a comic.
+   * GET /api/comics/{slug}/rating
+   */
+  static async getComicRating(
+    comicIdOrSlug: number | string
+  ): Promise<{
+    status: string
+    data: {
+      comic_id: number
+      rating_average: number | null
+      ratings_count: number
+      user_rating: number | null
+    }
+  }> {
+    const encoded = encodeURIComponent(String(comicIdOrSlug))
+    const response = await httpClient.get<{
+      status: string
+      data: {
+        comic_id: number
+        rating_average: number | null
+        ratings_count: number
+        user_rating: number | null
+      }
+    }>(`/comics/${encoded}/rating`)
+    return response.data
+  }
 }

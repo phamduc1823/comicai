@@ -62,6 +62,9 @@ class ComicDetailResource extends JsonResource
             'is_followed' => $isFollowed,
             'is_bookmarked' => $isBookmarked,
             'is_featured' => (bool) $this->is_featured,
+            'rating_average' => $this->rating_average !== null ? (float) number_format((float) $this->rating_average, 1, '.', '') : null,
+            'ratings_count' => (int) ($this->ratings_count ?? 0),
+            'user_rating' => isset($this->user_rating) && $this->user_rating !== null ? (int) $this->user_rating : null,
             'ai_summary' => $this->ai_summary,
             'published_chapters_count' => (int) ($this->published_chapters_count ?? $this->chapters_count ?? 0),
             'genres' => GenreResource::collection($this->whenLoaded('genres')),
@@ -80,5 +83,12 @@ class ComicDetailResource extends JsonResource
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];
+
+        if ($user && ($user->id === (int) $this->user_id || $user->role === 'admin')) {
+            $data['approval_status'] = $this->approval_status;
+            $data['pending_changes'] = $this->pending_changes;
+        }
+
+        return $data;
     }
 }

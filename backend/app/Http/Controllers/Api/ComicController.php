@@ -32,6 +32,8 @@ class ComicController extends Controller
                 'cover_path',
                 'age_rating',
                 'status',
+                'is_vip',
+                'price',
                 'views_count',
                 'follows_count',
                 'is_featured',
@@ -44,7 +46,9 @@ class ComicController extends Controller
                 'chapters as published_chapters_count' => function ($q) {
                     $q->where('status', 'published');
                 },
+                'ratings as ratings_count',
             ])
+            ->withAvg('ratings as rating_average', 'rating')
             ->with([
                 'genres:id,name,slug,description',
                 'tags:id,name,slug,description',
@@ -91,6 +95,21 @@ class ComicController extends Controller
             $query->where('is_featured', filter_var($validated['is_featured'], FILTER_VALIDATE_BOOLEAN));
         } elseif (isset($validated['featured'])) {
             $query->where('is_featured', filter_var($validated['featured'], FILTER_VALIDATE_BOOLEAN));
+        }
+
+        // Filter by VIP status
+        if (isset($validated['is_vip'])) {
+            $isVip = filter_var($validated['is_vip'], FILTER_VALIDATE_BOOLEAN);
+            $query->where('is_vip', $isVip);
+            if ($isVip) {
+                $query->whereNotNull('price')->where('price', '>', 0);
+            }
+        } elseif (isset($validated['vip'])) {
+            $isVip = filter_var($validated['vip'], FILTER_VALIDATE_BOOLEAN);
+            $query->where('is_vip', $isVip);
+            if ($isVip) {
+                $query->whereNotNull('price')->where('price', '>', 0);
+            }
         }
 
         // Keyword search with safe % and _ wildcard escaping
@@ -141,13 +160,20 @@ class ComicController extends Controller
         $currentUser = $request->user() ?? $request->user('sanctum');
 
         $query = Comic::query()
-            ->where('slug', $slug)
-            ->where('approval_status', 'approved')
+            ->where(function ($q) use ($slug) {
+                if (is_numeric($slug)) {
+                    $q->where('id', (int) $slug)->orWhere('slug', $slug);
+                } else {
+                    $q->where('slug', $slug);
+                }
+            })
             ->withCount([
                 'chapters as published_chapters_count' => function ($q) {
                     $q->where('status', 'published');
                 },
+                'ratings as ratings_count',
             ])
+            ->withAvg('ratings as rating_average', 'rating')
             ->with([
                 'genres:id,name,slug,description',
                 'tags:id,name,slug,description',
@@ -158,6 +184,15 @@ class ComicController extends Controller
                       ->orderBy('id', 'asc');
                 },
             ]);
+
+        if (! $currentUser || $currentUser->role !== 'admin') {
+            $query->where(function ($q) use ($currentUser) {
+                $q->where('approval_status', 'approved');
+                if ($currentUser) {
+                    $q->orWhere('user_id', $currentUser->id);
+                }
+            });
+        }
 
         if ($currentUser) {
             $query->withExists([
@@ -177,6 +212,12 @@ class ComicController extends Controller
                 'status' => 'error',
                 'message' => 'Truyện không tồn tại hoặc chưa được phát hành công khai.',
             ], 404);
+        }
+
+        if ($currentUser) {
+            $comic->user_rating = \App\Models\ComicRating::where('comic_id', $comic->id)
+                ->where('user_id', $currentUser->id)
+                ->value('rating');
         }
 
         return new ComicDetailResource($comic);

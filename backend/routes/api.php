@@ -23,13 +23,16 @@ use App\Http\Controllers\Api\ChapterUnlockController;
 use App\Http\Controllers\Api\ChatShareController;
 use App\Http\Controllers\Api\ComicController;
 use App\Http\Controllers\Api\ComicPurchaseController;
+use App\Http\Controllers\Api\ComicRatingController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\CommunityRankingController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\CreatorApplicationController;
 use App\Http\Controllers\Api\CreatorChapterController;
 use App\Http\Controllers\Api\CreatorComicController;
+use App\Http\Controllers\Api\CreatorEarningsController;
 use App\Http\Controllers\Api\CreatorProfileController;
+use App\Http\Controllers\Api\ErrorFeedbackController;
 use App\Http\Controllers\Api\GenreController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
@@ -51,6 +54,8 @@ Route::get('/health', function () {
     ]);
 });
 
+Route::post('/error-feedback', [ErrorFeedbackController::class, 'store'])->middleware('throttle:15,1');
+
 // Public Catalog endpoints (no authentication required)
 Route::get('/genres', [GenreController::class, 'index']);
 Route::get('/tags', [TagController::class, 'index']);
@@ -59,6 +64,8 @@ Route::post('/tags', [TagController::class, 'storeCommunityTag'])->middleware(['
 Route::get('/banners', [BannerController::class, 'index']);
 Route::get('/comics', [ComicController::class, 'index']);
 Route::get('/comics/{slug}', [ComicController::class, 'show']);
+Route::get('/comics/{slug}/rating', [ComicRatingController::class, 'show']);
+Route::middleware(['auth:sanctum', 'active', 'throttle:30,1'])->post('/comics/{slug}/rating', [ComicRatingController::class, 'store']);
 Route::get('/comics/{slug}/chapters', [ChapterController::class, 'index']);
 Route::get('/comics/{slug}/chapters/{chapterNumber}', [ChapterController::class, 'show']);
 Route::get('/ai-search', [AiSearchController::class, 'search']);
@@ -214,6 +221,14 @@ Route::middleware(['auth:sanctum', 'active', 'role:creator'])->prefix('creator')
     Route::post('/chapters/{id}/images', [CreatorChapterController::class, 'uploadImages']);
     Route::match(['put', 'patch'], '/chapters/{id}/images/reorder', [CreatorChapterController::class, 'reorderImages']);
     Route::delete('/chapters/{id}/images/{imageId}', [CreatorChapterController::class, 'deleteImage']);
+
+    // Creator Earnings Dashboard (CAI-COMIC-VIP-COIN-04)
+    Route::prefix('earnings')->group(function () {
+        Route::get('/summary', [CreatorEarningsController::class, 'summary']);
+        Route::get('/transactions', [CreatorEarningsController::class, 'transactions']);
+        Route::get('/debts', [CreatorEarningsController::class, 'debts']);
+        Route::get('/sales', [CreatorEarningsController::class, 'sales']);
+    });
 });
 
 // Admin Moderation endpoints (strictly admin only)
@@ -337,6 +352,7 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/coin-
 Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/comic-purchases')->group(function () {
     Route::get('/', [AdminWalletLedgerController::class, 'purchases']);
     Route::post('/refund', [AdminWalletLedgerController::class, 'refund']);
+    Route::post('/{id}/refund', [AdminWalletLedgerController::class, 'refund']);
 });
 
 // Admin Broadcast Notifications

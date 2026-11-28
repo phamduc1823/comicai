@@ -97,6 +97,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Comic ratings submitted by this user.
+     */
+    public function comicRatings(): HasMany
+    {
+        return $this->hasMany(ComicRating::class, 'user_id');
+    }
+
+    /**
      * Comics followed by this user (Many-to-Many).
      */
     public function followedComics(): BelongsToMany
@@ -218,6 +226,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function comicPurchases(): HasMany
     {
         return $this->hasMany(ComicPurchase::class, 'user_id');
+    }
+
+    /**
+     * Revenue distributions received by this creator.
+     */
+    public function creatorRevenueDistributions(): HasMany
+    {
+        return $this->hasMany(ComicRevenueDistribution::class, 'creator_id');
     }
 
     /**
