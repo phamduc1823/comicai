@@ -40,6 +40,10 @@ class ListComicsRequest extends FormRequest
             $data['is_featured'] = $this->input('featured');
         }
 
+        if ($this->has('vip') && ! $this->has('is_vip')) {
+            $data['is_vip'] = $this->input('vip');
+        }
+
         if (! empty($data)) {
             $this->merge($data);
         }
@@ -89,6 +93,8 @@ class ListComicsRequest extends FormRequest
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'is_featured' => ['sometimes', 'boolean'],
             'featured' => ['sometimes', 'boolean'],
+            'is_vip' => ['sometimes', 'boolean'],
+            'vip' => ['sometimes', 'boolean'],
             'q' => ['sometimes', 'string', 'max:100'],
         ], $genreRules, $genresRules, $tagRules, $tagsRules, $statusRules, $statusesRules, $sortRules, $sortsRules);
     }

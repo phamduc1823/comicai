@@ -27,6 +27,7 @@ function handleShareComic(comic: ComicListItem) {
 
 // Discovery Sections Data
 const weeklyTopComics = ref<ComicListItem[]>([])
+const vipComics = ref<ComicListItem[]>([])
 const featuredComics = ref<ComicListItem[]>([])
 const latestUpdatedComics = ref<ComicListItem[]>([])
 const completedComics = ref<ComicListItem[]>([])
@@ -36,9 +37,9 @@ const isLoading = ref(true)
 const loadError = ref<string | null>(null)
 
 /**
- * Deduplicate comics by ID and limit to maximum items (defaults to 6)
+ * Deduplicate comics by ID and limit to maximum items (defaults to 5)
  */
-function dedupeAndLimit(items: ComicListItem[], limit = 6): ComicListItem[] {
+function dedupeAndLimit(items: ComicListItem[], limit = 5): ComicListItem[] {
   const seen = new Set<number>()
   const result: ComicListItem[] = []
   for (const item of items) {
@@ -94,31 +95,41 @@ async function loadDiscoverySections() {
   try {
     const [
       weeklyTopRes,
+      vipRes,
       featuredRes,
       updatedRes,
       completedRes,
     ] = await Promise.allSettled([
-      // 1. Top truyện tuần (Tối đa 6 truyện có lượt xem cao)
-      CatalogService.getComics({ sort: 'weekly_views', per_page: 6 }),
-      // 2. Truyện nổi bật (Tối đa 6 truyện is_featured = 1)
-      CatalogService.getComics({ is_featured: 1, per_page: 6 }),
-      // 3. Truyện mới cập nhật (Tối đa 6 truyện có chương mới nhất)
-      CatalogService.getComics({ sort: 'updated', per_page: 6 }),
-      // 4. Truyện hoàn thành (Tối đa 6 truyện)
-      CatalogService.getComics({ status: 'completed', per_page: 6 }),
+      // 1. Top truyện tuần (Tối đa 5 truyện có lượt xem cao)
+      CatalogService.getComics({ sort: 'weekly_views', per_page: 5 }),
+      // 2. Truyện VIP (Tối đa 5 truyện is_vip = 1)
+      CatalogService.getComics({ is_vip: 1, per_page: 5 }),
+      // 3. Truyện nổi bật (Tối đa 5 truyện is_featured = 1)
+      CatalogService.getComics({ is_featured: 1, per_page: 5 }),
+      // 4. Truyện mới cập nhật (Tối đa 5 truyện có chương mới nhất)
+      CatalogService.getComics({ sort: 'updated', per_page: 5 }),
+      // 5. Truyện hoàn thành (Tối đa 5 truyện)
+      CatalogService.getComics({ status: 'completed', per_page: 5 }),
     ])
 
     if (weeklyTopRes.status === 'fulfilled') {
-      weeklyTopComics.value = dedupeAndLimit(weeklyTopRes.value.data || [], 6)
+      weeklyTopComics.value = dedupeAndLimit(weeklyTopRes.value.data || [], 5)
+    }
+    if (vipRes.status === 'fulfilled') {
+      // Must be strictly VIP with price > 0 (no free comics)
+      const validVip = (vipRes.value.data || []).filter(
+        c => Boolean(c.is_vip) && typeof c.price === 'number' && c.price > 0
+      )
+      vipComics.value = dedupeAndLimit(validVip, 5)
     }
     if (featuredRes.status === 'fulfilled') {
-      featuredComics.value = dedupeAndLimit(featuredRes.value.data || [], 6)
+      featuredComics.value = dedupeAndLimit(featuredRes.value.data || [], 5)
     }
     if (updatedRes.status === 'fulfilled') {
-      latestUpdatedComics.value = dedupeAndLimit(updatedRes.value.data || [], 6)
+      latestUpdatedComics.value = dedupeAndLimit(updatedRes.value.data || [], 5)
     }
     if (completedRes.status === 'fulfilled') {
-      completedComics.value = dedupeAndLimit(completedRes.value.data || [], 6)
+      completedComics.value = dedupeAndLimit(completedRes.value.data || [], 5)
     }
   } catch (err: unknown) {
     loadError.value = 'Không thể tải đầy đủ các khu vực khám phá truyện.'
@@ -145,7 +156,7 @@ onMounted(() => {
 
       <!-- Loading Skeletons -->
       <div v-if="isLoading" class="discovery-loading">
-        <div v-for="s in 3" :key="'sec-skel-' + s" class="section-skeleton">
+        <div v-for="s in 5" :key="'sec-skel-' + s" class="section-skeleton">
           <div class="skeleton-header"></div>
           <div class="comics-grid">
             <div v-for="n in 5" :key="'card-skel-' + n" class="card-skeleton">
@@ -181,7 +192,7 @@ onMounted(() => {
             <span>Chưa có dữ liệu xếp hạng top tuần.</span>
           </div>
 
-          <!-- Weekly Top Grid (Max 6 with Rank 1 to 6) -->
+          <!-- Weekly Top Grid (Max 5 with Rank 1 to 5) -->
           <div v-else class="weekly-top-grid">
             <div
               v-for="(comic, index) in weeklyTopComics"
@@ -201,7 +212,39 @@ onMounted(() => {
         </section>
 
         <!-- ========================================== -->
-        <!-- 2. KHU VỰC: TRUYỆN NỔI BẬT                 -->
+        <!-- 2. KHU VỰC: TRUYỆN VIP                     -->
+        <!-- ========================================== -->
+        <section class="discovery-section section-vip-comics" aria-labelledby="heading-vip-comics">
+          <div class="section-header">
+            <div class="section-title-wrap">
+              <span class="section-icon" aria-hidden="true">👑</span>
+              <h2 id="heading-vip-comics" class="section-title">
+                Truyện VIP
+              </h2>
+            </div>
+            <RouterLink to="/comics?vip=1" class="btn-view-all">
+              <span>Xem tất cả</span>
+              <span aria-hidden="true">→</span>
+            </RouterLink>
+          </div>
+
+          <div v-if="vipComics.length === 0" class="section-empty">
+            <span>Hiện chưa có tác phẩm VIP nào.</span>
+          </div>
+
+          <!-- VIP Comics Grid (Max 5 items) -->
+          <div v-else class="comics-grid vip-comics-grid">
+            <ComicCard
+              v-for="comic in vipComics"
+              :key="'vip-' + comic.id"
+              :comic="comic"
+              @share="handleShareComic"
+            />
+          </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. KHU VỰC: TRUYỆN NỔI BẬT                 -->
         <!-- ========================================== -->
         <section class="discovery-section section-featured-comics" aria-labelledby="heading-featured">
           <div class="section-header">
@@ -221,7 +264,7 @@ onMounted(() => {
             <span>Hiện chưa có tác phẩm nổi bật được đánh dấu.</span>
           </div>
 
-          <!-- Featured Comics Row / Grid (Max 6 items, special highlight) -->
+          <!-- Featured Comics Row / Grid (Max 5 items, special highlight) -->
           <div v-else class="featured-comics-grid">
             <div
               v-for="comic in featuredComics"
@@ -236,7 +279,7 @@ onMounted(() => {
         </section>
 
         <!-- ========================================== -->
-        <!-- 3. KHU VỰC: TRUYỆN MỚI CẬP NHẬT            -->
+        <!-- 4. KHU VỰC: TRUYỆN MỚI CẬP NHẬT            -->
         <!-- ========================================== -->
         <section class="discovery-section section-latest-updated" aria-labelledby="heading-latest-updated">
           <div class="section-header">
@@ -269,7 +312,7 @@ onMounted(() => {
         </section>
 
         <!-- ========================================== -->
-        <!-- 4. KHU VỰC: TRUYỆN HOÀN THÀNH              -->
+        <!-- 5. KHU VỰC: TRUYỆN HOÀN THÀNH              -->
         <!-- ========================================== -->
         <section class="discovery-section section-completed" aria-labelledby="heading-completed">
           <div class="section-header">
@@ -327,6 +370,39 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2xl);
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .discovery-container {
+    max-width: 1420px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .discovery-container {
+    max-width: 1460px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .discovery-container {
+    max-width: 1580px;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .discovery-container {
+    max-width: 1640px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
 }
 
 .discovery-section {
@@ -392,7 +468,7 @@ onMounted(() => {
   font-size: var(--font-size-sm, 13px);
 }
 
-/* Comics Grid matching existing layout (up to 6 items per row) */
+/* Comics Grid matching existing layout (up to 5 items per row on desktop) */
 .comics-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -411,9 +487,9 @@ onMounted(() => {
   }
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
   .comics-grid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 
@@ -449,7 +525,7 @@ onMounted(() => {
   font-size: 10px;
 }
 
-/* Weekly Top Grid (6 items) */
+/* Weekly Top Grid (Max 5 items per row on desktop) */
 .weekly-top-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -462,9 +538,15 @@ onMounted(() => {
   }
 }
 
+@media (min-width: 900px) {
+  .weekly-top-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 @media (min-width: 1024px) {
   .weekly-top-grid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 
@@ -520,7 +602,7 @@ onMounted(() => {
   font-size: 14px;
 }
 
-/* Featured Comics Row (Max 6 items) */
+/* Featured Comics Row (Max 5 items) */
 .featured-comics-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -533,9 +615,15 @@ onMounted(() => {
   }
 }
 
+@media (min-width: 900px) {
+  .featured-comics-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
 @media (min-width: 1024px) {
   .featured-comics-grid {
-    grid-template-columns: repeat(6, 1fr);
+    grid-template-columns: repeat(5, 1fr);
   }
 }
 

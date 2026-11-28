@@ -35,11 +35,8 @@ const statusInfo = computed(() => {
 })
 
 const chaptersLabel = computed(() => {
-  const count = props.comic.published_chapters_count ?? 0
-  if (count > 0) {
-    return `${count} chương`
-  }
-  return 'Chưa có chương'
+  const count = Number(props.comic.published_chapters_count ?? 0)
+  return `${isNaN(count) ? 0 : count} chương`
 })
 
 const formattedViews = computed(() => {
@@ -65,6 +62,23 @@ const formattedViews = computed(() => {
   }
 
   return num.toString()
+})
+
+const formattedRating = computed(() => {
+  const avg = props.comic.rating_average
+  if (avg === null || avg === undefined || isNaN(Number(avg))) {
+    return null
+  }
+  return Number(avg).toFixed(1)
+})
+
+const ratingTitle = computed(() => {
+  const avg = props.comic.rating_average
+  const count = props.comic.ratings_count ?? 0
+  if (avg === null || avg === undefined || isNaN(Number(avg))) {
+    return 'Chưa có đánh giá'
+  }
+  return `Đánh giá: ${Number(avg).toFixed(1)}/5 (${count} lượt)`
 })
 
 /**
@@ -169,31 +183,63 @@ const coverSrc = computed(() => {
           {{ statusInfo.label }}
         </span>
 
-        <!-- AI Relevance Score Badge -->
-        <span
-          v-if="badgeConfig"
-          class="badge-ai-match"
-          :class="badgeConfig.className"
-          :title="badgeConfig.title"
-        >
-          <span class="badge-ai-sparkle" aria-hidden="true">{{ badgeConfig.icon }}</span>
-          <span>{{ badgeConfig.label }}</span>
-        </span>
+        <!-- Top Right Badges: Hot on top, Đã mua / VIP directly below, AI Score below (no overlap) -->
+        <div class="cover-top-right-badges">
+          <!-- Featured Badge -->
+          <span
+            v-if="comic.is_featured"
+            class="badge-featured"
+            title="Truyện nổi bật"
+          >
+            ★ Hot
+          </span>
 
-        <!-- Published Chapters Count Badge -->
-        <span class="badge-chapters">
-          {{ chaptersLabel }}
-        </span>
+          <!-- VIP Tag -->
+          <span
+            v-if="comic.is_vip && comic.is_purchased"
+            class="badge-vip-tag badge-vip-owned"
+            title="Bạn đã sở hữu bộ truyện VIP này"
+          >
+            👑 Đã mua
+          </span>
+          <span
+            v-else-if="comic.is_vip"
+            class="badge-vip-tag"
+            title="Truyện VIP mở khóa bằng Coin"
+          >
+            👑 VIP
+          </span>
 
-        <!-- Featured Badge -->
-        <span
-          v-if="comic.is_featured"
-          class="badge-featured"
-          :class="{ 'badge-featured-offset': Boolean(badgeConfig) }"
-          title="Truyện nổi bật"
-        >
-          ★ Hot
-        </span>
+          <!-- AI Relevance Score Badge -->
+          <span
+            v-if="badgeConfig"
+            class="badge-ai-match"
+            :class="badgeConfig.className"
+            :title="badgeConfig.title"
+          >
+            <span class="badge-ai-sparkle" aria-hidden="true">{{ badgeConfig.icon }}</span>
+            <span>{{ badgeConfig.label }}</span>
+          </span>
+        </div>
+
+        <!-- Bottom Info Row: Coin Price (left) & Chapters Count (right) with safe spacing -->
+        <div class="cover-bottom-bar">
+          <span
+            v-if="comic.is_vip && comic.price && comic.price > 0"
+            class="badge-comic-price"
+            :title="'Giá mở khóa trọn bộ: ' + comic.price + ' Coin'"
+          >
+            <span class="coin-icon" aria-hidden="true">🪙</span>
+            <span>{{ comic.price }} Coin</span>
+          </span>
+
+          <span
+            class="badge-chapters"
+            :class="{ 'ms-auto': !comic.is_vip || !comic.price || comic.price <= 0 }"
+          >
+            {{ chaptersLabel }}
+          </span>
+        </div>
       </div>
 
       <!-- Comic Metadata -->
@@ -228,7 +274,7 @@ const coverSrc = computed(() => {
           </span>
         </div>
 
-        <!-- Footer Stats: Views & Share Button -->
+        <!-- Footer Stats: Views, Rating & Share Button -->
         <div class="comic-stats">
           <span
             v-if="formattedViews"
@@ -252,28 +298,50 @@ const coverSrc = computed(() => {
           </span>
           <span v-else class="stat-item-empty" aria-hidden="true">&nbsp;</span>
 
-          <button
-            type="button"
-            class="btn-card-share"
-            title="Chia sẻ"
-            aria-label="Chia sẻ"
-            @click.stop.prevent="handleShareClick"
-          >
-            <svg
-              class="share-icon-svg"
-              viewBox="0 0 24 24"
-              width="20"
-              height="20"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <!-- Right Group: Rating & Share Button -->
+          <div class="stats-right-group">
+            <div
+              v-if="formattedRating"
+              class="stat-rating"
+              :title="ratingTitle"
+              :aria-label="ratingTitle"
             >
-              <path d="M13 4v4c-6.575 1.028-9.02 6.788-10 12-.037.206 5.384-5.962 10-6v4l8-7-8-7z" />
-            </svg>
-          </button>
+              <svg
+                class="rating-star-icon"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                stroke="currentColor"
+                stroke-width="1.5"
+                aria-hidden="true"
+              >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+              </svg>
+              <span class="rating-val">{{ formattedRating }}</span>
+            </div>
+
+            <button
+              type="button"
+              class="btn-card-share"
+              title="Chia sẻ"
+              aria-label="Chia sẻ"
+              @click.stop.prevent="handleShareClick"
+            >
+              <svg
+                class="share-icon-svg"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M13 4v4c-6.575 1.028-9.02 6.788-10 12-.037.206 5.384-5.962 10-6v4l8-7-8-7z" />
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     </RouterLink>
@@ -403,10 +471,88 @@ const coverSrc = computed(() => {
   color: #0b0f19;
 }
 
-.badge-chapters {
+/* Top-Right Badges Container (Flex column prevents any badge overlap) */
+.cover-top-right-badges {
+  position: absolute;
+  top: var(--spacing-xs);
+  right: var(--spacing-xs);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* VIP & Ownership Badges */
+.badge-vip-tag {
+  pointer-events: auto;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  font-size: 10px;
+  font-weight: var(--font-weight-bold);
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(217, 119, 6, 0.4);
+  backdrop-filter: blur(6px);
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.badge-vip-tag.badge-vip-owned {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.4);
+}
+
+.cover-bottom-bar {
   position: absolute;
   bottom: var(--spacing-xs);
+  left: var(--spacing-xs);
   right: var(--spacing-xs);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.cover-bottom-bar .ms-auto {
+  margin-left: auto;
+}
+
+.badge-comic-price {
+  pointer-events: auto;
+  flex-shrink: 0;
+  max-width: 55%;
+  padding: 2px 8px;
+  border-radius: var(--radius-xs);
+  font-size: 11px;
+  font-weight: var(--font-weight-bold);
+  background-color: rgba(11, 15, 25, 0.88);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  backdrop-filter: blur(6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge-comic-price .coin-icon {
+  font-size: 10px;
+}
+
+.badge-chapters {
+  pointer-events: auto;
+  flex-shrink: 0;
+  max-width: 55%;
   padding: 2px 8px;
   border-radius: var(--radius-xs);
   font-size: 11px;
@@ -415,44 +561,39 @@ const coverSrc = computed(() => {
   color: var(--color-text-primary);
   border: 1px solid var(--color-border);
   backdrop-filter: blur(6px);
-  z-index: 2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .badge-featured {
-  position: absolute;
-  top: var(--spacing-xs);
-  right: var(--spacing-xs);
+  pointer-events: auto;
   padding: 2px 6px;
   border-radius: var(--radius-xs);
   font-size: 10px;
   font-weight: var(--font-weight-bold);
   background-color: rgba(239, 68, 68, 0.9);
   color: #ffffff;
-  z-index: 2;
   box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
-  transition: top var(--transition-fast);
-}
-
-.badge-featured-offset {
-  top: calc(var(--spacing-xs) + 24px);
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
 }
 
 /* AI Match Badges (Package 10.4D) */
 .badge-ai-match {
-  position: absolute;
-  top: var(--spacing-xs);
-  right: var(--spacing-xs);
+  pointer-events: auto;
   padding: 2px 7px;
   border-radius: var(--radius-xs);
   font-size: 10px;
   font-weight: var(--font-weight-bold);
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 3px;
-  z-index: 2;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
   backdrop-filter: blur(6px);
   user-select: none;
+  white-space: nowrap;
 }
 
 .badge-semantic {
@@ -632,8 +773,41 @@ const coverSrc = computed(() => {
   visibility: hidden;
 }
 
-.btn-card-share {
+.stats-right-group {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stat-rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #f59e0b;
+  background: rgba(245, 158, 11, 0.12);
+  padding: 2px 5px;
+  border-radius: 4px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.rating-star-icon {
+  width: 12px;
+  height: 12px;
+  color: #f59e0b;
+  flex-shrink: 0;
+}
+
+.rating-val {
+  font-size: 11px;
+  font-weight: 700;
+  color: #fcd34d;
+}
+
+.btn-card-share {
   background: transparent;
   border: none;
   color: var(--color-text-muted, #94a3b8);

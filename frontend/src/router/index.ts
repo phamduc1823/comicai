@@ -245,6 +245,20 @@ const router = createRouter({
       },
     },
     {
+      path: '/creator/earnings',
+      name: 'creator-earnings',
+      component: () => import('@/pages/creator/CreatorEarningsPage.vue'),
+      meta: {
+        title: 'Doanh thu & Thu nhập — BlueToon Studio',
+        requiresAuth: true,
+        roles: ['creator', 'admin'],
+      },
+    },
+    {
+      path: '/creator/comics/:id',
+      redirect: (to) => `/comics/${to.params.id}`,
+    },
+    {
       path: '/admin',
       redirect: '/admin/dashboard',
     },
@@ -445,6 +459,23 @@ const router = createRouter({
         roles: ['admin'],
       },
     },
+    {
+      path: '/error',
+      name: 'error',
+      component: () => import('@/pages/ErrorPage.vue'),
+      meta: {
+        title: 'Thông báo lỗi — BlueToon',
+      },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/pages/ErrorPage.vue'),
+      meta: {
+        title: '404 - Không tìm thấy trang — BlueToon',
+      },
+      props: { defaultCode: '404' },
+    },
   ],
 })
 
@@ -529,8 +560,13 @@ router.beforeEach(async (to) => {
     if (to.meta.roles && to.meta.roles.length > 0) {
       const userRole = authStore.userRole
       if (!userRole || !to.meta.roles.includes(userRole)) {
-        if (to.path === '/') return true
-        return { path: '/' }
+        return {
+          path: '/error',
+          query: {
+            code: '403',
+            from: to.fullPath,
+          },
+        }
       }
     }
   }

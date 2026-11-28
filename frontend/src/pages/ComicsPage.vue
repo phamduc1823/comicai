@@ -56,6 +56,7 @@ const selectedTags = ref<string[]>([])
 const selectedStatuses = ref<ComicStatus[]>([])
 const selectedSorts = ref<ComicSortOption[]>([])
 const isFeatured = ref(false)
+const isVipFilter = ref(false)
 const currentPage = ref(1)
 
 // Dropdown UI states
@@ -144,6 +145,7 @@ const hasActiveFilters = computed(() => {
     selectedStatuses.value.length > 0 ||
     selectedSorts.value.length > 0 ||
     isFeatured.value ||
+    isVipFilter.value ||
     currentPage.value > 1
   )
 })
@@ -204,6 +206,11 @@ function toggleSort(val: ComicSortOption) {
 
 function toggleFeatured() {
   isFeatured.value = !isFeatured.value
+  applyFilters({ resetPage: true })
+}
+
+function toggleVipFilter() {
+  isVipFilter.value = !isVipFilter.value
   applyFilters({ resetPage: true })
 }
 
@@ -277,6 +284,17 @@ const activeFilterChips = computed(() => {
     })
   }
 
+  if (isVipFilter.value) {
+    chips.push({
+      key: 'vip',
+      label: 'Truyện VIP',
+      onRemove: () => {
+        isVipFilter.value = false
+        applyFilters({ resetPage: true })
+      },
+    })
+  }
+
   return chips
 })
 
@@ -338,6 +356,9 @@ function parseRouteQuery() {
 
   const rawFeatured = route.query.featured ?? route.query.is_featured
   isFeatured.value = rawFeatured === '1' || rawFeatured === 'true'
+
+  const rawVip = route.query.vip ?? route.query.is_vip
+  isVipFilter.value = rawVip === '1' || rawVip === 'true'
 
   const pageRaw = parseInt(String(route.query.page), 10)
   currentPage.value = !isNaN(pageRaw) && pageRaw > 0 ? pageRaw : 1
@@ -433,6 +454,9 @@ async function fetchComics() {
   if (isFeatured.value) {
     params.is_featured = 1
   }
+  if (isVipFilter.value) {
+    params.is_vip = 1
+  }
 
   try {
     const response = await CatalogService.getComics(params)
@@ -470,6 +494,7 @@ function applyFilters(options: { resetPage?: boolean } = {}) {
   if (selectedStatuses.value.length > 0) query.status = selectedStatuses.value.join(',')
   if (selectedSorts.value.length > 0) query.sort = selectedSorts.value.join(',')
   if (isFeatured.value) query.featured = '1'
+  if (isVipFilter.value) query.vip = '1'
   if (newPage > 1) query.page = String(newPage)
 
   // Compare with current query to avoid duplicate navigation
@@ -515,6 +540,7 @@ function resetAllFilters() {
   selectedStatuses.value = []
   selectedSorts.value = []
   isFeatured.value = false
+  isVipFilter.value = false
   genreSearchQuery.value = ''
   tagSearchQuery.value = ''
   currentPage.value = 1
@@ -816,7 +842,7 @@ onUnmounted(() => {
                 id="filter-sort"
                 type="button"
                 class="filter-select multi-select-trigger"
-                :class="{ 'is-active': activeDropdown === 'sort', 'has-selection': selectedSorts.length > 0 || isFeatured }"
+                :class="{ 'is-active': activeDropdown === 'sort', 'has-selection': selectedSorts.length > 0 || isFeatured || isVipFilter }"
                 aria-haspopup="listbox"
                 :aria-expanded="activeDropdown === 'sort'"
                 aria-label="Sắp xếp danh sách truyện"
@@ -833,7 +859,7 @@ onUnmounted(() => {
                 aria-multiselectable="true"
                 @click.stop
               >
-                <!-- Nhóm 1: Sắp xếp theo -->
+                <!-- Danh sách sắp xếp & lọc -->
                 <div class="dropdown-group-header">Sắp xếp theo</div>
                 <div class="dropdown-options-list">
                   <div
@@ -856,12 +882,8 @@ onUnmounted(() => {
                       #{{ selectedSorts.indexOf(opt.value) + 1 }}
                     </span>
                   </div>
-                </div>
 
-                <!-- Nhóm 2: Lọc nhanh -->
-                <div class="dropdown-group-divider"></div>
-                <div class="dropdown-group-header">Lọc nhanh</div>
-                <div class="dropdown-options-list">
+                  <!-- Tùy chọn: Truyện nổi bật -->
                   <div
                     class="dropdown-option-item filter-featured-option"
                     :class="{ 'is-checked': isFeatured }"
@@ -873,6 +895,20 @@ onUnmounted(() => {
                       <span v-if="isFeatured" class="check-icon">✓</span>
                     </span>
                     <span class="option-name">Truyện nổi bật</span>
+                  </div>
+
+                  <!-- Tùy chọn: Truyện VIP -->
+                  <div
+                    class="dropdown-option-item filter-vip-option"
+                    :class="{ 'is-checked': isVipFilter }"
+                    role="checkbox"
+                    :aria-checked="isVipFilter"
+                    @click="toggleVipFilter"
+                  >
+                    <span class="checkbox-box" aria-hidden="true">
+                      <span v-if="isVipFilter" class="check-icon">✓</span>
+                    </span>
+                    <span class="option-name">Truyện VIP</span>
                   </div>
                 </div>
               </div>
@@ -1309,6 +1345,39 @@ onUnmounted(() => {
 /* Catalog Body */
 .catalog-body {
   padding-top: var(--spacing-xl);
+  width: 100%;
+}
+
+@media (min-width: 1024px) {
+  .catalog-body {
+    max-width: 1420px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .catalog-body {
+    max-width: 1460px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .catalog-body {
+    max-width: 1580px;
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .catalog-body {
+    max-width: 1640px;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
 }
 
 /* Filters Panel */
@@ -1700,8 +1769,8 @@ onUnmounted(() => {
 
 @media (min-width: 1024px) {
   .comics-grid {
-    grid-template-columns: repeat(6, 1fr);
-    gap: var(--spacing-lg);
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--spacing-md);
   }
 }
 
