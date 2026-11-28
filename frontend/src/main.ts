@@ -6,6 +6,10 @@ import './styles/main.css'
 
 const app = createApp(App)
 
+app.config.errorHandler = (err, _instance, info) => {
+  console.error('[ComicAI Runtime Error]:', err, info)
+}
+
 app.use(createPinia())
 app.use(router)
 
