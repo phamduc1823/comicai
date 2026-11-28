@@ -38,4 +38,33 @@ return [
         'max_price' => 50,
         'default_price' => 10,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Comic VIP Pricing Range (Package CAI-COMIC-VIP-COIN-02)
+    |--------------------------------------------------------------------------
+    |
+    | Allowable range of coins for whole comic purchase.
+    |
+    */
+    'comic_pricing' => [
+        'min_price' => (int) env('VIP_COMIC_MIN_PRICE', 10),
+        'max_price' => (int) env('VIP_COMIC_MAX_PRICE', 500),
+        'default_price' => (int) env('VIP_COMIC_DEFAULT_PRICE', 50),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Revenue Share Configuration (Basis Points)
+    |--------------------------------------------------------------------------
+    |
+    | Revenue distribution between Creator and Platform:
+    | Creator 70% = 7000 basis points.
+    | Denominator = 10000 basis points.
+    |
+    */
+    'revenue_share' => [
+        'creator_share_rate' => (int) env('VIP_CREATOR_REVENUE_SHARE', 7000), // 7000 basis points = 70%
+        'denominator' => 10000,
+    ],
 ];

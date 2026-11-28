@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\CannotPurchaseOwnComicException;
 use App\Exceptions\ComicNotVipException;
 use App\Exceptions\IdempotencyPayloadMismatchException;
 use App\Exceptions\InsufficientCoinsException;
@@ -10,6 +11,8 @@ use App\Models\ChapterUnlock;
 use App\Models\CoinTransaction;
 use App\Models\Comic;
 use App\Models\ComicPurchase;
+use App\Models\ComicRevenueDistribution;
+use App\Models\CreatorDebtLedger;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Contracts\ComicPurchaseServiceInterface;
@@ -97,6 +100,10 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
      */
     public function purchaseComic(User $user, Comic $comic, ?string $idempotencyKey = null, array $payload = []): array
     {
+        if ((int) $comic->user_id === (int) $user->id) {
+            throw new CannotPurchaseOwnComicException();
+        }
+
         if ($comic->approval_status !== 'approved') {
             abort(404, 'Truyện không tồn tại hoặc chưa được duyệt phát hành.');
         }
@@ -112,11 +119,26 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
 
         try {
             return DB::transaction(function () use ($user, $comic, $idempotencyKey, $payloadHash) {
-                $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->first();
-                if (! $wallet) {
-                    $this->walletService->getOrCreateWallet($user);
-                    $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->firstOrFail();
+                $readerId = (int) $user->id;
+                $creatorId = (int) $comic->user_id;
+
+                // Deterministic wallet locking order by user ID to prevent deadlocks
+                $lockUserIds = [$readerId, $creatorId];
+                sort($lockUserIds);
+
+                $lockedWallets = [];
+                foreach ($lockUserIds as $uid) {
+                    $w = Wallet::where('user_id', $uid)->lockForUpdate()->first();
+                    if (! $w) {
+                        $targetUser = $uid === $readerId ? $user : User::findOrFail($uid);
+                        $this->walletService->getOrCreateWallet($targetUser);
+                        $w = Wallet::where('user_id', $uid)->lockForUpdate()->firstOrFail();
+                    }
+                    $lockedWallets[$uid] = $w;
                 }
+
+                $wallet = $lockedWallets[$readerId];
+                $creatorWallet = $lockedWallets[$creatorId];
 
                 // Step 1: Idempotency Key check
                 if ($idempotencyKey) {
@@ -175,7 +197,7 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
                 $balanceBefore = (int) $wallet->balance;
                 $balanceAfter = $balanceBefore - $price;
 
-                // Step 4: Deduct coins from wallet
+                // Step 4: Deduct coins from reader wallet
                 $wallet->balance = $balanceAfter;
                 $wallet->save();
 
@@ -204,7 +226,7 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
                     ]);
                 }
 
-                // Step 6: Record immutable ledger transaction
+                // Step 6: Record immutable reader ledger transaction
                 $tx = CoinTransaction::create([
                     'wallet_id' => $wallet->id,
                     'user_id' => $user->id,
@@ -222,6 +244,91 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
 
                 $purchase->transaction_id = $tx->id;
                 $purchase->save();
+
+                // Step 7: Revenue distribution calculation (Integer Math & Basis Points)
+                $denominator = (int) config('vip.revenue_share.denominator', 10000);
+                if ($denominator <= 0) {
+                    $denominator = 10000;
+                }
+                $rawRate = (int) config('vip.revenue_share.creator_share_rate', 7000);
+                $creatorShareRate = max(0, min($denominator, $rawRate));
+                $creatorAmount = intdiv($price * $creatorShareRate, $denominator);
+                $platformAmount = $price - $creatorAmount;
+
+                // Step 8: Creator Debt Recovery & Wallet Credit
+                $existingDebt = (int) ($creatorWallet->debt_balance ?? 0);
+                $debtRecovered = min($creatorAmount, $existingDebt);
+                $netCreatorAmount = $creatorAmount - $debtRecovered;
+
+                if ($debtRecovered > 0) {
+                    $creatorWallet->debt_balance = $existingDebt - $debtRecovered;
+                    CreatorDebtLedger::create([
+                        'creator_id' => $creatorId,
+                        'refund_id' => null,
+                        'type' => 'debt_recovered',
+                        'amount' => $debtRecovered,
+                        'debt_before' => $existingDebt,
+                        'debt_after' => $creatorWallet->debt_balance,
+                        'reference_type' => ComicPurchase::class,
+                        'reference_id' => $purchase->id,
+                        'description' => 'Khấu trừ nợ từ doanh thu bán truyện VIP: ' . $comic->title,
+                        'created_at' => now(),
+                    ]);
+                }
+
+                $creatorBalanceBefore = (int) $creatorWallet->balance;
+                $creatorBalanceAfter = $creatorBalanceBefore + $netCreatorAmount;
+                $creatorWallet->balance = $creatorBalanceAfter;
+                $creatorWallet->save();
+
+                // Step 9: Record immutable Creator CoinTransaction ledger
+                $creatorTx = CoinTransaction::create([
+                    'wallet_id' => $creatorWallet->id,
+                    'user_id' => $creatorId,
+                    'type' => 'creator_revenue',
+                    'amount' => $netCreatorAmount,
+                    'balance_before' => $creatorBalanceBefore,
+                    'balance_after' => $creatorBalanceAfter,
+                    'reference_type' => ComicPurchase::class,
+                    'reference_id' => $purchase->id,
+                    'idempotency_key' => $idempotencyKey ? 'creator_rev_' . $idempotencyKey : null,
+                    'description' => $debtRecovered > 0
+                        ? "Doanh thu truyện VIP (đã khấu trừ {$debtRecovered} Coin nợ): {$comic->title}"
+                        : "Doanh thu từ độc giả mua truyện VIP: {$comic->title}",
+                    'created_at' => now(),
+                ]);
+
+                // Step 10: Record ComicRevenueDistribution
+                ComicRevenueDistribution::create([
+                    'purchase_id' => $purchase->id,
+                    'comic_id' => $comic->id,
+                    'reader_id' => $readerId,
+                    'creator_id' => $creatorId,
+                    'gross_amount' => $price,
+                    'creator_share_rate' => $creatorShareRate,
+                    'creator_amount' => $creatorAmount,
+                    'platform_amount' => $platformAmount,
+                    'creator_transaction_id' => $creatorTx->id,
+                    'status' => 'settled',
+                ]);
+
+                // Step 11: After-Commit Realtime & DB Notification for Creator
+                DB::afterCommit(function () use ($creatorId, $comic, $creatorAmount, $price, $creatorTx) {
+                    $creator = User::find($creatorId);
+                    if ($creator) {
+                        try {
+                            app(\App\Services\NotificationService::class)->notifyCreatorRevenue(
+                                creator: $creator,
+                                comic: $comic,
+                                creatorAmount: $creatorAmount,
+                                grossPrice: $price,
+                                transactionId: $creatorTx->id
+                            );
+                        } catch (\Throwable $e) {
+                            \Illuminate\Support\Facades\Log::warning('Failed to dispatch CreatorRevenueReceivedNotification: ' . $e->getMessage());
+                        }
+                    }
+                });
 
                 return [
                     'comic_id' => $comic->id,
