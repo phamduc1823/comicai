@@ -34,6 +34,9 @@ const currentSectionTitle = computed(() => {
   if (route.path.startsWith('/admin/chapters')) return 'Kho Chương Webtoon'
   if (route.path.startsWith('/admin/genres-tags')) return 'Quản lý Thể loại & Thẻ truyện'
   if (route.path.startsWith('/admin/wallets')) return 'Sổ Cái & Ví Coin'
+  if (route.path.startsWith('/admin/withdrawals')) return 'Quản lý Rút tiền Creator'
+  if (route.path.startsWith('/admin/coin-orders') || route.path.startsWith('/admin/coin-payment-orders')) return 'Quản lý Đơn nạp Coin'
+  if (route.path.startsWith('/admin/settings/payment')) return 'Cài đặt Thanh toán'
   if (route.path.startsWith('/admin/vip-purchases')) return 'Mua VIP & Hoàn Tiền'
   if (route.path.startsWith('/admin/broadcast-notifications')) return 'Thông Báo Hệ Thống'
   if (route.path.startsWith('/admin/creator-applications')) return 'Quản lý Hồ sơ Creator'
@@ -268,6 +271,26 @@ onBeforeUnmount(() => {
         </RouterLink>
 
         <RouterLink
+          to="/admin/coin-orders"
+          class="sidebar-nav-item"
+          :class="{ active: route.path.startsWith('/admin/coin-orders') || route.path.startsWith('/admin/coin-payment-orders') }"
+          @click="closeMobileSidebar"
+        >
+          <span class="nav-icon" aria-hidden="true">💳</span>
+          <span class="nav-label">Đơn nạp Coin</span>
+        </RouterLink>
+
+        <RouterLink
+          to="/admin/withdrawals"
+          class="sidebar-nav-item"
+          :class="{ active: route.path.startsWith('/admin/withdrawals') }"
+          @click="closeMobileSidebar"
+        >
+          <span class="nav-icon" aria-hidden="true">🏦</span>
+          <span class="nav-label">Rút tiền Creator</span>
+        </RouterLink>
+
+        <RouterLink
           to="/admin/vip-purchases"
           class="sidebar-nav-item"
           :class="{ active: route.path.startsWith('/admin/vip-purchases') }"
@@ -278,6 +301,16 @@ onBeforeUnmount(() => {
         </RouterLink>
 
         <div class="nav-section-label nav-section-divider">Hệ thống</div>
+
+        <RouterLink
+          to="/admin/settings/payment"
+          class="sidebar-nav-item"
+          :class="{ active: route.path.startsWith('/admin/settings/payment') }"
+          @click="closeMobileSidebar"
+        >
+          <span class="nav-icon" aria-hidden="true">⚙️</span>
+          <span class="nav-label">Cài đặt thanh toán</span>
+        </RouterLink>
 
         <RouterLink
           to="/admin/broadcast-notifications"

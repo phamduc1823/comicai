@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useNotificationStore } from '@/stores/notification'
 import type { NotificationItem } from '@/types/notification'
+import { formatChapterNumber } from '@/utils/chapter'
 
 const router = useRouter()
 const notificationStore = useNotificationStore()
@@ -108,6 +109,8 @@ function getItemIcon(item: NotificationItem): string {
     case 'report_processed':
       return '📋'
     case 'wallet_refund':
+    case 'coin_payment_submitted':
+    case 'coin_payment_approved':
       return '🪙'
     case 'account_status_changed':
       return '🛡️'
@@ -119,6 +122,15 @@ function getItemIcon(item: NotificationItem): string {
       return '📖'
     case 'creator_revenue_received':
       return '🪙'
+    case 'withdrawal_created':
+    case 'withdrawal_cancelled':
+    case 'withdrawal_processing':
+      return '🏦'
+    case 'withdrawal_paid':
+      return '💸'
+    case 'withdrawal_rejected':
+    case 'withdrawal_failed':
+      return '❌'
     case 'system_broadcast':
       return '📢'
     default:
@@ -126,7 +138,32 @@ function getItemIcon(item: NotificationItem): string {
   }
 }
 
-function resolveNotificationRoute(item: NotificationItem): string | { path: string; query?: Record<string, string> } | null {
+function resolveNotificationRoute(item: NotificationItem): string | { path: string; query?: Record<string, string>; hash?: string } | null {
+  const commentId =
+    item.target?.comment_id ||
+    (item as any)?.comment_id ||
+    (item as any)?.meta?.comment_id ||
+    (item.type === 'post_commented' && (item.target as any)?.id === 'comment' ? (item.target as any)?.id : null)
+
+  const withCommentTarget = (
+    dest: string | { path: string; query?: Record<string, string>; hash?: string }
+  ): string | { path: string; query?: Record<string, string>; hash?: string } => {
+    if (!commentId) return dest
+    if (typeof dest === 'string') {
+      const cleanPath = dest.split('?')[0].split('#')[0]
+      return {
+        path: cleanPath,
+        query: { comment_id: String(commentId) },
+        hash: `#comment-${commentId}`,
+      }
+    }
+    return {
+      ...dest,
+      query: { ...(dest.query || {}), comment_id: String(commentId) },
+      hash: `#comment-${commentId}`,
+    }
+  }
+
   if (item.target?.type === 'conversation' && item.target.id) {
     // Strictly navigate using conversation_id so lazy conversation creation (CAI-MSG-01) is preserved
     return {
@@ -136,7 +173,7 @@ function resolveNotificationRoute(item: NotificationItem): string | { path: stri
   }
 
   if (item.target?.type === 'post' && item.target.id) {
-    return `/posts/${item.target.id}`
+    return withCommentTarget(`/posts/${item.target.id}`)
   }
 
   if (item.type === 'comic_changes_review_result' || item.type === 'comic_review_result') {
@@ -166,16 +203,25 @@ function resolveNotificationRoute(item: NotificationItem): string | { path: stri
 
   if (item.target?.type === 'comic') {
     const slug = (item.target as any)?.slug || (item as any)?.comic_slug
-    if (slug) return `/comics/${slug}`
+    if (slug) return withCommentTarget(`/comics/${slug}`)
     if (item.target?.url && typeof item.target.url === 'string' && item.target.url.startsWith('/') && !item.target.url.startsWith('//')) {
-      return item.target.url
+      return withCommentTarget(item.target.url)
     }
-    if (item.target.id) return `/comics/${item.target.id}`
+    if (item.target.id) return withCommentTarget(`/comics/${item.target.id}`)
     return '/comics'
   }
 
   if (item.target?.type === 'chapter') {
-    return item.target.url || `/comics/${item.target.id}`
+    const target = item.target as any
+    const comicSlug = target?.comic_slug || (item as any)?.comic_slug
+    const chapterNum = target?.chapter_number ?? (item as any)?.chapter_number
+    if (comicSlug && chapterNum !== undefined && chapterNum !== null) {
+      return withCommentTarget(`/comics/${encodeURIComponent(comicSlug)}/chapters/${encodeURIComponent(formatChapterNumber(chapterNum))}`)
+    }
+    if (item.target.url && typeof item.target.url === 'string' && item.target.url.startsWith('/') && !item.target.url.startsWith('//')) {
+      return withCommentTarget(item.target.url)
+    }
+    return withCommentTarget(`/comics/${item.target.id}`)
   }
 
   if (item.target?.type === 'creator_application') {
@@ -201,6 +247,14 @@ function resolveNotificationRoute(item: NotificationItem): string | { path: stri
     return `/admin/moderation/chapters`
   }
 
+  if (item.type === 'coin_payment_submitted' || item.target?.type === 'coin_payment_moderation') {
+    return '/admin/coin-orders'
+  }
+
+  if (item.type === 'coin_payment_approved') {
+    return '/wallet'
+  }
+
   if (item.type === 'creator_revenue_received' || item.target?.type === 'wallet') {
     return '/wallet'
   }
@@ -218,6 +272,31 @@ function resolveNotificationRoute(item: NotificationItem): string | { path: stri
       return item.target.url.replace('/creator/comics/', '/comics/')
     }
     return item.target.url || (item.target.id ? `/creator/comics/${item.target.id}/chapters` : '/creator/comics')
+  }
+
+  if (
+    item.target?.type === 'creator_withdrawal' ||
+    item.target?.type === 'admin_withdrawal' ||
+    item.type?.startsWith('withdrawal_')
+  ) {
+    const isAdminWithdrawal = item.target?.type === 'admin_withdrawal'
+      || item.type === 'withdrawal_created'
+      || item.type === 'withdrawal_cancelled'
+    const preferredUrl = item.target?.url
+    if (typeof preferredUrl === 'string' && preferredUrl.startsWith('/') && !preferredUrl.startsWith('//')) {
+      try {
+        const resolved = router.resolve(preferredUrl)
+        if (resolved.name !== 'not-found') {
+          return preferredUrl
+        }
+      } catch {
+        // Fallback when route resolution fails
+      }
+    }
+    if (isAdminWithdrawal) {
+      return router.hasRoute('admin-withdrawals') ? '/admin/withdrawals' : '/admin/wallets'
+    }
+    return router.hasRoute('creator-withdrawals') ? '/creator/withdrawals' : '/creator/earnings'
   }
 
   if (item.target?.type === 'wallet') {
@@ -247,7 +326,10 @@ function resolveNotificationRoute(item: NotificationItem): string | { path: stri
   const rawUrl = item.target?.url
   if (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//')) {
     if (/^\/creator\/comics\/\d+$/.test(rawUrl)) {
-      return rawUrl.replace('/creator/comics/', '/comics/')
+      return withCommentTarget(rawUrl.replace('/creator/comics/', '/comics/'))
+    }
+    if (item.type === 'post_commented') {
+      return withCommentTarget(rawUrl)
     }
     return rawUrl
   }
@@ -274,7 +356,19 @@ async function handleNotificationClick(item: NotificationItem) {
       window.dispatchEvent(new CustomEvent('app:notification-navigated', { detail: item }))
     }
     await nextTick()
-    if (typeof window !== 'undefined') {
+
+    // Do NOT reset scroll to top when navigating to a comment
+    const commentId =
+      item.target?.comment_id ||
+      (item as any)?.comment_id ||
+      (item as any)?.meta?.comment_id
+    const hasCommentTarget =
+      item.type === 'post_commented' ||
+      Boolean(commentId) ||
+      (typeof destination === 'object' && Boolean(destination?.hash || destination?.query?.comment_id)) ||
+      (typeof destination === 'string' && (destination.includes('#comment-') || destination.includes('comment_id=')))
+
+    if (!hasCommentTarget && typeof window !== 'undefined') {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
       document.documentElement.scrollTop = 0
       document.body.scrollTop = 0
