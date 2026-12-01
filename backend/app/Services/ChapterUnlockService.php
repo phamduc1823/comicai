@@ -120,10 +120,13 @@ class ChapterUnlockService implements ChapterUnlockServiceInterface
                     throw new InsufficientCoinsException();
                 }
 
-                // Step 4: Deduct balance
+                // Step 4: Deduct balance and apply Consumption Waterfall on withdrawable_balance
                 $balanceBefore = (int) $wallet->balance;
                 $balanceAfter = $balanceBefore - $price;
+                $withdrawableBefore = (int) ($wallet->withdrawable_balance ?? 0);
+                $withdrawableDebit = $this->walletService->calculateSpendingWithdrawableDebit($wallet, $price);
                 $wallet->balance = $balanceAfter;
+                $wallet->withdrawable_balance = $withdrawableBefore - $withdrawableDebit;
                 $wallet->save();
 
                 // Step 5: Record ledger transaction
@@ -141,6 +144,17 @@ class ChapterUnlockService implements ChapterUnlockServiceInterface
                     'reference_id' => $chapter->id,
                     'created_at' => now(),
                 ]);
+
+                if ($withdrawableDebit > 0) {
+                    $this->walletService->recordSpendingWithdrawableDebit(
+                        wallet: $wallet,
+                        withdrawableBefore: $withdrawableBefore,
+                        withdrawableDebit: $withdrawableDebit,
+                        tx: $tx,
+                        description: 'Chi tiêu mở khóa chương VIP ' . $chapter->chapter_number,
+                        idempotencyKey: $idempotencyKey
+                    );
+                }
 
                 // Step 6: Create or reactivate unlock record
                 $isRepurchase = false;

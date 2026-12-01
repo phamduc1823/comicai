@@ -32,7 +32,8 @@ class ComicRefundService implements ComicRefundServiceInterface
         int|string $purchaseIdOrTxId,
         string $reason,
         User $admin,
-        ?string $idempotencyKey = null
+        ?string $idempotencyKey = null,
+        ?string $lookupBy = null
     ): array {
         // 1. Admin permission check
         if ($admin->role !== 'admin') {
@@ -54,11 +55,8 @@ class ComicRefundService implements ComicRefundServiceInterface
             }
         }
 
-        // 3. Find target ComicPurchase
-        $purchase = ComicPurchase::with(['comic', 'user'])
-            ->where('id', $purchaseIdOrTxId)
-            ->orWhere('transaction_id', $purchaseIdOrTxId)
-            ->first();
+        // 3. Find target ComicPurchase without ambiguous OR between id and transaction_id
+        $purchase = $this->resolveTargetPurchase($purchaseIdOrTxId, $lookupBy);
 
         if (! $purchase) {
             abort(404, 'Không tìm thấy giao dịch mua truyện VIP cần hoàn tiền.');
@@ -120,8 +118,15 @@ class ComicRefundService implements ComicRefundServiceInterface
                 abort(422, 'Giao dịch mua truyện đã thay đổi trạng thái hoặc đã được hoàn tiền.');
             }
 
-            // Find revenue distribution
+            $originalPurchaseTxId = $lockedPurchase->transaction_id ? (int) $lockedPurchase->transaction_id : null;
+            if ($originalPurchaseTxId !== null && CoinTransaction::where('refund_for_transaction_id', $originalPurchaseTxId)->exists()) {
+                abort(422, 'Giao dịch mua gốc này đã được hoàn tiền trước đó.');
+            }
+
+            // Find revenue distribution (prioritizing settled distribution from the latest purchase)
             $dist = ComicRevenueDistribution::where('purchase_id', $purchase->id)
+                ->where('status', 'settled')
+                ->latest('id')
                 ->lockForUpdate()
                 ->first();
 
@@ -136,12 +141,14 @@ class ComicRefundService implements ComicRefundServiceInterface
                     ->where('reference_id', $lockedPurchase->id)
                     ->where('type', 'creator_revenue')
                     ->where('user_id', $creatorId)
+                    ->latest('id')
                     ->first();
 
                 $debtRecoveredLedger = CreatorDebtLedger::where('reference_type', ComicPurchase::class)
                     ->where('reference_id', $lockedPurchase->id)
                     ->where('type', 'debt_recovered')
                     ->where('creator_id', $creatorId)
+                    ->latest('id')
                     ->first();
 
                 if ($creatorRevTx) {
@@ -170,10 +177,18 @@ class ComicRefundService implements ComicRefundServiceInterface
             $creatorDebtBefore = (int) ($creatorWallet->debt_balance ?? 0);
             $creatorDebtAfter = $creatorDebtBefore + $creatorDebtCreated;
 
-            // Step 1: Credit Reader Wallet
+            // Step 1: Credit Reader Wallet (and restore only withdrawable coins actually spent in original tx)
             $readerBefore = (int) $readerWallet->balance;
             $readerAfter = $readerBefore + $grossRefund;
+            $readerWithdrawableBefore = (int) ($readerWallet->withdrawable_balance ?? 0);
+            $readerRestoreAmount = $originalPurchaseTxId !== null
+                ? $this->walletService->calculateRestorableWithdrawable($originalPurchaseTxId, $grossRefund)
+                : 0;
+            $readerWithdrawableAfter = min($readerAfter, $readerWithdrawableBefore + $readerRestoreAmount);
+            $actualReaderRestored = max(0, $readerWithdrawableAfter - $readerWithdrawableBefore);
+
             $readerWallet->balance = $readerAfter;
+            $readerWallet->withdrawable_balance = $readerWithdrawableAfter;
             $readerWallet->save();
 
             // Record Reader CoinTransaction
@@ -186,17 +201,35 @@ class ComicRefundService implements ComicRefundServiceInterface
                 'balance_after' => $readerAfter,
                 'reference_type' => ComicPurchase::class,
                 'reference_id' => $lockedPurchase->id,
+                'refund_for_transaction_id' => $originalPurchaseTxId,
                 'description' => "Hoàn tiền mua truyện VIP: {$comic->title}",
                 'idempotency_key' => $idempotencyKey ? 'reader_refund_' . $idempotencyKey : null,
                 'created_at' => now(),
             ]);
 
+            if ($actualReaderRestored > 0 && $originalPurchaseTxId !== null) {
+                $this->walletService->recordRefundRestoreWithdrawable(
+                    wallet: $readerWallet,
+                    withdrawableBefore: $readerWithdrawableBefore,
+                    restoreAmount: $actualReaderRestored,
+                    originalTxId: $originalPurchaseTxId,
+                    refundTx: $readerTx
+                );
+            }
+
             // Step 2: Debit Creator Wallet (if clawback > 0)
             $creatorTx = null;
+            $creatorWithdrawableBefore = (int) ($creatorWallet->withdrawable_balance ?? 0);
+            $creatorWithdrawableAfter = $creatorWithdrawableBefore;
             if ($creatorClawback > 0) {
                 $creatorBefore = (int) $creatorWallet->balance;
                 $creatorAfter = $creatorBefore - $creatorClawback;
+                $creatorWithdrawableAfter = max(
+                    0,
+                    min($creatorAfter, $creatorWithdrawableBefore - min($creatorWithdrawableBefore, $creatorClawback))
+                );
                 $creatorWallet->balance = $creatorAfter;
+                $creatorWallet->withdrawable_balance = $creatorWithdrawableAfter;
 
                 $creatorTx = CoinTransaction::create([
                     'wallet_id' => $creatorWallet->id,
@@ -212,12 +245,25 @@ class ComicRefundService implements ComicRefundServiceInterface
                     'created_at' => now(),
                 ]);
             }
+            $creatorWithdrawableDebit = max(0, $creatorWithdrawableBefore - $creatorWithdrawableAfter);
 
             // Step 3: Record Creator Debt (if clawback shortfall > 0)
             if ($creatorDebtCreated > 0) {
                 $creatorWallet->debt_balance = $creatorDebtAfter;
             }
             $creatorWallet->save();
+
+            if ($creatorWithdrawableDebit > 0) {
+                $this->walletService->recordCreatorClawbackWithdrawable(
+                    wallet: $creatorWallet,
+                    withdrawableBefore: $creatorWithdrawableBefore,
+                    withdrawableDebit: $creatorWithdrawableDebit,
+                    creatorTx: $creatorTx,
+                    purchaseId: $lockedPurchase->id,
+                    comicTitle: $comic->title,
+                    idempotencyKey: $idempotencyKey
+                );
+            }
 
             // Step 4: Revoke ComicPurchase access
             $lockedPurchase->status = 'refunded';
@@ -330,6 +376,65 @@ class ComicRefundService implements ComicRefundServiceInterface
         });
 
         return $this->formatRefundResult($refundRecord, false);
+    }
+
+    /**
+     * Resolve target ComicPurchase deterministically without ambiguous OR queries.
+     */
+    protected function resolveTargetPurchase(int|string $purchaseIdOrTxId, ?string $lookupBy = null): ?ComicPurchase
+    {
+        if ($lookupBy === 'purchase_id') {
+            return ComicPurchase::with(['comic', 'user'])
+                ->where('id', $purchaseIdOrTxId)
+                ->first();
+        }
+
+        if ($lookupBy === 'transaction_id') {
+            return $this->findPurchaseByTransactionId($purchaseIdOrTxId);
+        }
+
+        // Default direct service call: prefer exact primary key match first, then transaction_id
+        $byId = ComicPurchase::with(['comic', 'user'])
+            ->where('id', $purchaseIdOrTxId)
+            ->first();
+
+        if ($byId) {
+            return $byId;
+        }
+
+        return $this->findPurchaseByTransactionId($purchaseIdOrTxId);
+    }
+
+    /**
+     * Resolve ComicPurchase by its active or historical comic_purchase CoinTransaction ID.
+     */
+    protected function findPurchaseByTransactionId(int|string $txId): ?ComicPurchase
+    {
+        $byActiveTx = ComicPurchase::with(['comic', 'user'])
+            ->where('transaction_id', $txId)
+            ->first();
+
+        if ($byActiveTx) {
+            return $byActiveTx;
+        }
+
+        $tx = CoinTransaction::where('id', $txId)
+            ->where('type', 'comic_purchase')
+            ->first();
+
+        if ($tx && $tx->reference_type === ComicPurchase::class && $tx->reference_id) {
+            $purchase = ComicPurchase::with(['comic', 'user'])
+                ->where('id', $tx->reference_id)
+                ->first();
+
+            if ($purchase && (int) $purchase->transaction_id !== (int) $txId && $purchase->status === 'active') {
+                abort(422, 'Giao dịch mua gốc này đã được hoàn tiền trước đó.');
+            }
+
+            return $purchase;
+        }
+
+        return null;
     }
 
     /**

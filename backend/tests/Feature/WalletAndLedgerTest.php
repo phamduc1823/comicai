@@ -50,7 +50,7 @@ class WalletAndLedgerTest extends TestCase
         $this->creator->save();
     }
 
-    public function test_user_registration_automatically_creates_wallet_with_welcome_bonus_100_coins(): void
+    public function test_user_registration_automatically_creates_wallet_with_welcome_bonus_50_coins(): void
     {
         $response = $this->postJson('/api/register', [
             'name' => 'Người Dùng Mới',
@@ -66,15 +66,16 @@ class WalletAndLedgerTest extends TestCase
 
         $wallet = Wallet::where('user_id', $user->id)->first();
         $this->assertNotNull($wallet);
-        $this->assertEquals(100, $wallet->balance);
+        $this->assertEquals(50, $wallet->balance);
 
         $this->assertDatabaseHas('coin_transactions', [
             'user_id' => $user->id,
             'wallet_id' => $wallet->id,
             'type' => 'welcome_bonus',
-            'amount' => 100,
+            'amount' => 50,
             'balance_before' => 0,
-            'balance_after' => 100,
+            'balance_after' => 50,
+            'description' => 'Tặng 50 Coin chào mừng thành viên mới',
         ]);
     }
 
@@ -84,13 +85,13 @@ class WalletAndLedgerTest extends TestCase
 
         $firstTx = $walletService->grantWelcomeBonus($this->reader);
         $this->assertNotNull($firstTx);
-        $this->assertEquals(100, $firstTx->amount);
+        $this->assertEquals(50, $firstTx->amount);
 
         // Subsequent call must not create another transaction or increment balance
         $walletService->grantWelcomeBonus($this->reader);
 
         $wallet = Wallet::where('user_id', $this->reader->id)->first();
-        $this->assertEquals(100, $wallet->balance);
+        $this->assertEquals(50, $wallet->balance);
 
         $welcomeCount = CoinTransaction::where('user_id', $this->reader->id)
             ->where('type', 'welcome_bonus')
@@ -109,121 +110,78 @@ class WalletAndLedgerTest extends TestCase
                 'status' => 'success',
                 'data' => [
                     'user_id' => $this->reader->id,
-                    'balance' => 100,
+                    'balance' => 50,
                     'currency' => 'COIN',
-                    'faucet_available_today' => 5,
+                    'exchange_rate' => 1000,
+                    'payment_method' => 'bank_transfer_qr',
                 ],
             ]);
 
         $this->assertDatabaseHas('wallets', [
             'user_id' => $this->reader->id,
-            'balance' => 100,
+            'balance' => 50,
         ]);
     }
 
-    public function test_faucet_credits_exactly_100_coins_when_enabled(): void
+    public function test_faucet_endpoint_is_discontinued_and_returns_410_gone(): void
     {
-        $response = $this->actingAs($this->reader)->postJson('/api/wallet/faucet');
-
-        $response->assertStatus(200)
-            ->assertJson([
-                'status' => 'success',
-                'message' => 'Nhận 100 Coin thử nghiệm thành công!',
-                'data' => [
-                    'credited_amount' => 100,
-                    'new_balance' => 200, // 100 welcome + 100 faucet
-                    'faucet_remaining_today' => 4,
-                ],
-            ]);
-
-        $this->assertDatabaseHas('coin_transactions', [
-            'user_id' => $this->reader->id,
-            'type' => 'faucet',
-            'amount' => 100,
-            'balance_before' => 100,
-            'balance_after' => 200,
-        ]);
-    }
-
-    public function test_faucet_denied_when_feature_flag_is_disabled(): void
-    {
-        config(['vip.faucet_enabled' => false]);
+        $wallet = app(WalletServiceInterface::class)->getOrCreateWallet($this->reader);
+        $this->assertEquals(50, $wallet->balance);
 
         $response = $this->actingAs($this->reader)->postJson('/api/wallet/faucet');
 
-        $response->assertStatus(403)
+        $response->assertStatus(410)
             ->assertJson([
                 'status' => 'error',
-                'error_code' => 'FAUCET_DISABLED',
+                'error_code' => 'FAUCET_DISCONTINUED',
             ]);
+
+        // Assert balance remains 50 (no coin credited)
+        $wallet->refresh();
+        $this->assertEquals(50, $wallet->balance);
     }
 
-    public function test_faucet_enforces_daily_limit_of_five_times_per_day(): void
-    {
-        for ($i = 1; $i <= 5; $i++) {
-            $res = $this->actingAs($this->reader)->postJson('/api/wallet/faucet');
-            $res->assertStatus(200);
-        }
-
-        // 6th claim must fail with 422
-        $response = $this->actingAs($this->reader)->postJson('/api/wallet/faucet');
-        $response->assertStatus(422)
-            ->assertJson([
-                'status' => 'error',
-                'error_code' => 'FAUCET_LIMIT_EXCEEDED',
-            ]);
-    }
-
-    public function test_faucet_daily_limit_resets_at_midnight_in_configured_timezone(): void
+    public function test_faucet_claim_service_throws_disabled_exception(): void
     {
         $walletService = app(WalletServiceInterface::class);
-        $wallet = $walletService->getOrCreateWallet($this->reader);
-
-        // Seed 5 claims with yesterday timestamp
-        for ($i = 0; $i < 5; $i++) {
-            CoinTransaction::create([
-                'user_id' => $this->reader->id,
-                'wallet_id' => $wallet->id,
-                'type' => 'faucet',
-                'amount' => 100,
-                'balance_before' => 100 + ($i * 100),
-                'balance_after' => 200 + ($i * 100),
-                'description' => 'Nhận Coin thử nghiệm từ faucet',
-                'created_at' => now()->subDay(),
-            ]);
-        }
-
-        // Today's faucet should still have 5 available
-        $remaining = $walletService->getRemainingFaucetCount($this->reader);
-        $this->assertEquals(5, $remaining);
-
-        $response = $this->actingAs($this->reader)->postJson('/api/wallet/faucet');
-        $response->assertStatus(200);
+        $this->expectException(\App\Exceptions\FaucetDisabledException::class);
+        $walletService->claimFaucet($this->reader);
     }
 
-    public function test_faucet_strictly_ignores_client_provided_amount(): void
+    public function test_wallet_packages_endpoint_returns_six_fixed_packages_and_bank_transfer_method(): void
     {
-        $response = $this->actingAs($this->reader)->postJson('/api/wallet/faucet', [
-            'amount' => 999999,
-        ]);
+        $response = $this->actingAs($this->reader)->getJson('/api/wallet/packages');
 
         $response->assertStatus(200)
             ->assertJson([
                 'status' => 'success',
                 'data' => [
-                    'credited_amount' => 100,
+                    'rate' => 1000,
+                    'currency' => 'VND',
+                    'payment_method' => 'bank_transfer_qr',
                 ],
             ]);
 
-        $wallet = Wallet::where('user_id', $this->reader->id)->first();
-        $this->assertEquals(200, $wallet->balance); // 100 welcome + 100 faucet, NOT 999999
+        $packages = $response->json('data.packages');
+        $this->assertCount(6, $packages);
+        $this->assertEquals(10, $packages[0]['coins']);
+        $this->assertEquals(500, $packages[5]['coins']);
     }
 
     public function test_wallet_transactions_endpoint_returns_paginated_history(): void
     {
         $walletService = app(WalletServiceInterface::class);
-        $walletService->getOrCreateWallet($this->reader);
-        $walletService->claimFaucet($this->reader);
+        $wallet = $walletService->getOrCreateWallet($this->reader);
+        CoinTransaction::create([
+            'user_id' => $this->reader->id,
+            'wallet_id' => $wallet->id,
+            'type' => 'faucet',
+            'amount' => 100,
+            'balance_before' => 50,
+            'balance_after' => 150,
+            'description' => 'Giao dịch mẫu',
+            'created_at' => now(),
+        ]);
 
         $response = $this->actingAs($this->reader)->getJson('/api/wallet/transactions');
 
@@ -252,8 +210,17 @@ class WalletAndLedgerTest extends TestCase
     public function test_wallet_transactions_can_be_filtered_by_type(): void
     {
         $walletService = app(WalletServiceInterface::class);
-        $walletService->getOrCreateWallet($this->reader);
-        $walletService->claimFaucet($this->reader);
+        $wallet = $walletService->getOrCreateWallet($this->reader);
+        CoinTransaction::create([
+            'user_id' => $this->reader->id,
+            'wallet_id' => $wallet->id,
+            'type' => 'faucet',
+            'amount' => 100,
+            'balance_before' => 50,
+            'balance_after' => 150,
+            'description' => 'Giao dịch faucet cũ',
+            'created_at' => now(),
+        ]);
 
         $response = $this->actingAs($this->reader)->getJson('/api/wallet/transactions?type=faucet');
 
@@ -520,7 +487,7 @@ class WalletAndLedgerTest extends TestCase
             ->count();
         $this->assertEquals(1, $txCount);
 
-        $this->assertEquals(100, $wallet1->fresh()->balance);
+        $this->assertEquals(50, $wallet1->fresh()->balance);
     }
 
     public function test_coin_transaction_update_is_blocked_with_logic_exception(): void

@@ -5,8 +5,12 @@ namespace App\Services;
 use App\Exceptions\FaucetDisabledException;
 use App\Exceptions\FaucetLimitExceededException;
 use App\Exceptions\RefundExceedsOriginalAmountException;
+use App\Models\Chapter;
 use App\Models\ChapterUnlock;
 use App\Models\CoinTransaction;
+use App\Models\ComicPurchase;
+use App\Models\CreatorWithdrawableLedger;
+use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Contracts\WalletServiceInterface;
@@ -37,11 +41,13 @@ class WalletService implements WalletServiceInterface
                     ->where('type', 'welcome_bonus')
                     ->exists();
 
-                $bonus = $hasWelcomeTx ? 0 : (int) config('vip.welcome_bonus', 100);
+                $welcomeConfig = $this->getWelcomeBonusConfig();
+                $bonus = (! $hasWelcomeTx && $welcomeConfig['enabled']) ? $welcomeConfig['amount'] : 0;
 
                 $wallet = Wallet::create([
                     'user_id' => $user->id,
                     'balance' => $bonus,
+                    'withdrawable_balance' => 0,
                 ]);
 
                 if ($bonus > 0) {
@@ -52,7 +58,7 @@ class WalletService implements WalletServiceInterface
                         'amount' => $bonus,
                         'balance_before' => 0,
                         'balance_after' => $bonus,
-                        'description' => 'Tặng Coin chào mừng thành viên mới',
+                        'description' => "Tặng {$bonus} Coin chào mừng thành viên mới",
                         'idempotency_key' => 'welcome_'.$user->id,
                         'created_at' => now(),
                     ]);
@@ -94,86 +100,189 @@ class WalletService implements WalletServiceInterface
      */
     public function grantWelcomeBonus(User $user): ?CoinTransaction
     {
-        $this->getOrCreateWallet($user);
+        $wallet = $this->getOrCreateWallet($user);
 
-        return CoinTransaction::where('user_id', $user->id)
+        $existingTx = CoinTransaction::where('user_id', $user->id)
             ->where('type', 'welcome_bonus')
             ->first();
-    }
 
-    /**
-     * Claim demo coins from faucet (enforces daily limit and feature flag).
-     */
-    public function claimFaucet(User $user): array
-    {
-        if (! config('vip.faucet_enabled', true)) {
-            throw new FaucetDisabledException;
+        if ($existingTx) {
+            return $existingTx;
         }
 
-        $timezone = config('vip.faucet_reset_timezone', config('app.timezone', 'Asia/Ho_Chi_Minh'));
-        $startOfDay = now($timezone)->startOfDay()->utc();
-        $dailyLimit = (int) config('vip.faucet_daily_limit', 5);
-        $faucetAmount = (int) config('vip.faucet_amount', 100);
+        $config = $this->getWelcomeBonusConfig();
+        if (! $config['enabled'] || $config['amount'] <= 0) {
+            return null;
+        }
 
-        return DB::transaction(function () use ($user, $startOfDay, $dailyLimit, $faucetAmount) {
-            $claimsToday = CoinTransaction::where('user_id', $user->id)
-                ->where('type', 'faucet')
-                ->where('created_at', '>=', $startOfDay)
+        return DB::transaction(function () use ($user, $config) {
+            $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->firstOrFail();
+
+            $hasWelcomeTx = CoinTransaction::where('user_id', $user->id)
+                ->where('type', 'welcome_bonus')
                 ->lockForUpdate()
-                ->count();
+                ->exists();
 
-            if ($claimsToday >= $dailyLimit) {
-                throw new FaucetLimitExceededException;
+            if ($hasWelcomeTx) {
+                return CoinTransaction::where('user_id', $user->id)
+                    ->where('type', 'welcome_bonus')
+                    ->first();
             }
 
-            $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->first();
-            if (! $wallet) {
-                $wallet = $this->getOrCreateWallet($user);
-                $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->firstOrFail();
-            }
-
+            $bonus = $config['amount'];
             $balanceBefore = (int) $wallet->balance;
-            $balanceAfter = $balanceBefore + $faucetAmount;
+            $balanceAfter = $balanceBefore + $bonus;
 
             $wallet->balance = $balanceAfter;
             $wallet->save();
 
-            CoinTransaction::create([
+            return CoinTransaction::create([
                 'user_id' => $user->id,
                 'wallet_id' => $wallet->id,
-                'type' => 'faucet',
-                'amount' => $faucetAmount,
+                'type' => 'welcome_bonus',
+                'amount' => $bonus,
                 'balance_before' => $balanceBefore,
                 'balance_after' => $balanceAfter,
-                'description' => 'Nhận Coin thử nghiệm từ faucet',
+                'description' => "Tặng {$bonus} Coin chào mừng thành viên mới",
+                'idempotency_key' => 'welcome_'.$user->id,
                 'created_at' => now(),
             ]);
-
-            $remainingToday = max(0, $dailyLimit - ($claimsToday + 1));
-
-            return [
-                'credited_amount' => $faucetAmount,
-                'new_balance' => $balanceAfter,
-                'faucet_remaining_today' => $remainingToday,
-            ];
         });
     }
 
     /**
+     * Get welcome bonus configuration.
+     *
+     * @return array{enabled: bool, amount: int, updated_at: ?string}
+     */
+    public function getWelcomeBonusConfig(): array
+    {
+        $enabled = (bool) SystemSetting::get('welcome_bonus_enabled', config('vip.welcome_bonus_enabled', true));
+        $amount = (int) SystemSetting::get('welcome_bonus_amount', config('vip.welcome_bonus', 50));
+        $setting = SystemSetting::where('key', 'welcome_bonus_amount')->first();
+
+        return [
+            'enabled' => $enabled,
+            'amount' => max(0, $amount),
+            'updated_at' => $setting?->updated_at?->toISOString(),
+        ];
+    }
+
+    /**
+     * Update welcome bonus configuration.
+     *
+     * @return array{enabled: bool, amount: int, updated_at: ?string}
+     */
+    public function updateWelcomeBonusConfig(bool $enabled, int $amount, ?User $admin = null): array
+    {
+        if ($amount < 1 || $amount > 1000) {
+            abort(422, 'Số Coin thưởng chào mừng phải là số nguyên dương từ 1 đến 1.000 Coin.');
+        }
+
+        SystemSetting::set('welcome_bonus_enabled', $enabled, 'boolean', 'Trạng thái bật/tắt thưởng Coin chào mừng thành viên mới');
+        $setting = SystemSetting::set('welcome_bonus_amount', $amount, 'integer', 'Số Coin thưởng chào mừng thành viên mới');
+
+        return [
+            'enabled' => $enabled,
+            'amount' => $amount,
+            'updated_at' => $setting->updated_at?->toISOString() ?? now()->toISOString(),
+        ];
+    }
+
+    /**
+     * Get available coin top-up packages.
+     *
+     * @return array<string, mixed>
+     */
+    public function getTopUpPackages(): array
+    {
+        $settings = \App\Models\CoinPaymentSetting::getActive();
+
+        return [
+            'rate' => (int) config('coin.rate', 1000),
+            'currency' => (string) config('coin.currency', 'VND'),
+            'payment_method' => 'bank_transfer_qr',
+            'payment_notice' => $settings->payment_notice ?? 'Chuyển khoản chính xác số tiền và nội dung chuyển khoản hiển thị trên màn hình.',
+            'bank_info' => [
+                'bank_name' => $settings->bank_name,
+                'bank_bin' => $settings->bank_bin,
+                'account_number' => $settings->account_number,
+                'account_name' => $settings->account_name,
+                'qr_image_path' => $settings->qr_image_path,
+                'qr_expiration_minutes' => $settings->qr_expiration_minutes,
+            ],
+            'policy' => [
+                'version' => $settings->policy_version,
+                'content' => $settings->policy_content,
+            ],
+            'packages' => config('coin.packages', []),
+        ];
+    }
+
+    /**
+     * Credit coins to user wallet for a confirmed bank transfer top-up order.
+     */
+    public function creditTopUp(User $user, \App\Models\CoinPaymentOrder $order, ?User $admin = null): CoinTransaction
+    {
+        $wallet = $this->getOrCreateWallet($user);
+
+        $idempotencyKey = 'topup_order_' . $order->order_code;
+        $existingTx = CoinTransaction::where('idempotency_key', $idempotencyKey)->first();
+        if ($existingTx) {
+            return $existingTx;
+        }
+
+        return DB::transaction(function () use ($user, $order, $idempotencyKey) {
+            $wallet = Wallet::where('user_id', $user->id)->lockForUpdate()->firstOrFail();
+
+            $existingTx = CoinTransaction::where('idempotency_key', $idempotencyKey)
+                ->lockForUpdate()
+                ->first();
+            if ($existingTx) {
+                return $existingTx;
+            }
+
+            $amount = (int) $order->coin_amount;
+            $balanceBefore = (int) $wallet->balance;
+            $balanceAfter = $balanceBefore + $amount;
+
+            $wallet->balance = $balanceAfter;
+            $wallet->save();
+
+            return CoinTransaction::create([
+                'user_id' => $user->id,
+                'wallet_id' => $wallet->id,
+                'type' => 'bank_transfer_topup',
+                'amount' => $amount,
+                'balance_before' => $balanceBefore,
+                'balance_after' => $balanceAfter,
+                'reference_type' => \App\Models\CoinPaymentOrder::class,
+                'reference_id' => $order->id,
+                'description' => "Nạp {$amount} Coin qua chuyển khoản ngân hàng (Đơn #{$order->order_code})",
+                'idempotency_key' => $idempotencyKey,
+                'created_at' => now(),
+            ]);
+        });
+    }
+
+    /**
+     * Claim demo coins from faucet (enforces daily limit and feature flag).
+     *
+     * @deprecated Daily faucet free coins have been removed. Always throws FaucetDisabledException.
+     */
+    public function claimFaucet(User $user): array
+    {
+        throw new FaucetDisabledException('Tính năng nhận Coin miễn phí hàng ngày đã ngừng hoạt động.');
+    }
+
+    /**
      * Get the remaining faucet claims available for today.
+     *
+     * @deprecated Daily faucet free coins have been removed. Always returns 0.
      */
     public function getRemainingFaucetCount(User $user): int
     {
-        $timezone = config('vip.faucet_reset_timezone', config('app.timezone', 'Asia/Ho_Chi_Minh'));
-        $startOfDay = now($timezone)->startOfDay()->utc();
-        $dailyLimit = (int) config('vip.faucet_daily_limit', 5);
-
-        $claimsToday = CoinTransaction::where('user_id', $user->id)
-            ->where('type', 'faucet')
-            ->where('created_at', '>=', $startOfDay)
-            ->count();
-
-        return max(0, $dailyLimit - $claimsToday);
+        return 0;
     }
 
     /**
@@ -208,10 +317,13 @@ class WalletService implements WalletServiceInterface
                 throw new RefundExceedsOriginalAmountException('Chỉ có thể hoàn tiền cho giao dịch mở khóa VIP.');
             }
 
-            // Check if already refunded
-            $alreadyRefunded = CoinTransaction::where('reference_type', CoinTransaction::class)
-                ->where('reference_id', $originalTx->id)
-                ->where('type', 'refund')
+            // Check if already refunded (by reference or refund_for_transaction_id)
+            $alreadyRefunded = CoinTransaction::where('refund_for_transaction_id', $originalTx->id)
+                ->orWhere(function ($q) use ($originalTx) {
+                    $q->where('reference_type', CoinTransaction::class)
+                        ->where('reference_id', $originalTx->id)
+                        ->where('type', 'refund');
+                })
                 ->exists();
 
             if ($alreadyRefunded) {
@@ -225,7 +337,14 @@ class WalletService implements WalletServiceInterface
             $balanceBefore = (int) $wallet->balance;
             $balanceAfter = $balanceBefore + $refundAmount;
 
+            $withdrawableBefore = (int) ($wallet->withdrawable_balance ?? 0);
+            $restoreAmount = $this->calculateRestorableWithdrawable((int) $originalTx->id, $refundAmount);
+            $withdrawableAfter = min($balanceAfter, $withdrawableBefore + $restoreAmount);
+            $actualRestored = max(0, $withdrawableAfter - $withdrawableBefore);
+
             $wallet->balance = $balanceAfter;
+            $wallet->withdrawable_balance = $withdrawableAfter;
+            $this->assertWithdrawableInvariant($wallet);
             $wallet->save();
 
             $refundTx = CoinTransaction::create([
@@ -242,6 +361,16 @@ class WalletService implements WalletServiceInterface
                 'idempotency_key' => $idempotencyKey,
                 'created_at' => now(),
             ]);
+
+            if ($actualRestored > 0) {
+                $this->recordRefundRestoreWithdrawable(
+                    wallet: $wallet,
+                    withdrawableBefore: $withdrawableBefore,
+                    restoreAmount: $actualRestored,
+                    originalTxId: (int) $originalTx->id,
+                    refundTx: $refundTx
+                );
+            }
 
             // Handle comic_purchase revocation
             if ($originalTx->type === 'comic_purchase') {
@@ -293,5 +422,216 @@ class WalletService implements WalletServiceInterface
         }
 
         return $result;
+    }
+
+    /**
+     * Calculate how many coins of a spending debit must be drawn from withdrawable_balance
+     * according to the Consumption Waterfall rule (non-withdrawable coins spent first).
+     */
+    public function calculateSpendingWithdrawableDebit(Wallet $wallet, int $spendAmount): int
+    {
+        if ($spendAmount <= 0) {
+            return 0;
+        }
+
+        $balanceBefore = (int) $wallet->balance;
+        $withdrawableBefore = max(0, min($balanceBefore, (int) ($wallet->withdrawable_balance ?? 0)));
+        $nonWithdrawable = $balanceBefore - $withdrawableBefore;
+
+        return max(0, min($withdrawableBefore, $spendAmount - $nonWithdrawable));
+    }
+
+    /**
+     * Record a spending_debit entry in creator_withdrawable_ledgers.
+     */
+    public function recordSpendingWithdrawableDebit(
+        Wallet $wallet,
+        int $withdrawableBefore,
+        int $withdrawableDebit,
+        CoinTransaction $tx,
+        string $description,
+        ?string $idempotencyKey = null
+    ): ?CreatorWithdrawableLedger {
+        $this->assertWithdrawableInvariant($wallet);
+
+        if ($withdrawableDebit <= 0) {
+            return null;
+        }
+
+        return CreatorWithdrawableLedger::create([
+            'wallet_id' => $wallet->id,
+            'user_id' => $wallet->user_id,
+            'coin_transaction_id' => $tx->id,
+            'type' => CreatorWithdrawableLedger::TYPE_SPENDING_DEBIT,
+            'amount' => $withdrawableDebit,
+            'withdrawable_before' => $withdrawableBefore,
+            'withdrawable_after' => (int) $wallet->withdrawable_balance,
+            'reference_type' => CoinTransaction::class,
+            'reference_id' => $tx->id,
+            'idempotency_key' => $this->prefixIdempotencyKey('cwl_spend_', $idempotencyKey),
+            'unique_marker' => 'cwl_spend_tx_' . $tx->id,
+            'description' => $description,
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Record an earning_credit entry in creator_withdrawable_ledgers after debt recovery.
+     */
+    public function recordCreatorEarningWithdrawable(
+        Wallet $wallet,
+        int $withdrawableBefore,
+        int $netCreatorAmount,
+        CoinTransaction $creatorTx,
+        int $purchaseId,
+        string $comicTitle,
+        ?string $idempotencyKey = null
+    ): ?CreatorWithdrawableLedger {
+        $this->assertWithdrawableInvariant($wallet);
+
+        if ($netCreatorAmount <= 0) {
+            return null;
+        }
+
+        return CreatorWithdrawableLedger::create([
+            'wallet_id' => $wallet->id,
+            'user_id' => $wallet->user_id,
+            'coin_transaction_id' => $creatorTx->id,
+            'type' => CreatorWithdrawableLedger::TYPE_EARNING_CREDIT,
+            'amount' => $netCreatorAmount,
+            'withdrawable_before' => $withdrawableBefore,
+            'withdrawable_after' => (int) $wallet->withdrawable_balance,
+            'reference_type' => ComicPurchase::class,
+            'reference_id' => $purchaseId,
+            'idempotency_key' => $this->prefixIdempotencyKey('cwl_rev_', $idempotencyKey),
+            'unique_marker' => 'cwl_rev_tx_' . $creatorTx->id,
+            'description' => "Ghi nhận doanh thu đủ điều kiện rút: {$comicTitle}",
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Record a clawback_debit entry in creator_withdrawable_ledgers.
+     */
+    public function recordCreatorClawbackWithdrawable(
+        Wallet $wallet,
+        int $withdrawableBefore,
+        int $withdrawableDebit,
+        ?CoinTransaction $creatorTx,
+        int $purchaseId,
+        string $comicTitle,
+        ?string $idempotencyKey = null
+    ): ?CreatorWithdrawableLedger {
+        $this->assertWithdrawableInvariant($wallet);
+
+        if ($withdrawableDebit <= 0) {
+            return null;
+        }
+
+        return CreatorWithdrawableLedger::create([
+            'wallet_id' => $wallet->id,
+            'user_id' => $wallet->user_id,
+            'coin_transaction_id' => $creatorTx?->id,
+            'type' => CreatorWithdrawableLedger::TYPE_CLAWBACK_DEBIT,
+            'amount' => $withdrawableDebit,
+            'withdrawable_before' => $withdrawableBefore,
+            'withdrawable_after' => (int) $wallet->withdrawable_balance,
+            'reference_type' => ComicPurchase::class,
+            'reference_id' => $purchaseId,
+            'idempotency_key' => $this->prefixIdempotencyKey('cwl_clawback_', $idempotencyKey),
+            'unique_marker' => $creatorTx ? 'cwl_clawback_tx_' . $creatorTx->id : null,
+            'description' => "Thu hồi số dư đủ điều kiện rút do hoàn tiền VIP: {$comicTitle}",
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Calculate how many withdrawable coins may be restored for a refunded spending transaction.
+     */
+    public function calculateRestorableWithdrawable(int $originalTxId, int $refundAmount): int
+    {
+        if ($originalTxId <= 0 || $refundAmount <= 0) {
+            return 0;
+        }
+
+        $originalDebit = (int) CreatorWithdrawableLedger::where('coin_transaction_id', $originalTxId)
+            ->where('type', CreatorWithdrawableLedger::TYPE_SPENDING_DEBIT)
+            ->lockForUpdate()
+            ->sum('amount');
+
+        if ($originalDebit <= 0) {
+            return 0;
+        }
+
+        $alreadyRestored = (int) CreatorWithdrawableLedger::where('reference_type', CoinTransaction::class)
+            ->where('reference_id', $originalTxId)
+            ->where('type', CreatorWithdrawableLedger::TYPE_REFUND_RESTORE)
+            ->lockForUpdate()
+            ->sum('amount');
+
+        $remainingRestorable = max(0, $originalDebit - $alreadyRestored);
+
+        return min($refundAmount, $remainingRestorable);
+    }
+
+    /**
+     * Record a refund_restore entry in creator_withdrawable_ledgers.
+     */
+    public function recordRefundRestoreWithdrawable(
+        Wallet $wallet,
+        int $withdrawableBefore,
+        int $restoreAmount,
+        int $originalTxId,
+        CoinTransaction $refundTx
+    ): ?CreatorWithdrawableLedger {
+        $this->assertWithdrawableInvariant($wallet);
+
+        if ($restoreAmount <= 0) {
+            return null;
+        }
+
+        return CreatorWithdrawableLedger::create([
+            'wallet_id' => $wallet->id,
+            'user_id' => $wallet->user_id,
+            'coin_transaction_id' => $refundTx->id,
+            'type' => CreatorWithdrawableLedger::TYPE_REFUND_RESTORE,
+            'amount' => $restoreAmount,
+            'withdrawable_before' => $withdrawableBefore,
+            'withdrawable_after' => (int) $wallet->withdrawable_balance,
+            'reference_type' => CoinTransaction::class,
+            'reference_id' => $originalTxId,
+            'unique_marker' => 'cwl_refund_restore_tx_' . $refundTx->id,
+            'description' => "Khôi phục Coin doanh thu từ giao dịch hoàn tiền #{$refundTx->id}",
+            'created_at' => now(),
+        ]);
+    }
+
+    /**
+     * Enforce the fundamental accounting invariant: 0 <= withdrawable_balance <= balance.
+     */
+    protected function assertWithdrawableInvariant(Wallet $wallet): void
+    {
+        $balance = (int) $wallet->balance;
+        $withdrawable = (int) ($wallet->withdrawable_balance ?? 0);
+
+        if ($withdrawable < 0 || $withdrawable > $balance) {
+            throw new \LogicException(
+                "Vi phạm bất biến tài chính ví #{$wallet->id}: withdrawable_balance ({$withdrawable}) phải nằm trong [0, {$balance}]."
+            );
+        }
+    }
+
+    protected function prefixIdempotencyKey(string $prefix, ?string $key): ?string
+    {
+        if (! $key) {
+            return null;
+        }
+
+        $full = $prefix . $key;
+        if (strlen($full) <= 64) {
+            return $full;
+        }
+
+        return $prefix . substr(hash('sha256', $key), 0, 64 - strlen($prefix));
     }
 }

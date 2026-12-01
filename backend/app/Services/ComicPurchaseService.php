@@ -196,9 +196,12 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
 
                 $balanceBefore = (int) $wallet->balance;
                 $balanceAfter = $balanceBefore - $price;
+                $readerWithdrawableBefore = (int) ($wallet->withdrawable_balance ?? 0);
+                $readerWithdrawableDebit = $this->walletService->calculateSpendingWithdrawableDebit($wallet, $price);
 
-                // Step 4: Deduct coins from reader wallet
+                // Step 4: Deduct coins from reader wallet (Consumption Waterfall)
                 $wallet->balance = $balanceAfter;
+                $wallet->withdrawable_balance = $readerWithdrawableBefore - $readerWithdrawableDebit;
                 $wallet->save();
 
                 $isRepurchase = false;
@@ -212,6 +215,7 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
                     $existingPurchase->purchase_count += 1;
                     $existingPurchase->purchased_at = now();
                     $existingPurchase->revoked_at = null;
+                    $existingPurchase->refund_transaction_id = null;
                     $existingPurchase->save();
                     $purchase = $existingPurchase;
                 } else {
@@ -244,6 +248,17 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
 
                 $purchase->transaction_id = $tx->id;
                 $purchase->save();
+
+                if ($readerWithdrawableDebit > 0) {
+                    $this->walletService->recordSpendingWithdrawableDebit(
+                        wallet: $wallet,
+                        withdrawableBefore: $readerWithdrawableBefore,
+                        withdrawableDebit: $readerWithdrawableDebit,
+                        tx: $tx,
+                        description: 'Chi tiêu mua truyện VIP: ' . $comic->title,
+                        idempotencyKey: $idempotencyKey
+                    );
+                }
 
                 // Step 7: Revenue distribution calculation (Integer Math & Basis Points)
                 $denominator = (int) config('vip.revenue_share.denominator', 10000);
@@ -278,7 +293,10 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
 
                 $creatorBalanceBefore = (int) $creatorWallet->balance;
                 $creatorBalanceAfter = $creatorBalanceBefore + $netCreatorAmount;
+                $creatorWithdrawableBefore = (int) ($creatorWallet->withdrawable_balance ?? 0);
+                $creatorWithdrawableAfter = $creatorWithdrawableBefore + $netCreatorAmount;
                 $creatorWallet->balance = $creatorBalanceAfter;
+                $creatorWallet->withdrawable_balance = $creatorWithdrawableAfter;
                 $creatorWallet->save();
 
                 // Step 9: Record immutable Creator CoinTransaction ledger
@@ -297,6 +315,18 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
                         : "Doanh thu từ độc giả mua truyện VIP: {$comic->title}",
                     'created_at' => now(),
                 ]);
+
+                if ($netCreatorAmount > 0) {
+                    $this->walletService->recordCreatorEarningWithdrawable(
+                        wallet: $creatorWallet,
+                        withdrawableBefore: $creatorWithdrawableBefore,
+                        netCreatorAmount: $netCreatorAmount,
+                        creatorTx: $creatorTx,
+                        purchaseId: $purchase->id,
+                        comicTitle: $comic->title,
+                        idempotencyKey: $idempotencyKey
+                    );
+                }
 
                 // Step 10: Record ComicRevenueDistribution
                 ComicRevenueDistribution::create([
