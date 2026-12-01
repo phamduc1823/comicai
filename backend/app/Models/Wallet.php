@@ -25,7 +25,9 @@ class Wallet extends Model
      */
     protected $attributes = [
         'balance' => 0,
+        'withdrawable_balance' => 0,
         'debt_balance' => 0,
+        'needs_withdrawal_reconciliation' => false,
     ];
 
     /**
@@ -36,7 +38,10 @@ class Wallet extends Model
     protected $fillable = [
         'user_id',
         'balance',
+        'withdrawable_balance',
         'debt_balance',
+        'needs_withdrawal_reconciliation',
+        'reconciliation_reason',
     ];
 
     /**
@@ -48,7 +53,9 @@ class Wallet extends Model
     {
         return [
             'balance' => 'integer',
+            'withdrawable_balance' => 'integer',
             'debt_balance' => 'integer',
+            'needs_withdrawal_reconciliation' => 'boolean',
         ];
     }
 
@@ -66,5 +73,13 @@ class Wallet extends Model
     public function transactions(): HasMany
     {
         return $this->hasMany(CoinTransaction::class, 'wallet_id');
+    }
+
+    /**
+     * Withdrawable source-tracking ledger entries for this wallet.
+     */
+    public function withdrawableLedgers(): HasMany
+    {
+        return $this->hasMany(CreatorWithdrawableLedger::class, 'wallet_id');
     }
 }

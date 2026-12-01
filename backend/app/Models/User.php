@@ -65,6 +65,22 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Get the public URL for the user's avatar.
+     */
+    public function getAvatarUrlAttribute(): ?string
+    {
+        if (! $this->avatar_path) {
+            return null;
+        }
+
+        if (str_starts_with($this->avatar_path, 'http')) {
+            return $this->avatar_path;
+        }
+
+        return \Illuminate\Support\Facades\Storage::disk('public')->url($this->avatar_path);
+    }
+
+    /**
      * Comics created/owned by this user.
      */
     public function comics(): HasMany
@@ -210,6 +226,30 @@ class User extends Authenticatable implements MustVerifyEmail
     public function coinTransactions(): HasMany
     {
         return $this->hasMany(CoinTransaction::class, 'user_id');
+    }
+
+    /**
+     * Creator withdrawable source-tracking ledger entries.
+     */
+    public function withdrawableLedgers(): HasMany
+    {
+        return $this->hasMany(CreatorWithdrawableLedger::class, 'user_id');
+    }
+
+    /**
+     * Creator bank accounts for withdrawals.
+     */
+    public function creatorBankAccounts(): HasMany
+    {
+        return $this->hasMany(CreatorBankAccount::class, 'user_id');
+    }
+
+    /**
+     * Creator withdrawal requests submitted by this user.
+     */
+    public function creatorWithdrawalRequests(): HasMany
+    {
+        return $this->hasMany(CreatorWithdrawalRequest::class, 'user_id');
     }
 
     /**
