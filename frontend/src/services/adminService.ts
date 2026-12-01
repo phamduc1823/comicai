@@ -623,4 +623,34 @@ export class AdminService {
     )
     return response.data
   }
+
+  // =========================================================
+  // Module I: Coin & Welcome Bonus System Settings
+  // =========================================================
+  static async getWelcomeBonusSetting(): Promise<{
+    status: string
+    data: { enabled: boolean; amount: number; updated_at: string | null }
+  }> {
+    const response = await httpClient.get<{
+      status: string
+      data: { enabled: boolean; amount: number; updated_at: string | null }
+    }>('/admin/settings/welcome-bonus')
+    return response.data
+  }
+
+  static async updateWelcomeBonusSetting(payload: {
+    enabled: boolean
+    amount: number
+  }): Promise<{
+    status: string
+    message: string
+    data: { enabled: boolean; amount: number; updated_at: string | null }
+  }> {
+    const response = await httpClient.put<{
+      status: string
+      message: string
+      data: { enabled: boolean; amount: number; updated_at: string | null }
+    }>('/admin/settings/welcome-bonus', payload)
+    return response.data
+  }
 }

@@ -16,7 +16,8 @@ export interface CreatorComicReference {
   id: number
   title: string
   slug: string
-  cover_path?: string
+  cover_path?: string | null
+  cover_url?: string | null
 }
 
 export interface CreatorTransactionItem {

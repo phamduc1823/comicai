@@ -12,6 +12,7 @@ use App\Models\Wallet;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 
 class CreatorEarningsService
 {
@@ -143,6 +144,7 @@ class CreatorEarningsService
                         'title' => $c->title,
                         'slug' => $c->slug,
                         'cover_path' => $c->cover_path,
+                        'cover_url' => $this->resolveComicCoverUrl($c->cover_path),
                     ];
                 }
             }
@@ -211,6 +213,7 @@ class CreatorEarningsService
                     'title' => $c->title,
                     'slug' => $c->slug,
                     'cover_path' => $c->cover_path,
+                    'cover_url' => $this->resolveComicCoverUrl($c->cover_path),
                 ];
             } elseif ($debt->reference_type === ComicPurchase::class && isset($purchases[$debt->reference_id])) {
                 $c = $purchases[$debt->reference_id]->comic;
@@ -220,6 +223,7 @@ class CreatorEarningsService
                         'title' => $c->title,
                         'slug' => $c->slug,
                         'cover_path' => $c->cover_path,
+                        'cover_url' => $this->resolveComicCoverUrl($c->cover_path),
                     ];
                 }
             }
@@ -283,6 +287,7 @@ class CreatorEarningsService
                     'title' => $dist->comic->title,
                     'slug' => $dist->comic->slug,
                     'cover_path' => $dist->comic->cover_path,
+                    'cover_url' => $this->resolveComicCoverUrl($dist->comic->cover_path),
                 ] : null,
                 'reader' => $dist->reader ? [
                     'id' => $dist->reader->id,
@@ -297,5 +302,21 @@ class CreatorEarningsService
         });
 
         return $paginator;
+    }
+
+    /**
+     * Resolve a comic cover storage path to a public URL.
+     */
+    protected function resolveComicCoverUrl(?string $coverPath): ?string
+    {
+        if (! $coverPath) {
+            return null;
+        }
+
+        if (str_starts_with($coverPath, 'http://') || str_starts_with($coverPath, 'https://') || str_starts_with($coverPath, '/')) {
+            return $coverPath;
+        }
+
+        return Storage::disk('public')->url($coverPath);
     }
 }

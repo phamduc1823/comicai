@@ -35,53 +35,27 @@ test('CAI-USER-02: AppHeader account dropdown menu optimization', () => {
   assert.ok(content.includes('Đăng xuất'), 'Must preserve Đăng xuất label')
 })
 
-test('CAI-USER-02: AccountProfilePage has following management tab and local search', () => {
+test('CAI-USER-02: AccountProfilePage delegates following management to /account/users and preserves profile/password', () => {
   const profilePath = path.resolve('frontend/src/pages/AccountProfilePage.vue')
   const content = fs.readFileSync(profilePath, 'utf-8')
 
-  // 1. Tab definition includes 'following'
+  // 1. Tab definition excludes 'following' (moved to /account/users)
   assert.ok(
-    content.includes("'profile' | 'following' | 'password' | 'creator'"),
-    'activeTab must support following'
+    content.includes("'profile' | 'password' | 'creator'"),
+    'activeTab must contain profile, password, and creator tabs'
+  )
+  assert.ok(
+    !content.includes("activeTab === 'following'"),
+    'Must NOT render redundant Đang theo dõi tab inside AccountProfilePage'
   )
 
-  // 2. Hash watcher includes #following
+  // 2. Legacy #following hash redirects to /account/users#following
   assert.ok(
-    content.includes("hash === '#following'"),
-    'Must support #following hash routing'
+    content.includes("router.replace('/account/users#following')"),
+    'Legacy #following hash should redirect to /account/users#following'
   )
 
-  // 3. Tab button exists in template
-  assert.ok(
-    content.includes("activeTab === 'following'"),
-    'Must have button for following tab'
-  )
-  assert.ok(
-    content.includes('Đang theo dõi'),
-    'Must have Đang theo dõi tab label'
-  )
-
-  // 4. Following list search and actions
-  assert.ok(
-    content.includes('followingSearchQuery'),
-    'Must have search input model for following list'
-  )
-  assert.ok(
-    content.includes('filteredFollowingList'),
-    'Must have computed filteredFollowingList'
-  )
-  assert.ok(
-    content.includes('handleProfileUnfollow'),
-    'Must have handleProfileUnfollow function'
-  )
-
-  // 5. Navigation to profile
-  assert.ok(
-    content.includes('to="`/users/${user.id}`"'),
-    'Must link each followed user to their public profile /users/:id'
-  )
-
-  // 6. Preserves existing password and update profile functionality
+  // 3. Preserves existing password and update profile functionality
   assert.ok(
     content.includes('handleUpdateProfile'),
     'Must preserve handleUpdateProfile functionality'

@@ -231,6 +231,28 @@ onMounted(() => {
   refreshAll()
 })
 
+const failedSaleCoverIds = ref<Set<number>>(new Set())
+
+function resolveComicCoverUrl(comic?: { cover_url?: string | null; cover_path?: string | null } | null): string | null {
+  const raw = comic?.cover_url || comic?.cover_path
+  if (!raw) return null
+  if (raw.startsWith('http://localhost/storage/')) {
+    return raw.replace('http://localhost/storage/', '/storage/')
+  }
+  if (raw.startsWith('http://127.0.0.1/storage/')) {
+    return raw.replace('http://127.0.0.1/storage/', '/storage/')
+  }
+  if (raw.startsWith('http://') || raw.startsWith('https://') || raw.startsWith('/')) {
+    return raw
+  }
+  const clean = raw.replace(/^\/+/, '')
+  return clean.startsWith('storage/') ? `/${clean}` : `/storage/${clean}`
+}
+
+function handleSaleCoverError(saleId: number) {
+  failedSaleCoverIds.value = new Set([...failedSaleCoverIds.value, saleId])
+}
+
 // Formatting Helpers
 function formatCoin(amount?: number | null): string {
   if (amount === undefined || amount === null) return '0'
@@ -560,11 +582,14 @@ function formatDate(dateStr?: string | null): string {
                   <td>
                     <div class="comic-cell">
                       <img
-                        v-if="item.comic?.cover_path"
-                        :src="item.comic.cover_path"
-                        :alt="item.comic.title"
+                        v-if="resolveComicCoverUrl(item.comic) && !failedSaleCoverIds.has(item.id)"
+                        :src="resolveComicCoverUrl(item.comic) || ''"
+                        :alt="item.comic?.title || 'Ảnh bìa truyện'"
                         class="comic-thumb"
+                        loading="lazy"
+                        @error="handleSaleCoverError(item.id)"
                       />
+                      <div v-else class="comic-thumb-fallback" aria-hidden="true">📖</div>
                       <RouterLink
                         v-if="item.comic"
                         :to="`/comics/${item.comic.slug}`"
@@ -577,7 +602,7 @@ function formatDate(dateStr?: string | null): string {
                   </td>
                   <td>
                     <span v-if="item.reader" class="reader-cell">
-                      👤 {{ item.reader.name }} (#{{ item.reader.id }})
+                      👤 {{ item.reader.name }}
                     </span>
                     <span v-else class="text-muted">—</span>
                   </td>
@@ -1319,6 +1344,21 @@ function formatDate(dateStr?: string | null): string {
   height: 42px;
   object-fit: cover;
   border-radius: 4px;
+  flex-shrink: 0;
+  background-color: var(--color-bg-elevated, #1e293b);
+}
+
+.comic-thumb-fallback {
+  width: 32px;
+  height: 42px;
+  border-radius: 4px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  background-color: var(--color-bg-elevated, #1e293b);
+  border: 1px solid var(--color-border, #334155);
 }
 
 .comic-link {

@@ -5,24 +5,22 @@ import { useAuthStore } from '@/stores/auth'
 import { AccountService } from '@/services/accountService'
 import { AuthService } from '@/services/authService'
 import { CreatorApplicationService } from '@/services/creatorApplicationService'
-import { CommunityService } from '@/services/communityService'
 import { getErrorMessage, isValidationError, getValidationErrors, isRateLimitError } from '@/services/httpClient'
 import type { CreatorApplication, CreatorProfileInfo } from '@/types/creatorApplication'
-import type { FollowingUserItem } from '@/types/community'
 
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
 
-// Tab navigation: 'profile' | 'following' | 'password' | 'creator'
-const activeTab = ref<'profile' | 'following' | 'password' | 'creator'>('profile')
+// Tab navigation: 'profile' | 'password' | 'creator'
+const activeTab = ref<'profile' | 'password' | 'creator'>('profile')
 
 // Sync tab with route hash if present
 watch(
   () => route.hash,
   (hash) => {
     if (hash === '#following') {
-      activeTab.value = 'following'
+      router.replace('/account/users#following')
     } else if (hash === '#password') {
       activeTab.value = 'password'
     } else if (hash === '#creator') {
@@ -34,84 +32,16 @@ watch(
   { immediate: true }
 )
 
-function setTab(tab: 'profile' | 'following' | 'password' | 'creator') {
+function setTab(tab: 'profile' | 'password' | 'creator') {
   activeTab.value = tab
   const hash =
-    tab === 'following'
-      ? '#following'
-      : tab === 'password'
-        ? '#password'
-        : tab === 'creator'
-          ? '#creator'
-          : '#profile'
+    tab === 'password'
+      ? '#password'
+      : tab === 'creator'
+        ? '#creator'
+        : '#profile'
   if (route.hash !== hash) {
     router.replace({ hash })
-  }
-}
-
-// ----------------------------------------------------
-// 0. Following Management State & Actions (CAI-USER-02)
-// ----------------------------------------------------
-const followingList = ref<FollowingUserItem[]>([])
-const followingTotalCount = ref(0)
-const followingSearchQuery = ref('')
-const isLoadingFollowingList = ref(false)
-const followingFeedbackMessage = ref<string | null>(null)
-const followingErrorMessage = ref<string | null>(null)
-const isUnfollowingMap = ref<Record<number, boolean>>({})
-
-async function loadFollowingList() {
-  isLoadingFollowingList.value = true
-  followingErrorMessage.value = null
-  try {
-    const res = await CommunityService.getFollowingUsers(100)
-    followingList.value = res.data || []
-    followingTotalCount.value = res.meta?.total ?? followingList.value.length
-  } catch (err) {
-    followingErrorMessage.value = getErrorMessage(err, 'Không thể tải danh sách người đang theo dõi.')
-  } finally {
-    isLoadingFollowingList.value = false
-  }
-}
-
-watch(
-  activeTab,
-  (tab) => {
-    if (tab === 'following' && followingList.value.length === 0 && !isLoadingFollowingList.value) {
-      loadFollowingList()
-    }
-  },
-  { immediate: true }
-)
-
-const filteredFollowingList = computed(() => {
-  const q = followingSearchQuery.value.trim().toLowerCase()
-  if (!q) return followingList.value
-  return followingList.value.filter((user) => user.name.toLowerCase().includes(q))
-})
-
-async function handleProfileUnfollow(userId: number, userName: string) {
-  if (isUnfollowingMap.value[userId]) return
-  isUnfollowingMap.value[userId] = true
-  followingFeedbackMessage.value = null
-  followingErrorMessage.value = null
-
-  try {
-    await CommunityService.unfollowUser(userId)
-    followingList.value = followingList.value.filter((u) => u.id !== userId)
-    if (followingTotalCount.value > 0) {
-      followingTotalCount.value--
-    }
-    followingFeedbackMessage.value = `Đã bỏ theo dõi ${userName}.`
-    setTimeout(() => {
-      if (followingFeedbackMessage.value?.includes(userName)) {
-        followingFeedbackMessage.value = null
-      }
-    }, 4000)
-  } catch (err) {
-    followingErrorMessage.value = getErrorMessage(err, 'Không thể bỏ theo dõi người dùng này.')
-  } finally {
-    isUnfollowingMap.value[userId] = false
   }
 }
 
@@ -565,21 +495,6 @@ onMounted(() => {
         <button
           type="button"
           class="tab-nav-btn"
-          :class="{ active: activeTab === 'following' }"
-          role="tab"
-          :aria-selected="activeTab === 'following'"
-          @click="setTab('following')"
-        >
-          <span class="tab-icon" aria-hidden="true">👥</span>
-          <span>Đang theo dõi</span>
-          <span v-if="followingTotalCount > 0" class="tab-counter-badge following-count">
-            {{ followingTotalCount }}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          class="tab-nav-btn"
           :class="{ active: activeTab === 'password' }"
           role="tab"
           :aria-selected="activeTab === 'password'"
@@ -798,125 +713,6 @@ onMounted(() => {
               </button>
             </div>
           </form>
-        </div>
-
-        <!-- TAB: Following Management (CAI-USER-02) -->
-        <div v-else-if="activeTab === 'following'" class="tab-pane" role="tabpanel" aria-labelledby="tab-following">
-          <div class="following-manager">
-            <div class="panel-section-header">
-              <div class="following-header-row">
-                <div>
-                  <h2 class="panel-section-title">Danh sách người đang theo dõi</h2>
-                  <p class="panel-section-desc">
-                    Quản lý danh sách tác giả và người dùng mà bạn đang theo dõi trên ComicAI.
-                  </p>
-                </div>
-                <span v-if="followingTotalCount > 0" class="following-total-pill">
-                  {{ followingTotalCount }} người đang theo dõi
-                </span>
-              </div>
-            </div>
-
-            <!-- Search Bar in Following List -->
-            <div class="following-search-wrapper">
-              <span class="search-input-icon" aria-hidden="true">🔍</span>
-              <input
-                v-model="followingSearchQuery"
-                type="text"
-                placeholder="Tìm kiếm theo tên trong danh sách theo dõi..."
-                class="following-search-field"
-                aria-label="Tìm kiếm người đang theo dõi"
-              />
-              <button
-                v-if="followingSearchQuery"
-                type="button"
-                class="btn-clear-input"
-                title="Xóa tìm kiếm"
-                aria-label="Xóa tìm kiếm"
-                @click="followingSearchQuery = ''"
-              >
-                ✕
-              </button>
-            </div>
-
-            <!-- Feedback Alerts -->
-            <div v-if="followingFeedbackMessage" class="feedback-banner success" role="alert">
-              {{ followingFeedbackMessage }}
-            </div>
-            <div v-if="followingErrorMessage" class="feedback-banner error" role="alert">
-              {{ followingErrorMessage }}
-            </div>
-
-            <!-- Loading Skeleton -->
-            <div v-if="isLoadingFollowingList" class="following-loading-block" aria-busy="true">
-              <div class="spinner" aria-hidden="true"></div>
-              <span>Đang tải danh sách người theo dõi...</span>
-            </div>
-
-            <!-- Empty: No following users -->
-            <div v-else-if="followingList.length === 0" class="following-empty-box">
-              <div class="empty-icon-wrap" aria-hidden="true">👥</div>
-              <h3 class="empty-heading">Bạn chưa theo dõi người dùng nào</h3>
-              <p class="empty-subtext">
-                Khám phá các tác giả nổi bật trong Cộng đồng để cập nhật bài viết và hoạt động mới nhất.
-              </p>
-              <RouterLink to="/community" class="btn-community-link">
-                Khám phá Cộng đồng
-              </RouterLink>
-            </div>
-
-            <!-- Empty: Search no results -->
-            <div v-else-if="filteredFollowingList.length === 0" class="following-empty-box">
-              <div class="empty-icon-wrap" aria-hidden="true">🔎</div>
-              <h3 class="empty-heading">Không tìm thấy người dùng phù hợp</h3>
-              <p class="empty-subtext">
-                Không có người dùng nào khớp với từ khóa "<strong>{{ followingSearchQuery }}</strong>".
-              </p>
-              <button type="button" class="btn-clear-filter" @click="followingSearchQuery = ''">
-                Xem tất cả người đang theo dõi
-              </button>
-            </div>
-
-            <!-- Following Grid -->
-            <div v-else class="following-users-grid" role="list">
-              <div
-                v-for="user in filteredFollowingList"
-                :key="'following-user-' + user.id"
-                class="following-item-card"
-                role="listitem"
-              >
-                <RouterLink :to="`/users/${user.id}`" class="following-item-info">
-                  <img
-                    v-if="user.avatar_url || user.avatar_path"
-                    :src="user.avatar_url || user.avatar_path || ''"
-                    :alt="user.name"
-                    class="following-avatar"
-                  />
-                  <div v-else class="following-avatar-fallback">
-                    {{ user.name.charAt(0).toUpperCase() }}
-                  </div>
-                  <div class="following-details">
-                    <span class="following-name" :title="user.name">{{ user.name }}</span>
-                    <span v-if="user.role === 'creator'" class="badge-role creator">Tác giả</span>
-                    <span v-else class="following-post-count">{{ user.posts_count || 0 }} bài viết</span>
-                  </div>
-                </RouterLink>
-
-                <div class="following-action-area">
-                  <button
-                    type="button"
-                    class="btn-following-toggle"
-                    :disabled="isUnfollowingMap[user.id]"
-                    :title="'Bấm để bỏ theo dõi ' + user.name"
-                    @click="handleProfileUnfollow(user.id, user.name)"
-                  >
-                    <span v-if="isUnfollowingMap[user.id]">Đang hủy...</span>
-                    <span v-else class="btn-label-state">Đang theo dõi</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
 
         <!-- TAB 2: Change Password -->
