@@ -32,3 +32,50 @@ Broadcast::channel('chat.user.{userId}', function (User $user, int|string $userI
 
     return (int) $user->id === (int) $userId;
 });
+
+Broadcast::channel('users.{userId}', function (User $user, int|string $userId): bool {
+    if (! $user->is_active) {
+        return false;
+    }
+
+    return (int) $user->id === (int) $userId;
+});
+
+Broadcast::channel('chat.online', function (User $user) {
+    if (! $user->is_active) {
+        return false;
+    }
+
+    return [
+        'id' => (int) $user->id,
+        'name' => (string) $user->name,
+    ];
+});
+
+Broadcast::channel('admin.coin-payments', function (User $user): bool {
+    if (! $user->is_active) {
+        return false;
+    }
+
+    return $user->role === 'admin';
+});
+
+Broadcast::channel('admin.withdrawals', function (User $user): bool {
+    if (! $user->is_active) {
+        return false;
+    }
+
+    return $user->role === 'admin';
+});
+
+Broadcast::channel('online', function (User $user) {
+    if (! $user->is_active) {
+        return false;
+    }
+
+    return [
+        'id' => (int) $user->id,
+        'name' => (string) $user->name,
+    ];
+});
+

@@ -7,7 +7,11 @@ import type {
   ConversationUpdatedPayload,
   MessagesReadPayload,
 } from '@/types/chat'
-import type { NotificationCreatedPayload } from '@/types/notification'
+import type {
+  NotificationCreatedPayload,
+  WithdrawalEventName,
+  WithdrawalRealtimePayload,
+} from '@/types/notification'
 
 // Ensure Pusher is attached globally for Echo compatibility
 if (typeof window !== 'undefined') {
@@ -18,6 +22,17 @@ export type ConnectionStatus = 'connected' | 'disconnected' | 'connecting' | 're
 
 // Reactive connection status for UI components
 export const echoConnectionStatus = ref<ConnectionStatus>('disconnected')
+
+// Reactive set of online user IDs tracked via presence channel
+export const onlineUserIds = ref<Set<number>>(new Set())
+
+/**
+ * Check if a specific user ID is currently online.
+ */
+export function isUserOnline(userId?: number | null): boolean {
+  if (!userId) return false
+  return onlineUserIds.value.has(Number(userId))
+}
 
 interface ConversationChannelHandlers {
   onMessageSent?: (event: MessageSentPayload) => void
@@ -38,13 +53,27 @@ interface UserChannelHandlers {
 }
 
 type ReconnectCallback = () => void
+export type WithdrawalEventHandler = (eventName: WithdrawalEventName, payload: WithdrawalRealtimePayload) => void
+
+export const WITHDRAWAL_EVENT_NAMES: readonly WithdrawalEventName[] = [
+  'withdrawal.created',
+  'withdrawal.cancelled',
+  'withdrawal.processing',
+  'withdrawal.rejected',
+  'withdrawal.paid',
+  'withdrawal.failed',
+] as const
 
 let echoInstance: Echo<'reverb'> | null = null
 
 // Track subscribed channels to prevent duplicate listeners
 const subscribedConversationChannels = new Map<number, ConversationChannelHandlers>()
 const subscribedUserChannels = new Map<number, UserChannelHandlers>()
+const subscribedCreatorWithdrawalChannels = new Map<number, Set<WithdrawalEventHandler>>()
+const adminWithdrawalHandlers = new Set<WithdrawalEventHandler>()
 const reconnectCallbacks = new Set<ReconnectCallback>()
+
+let presenceSubscribersCount = 0
 
 /**
  * Build Reverb configuration options from Vite environment variables.
@@ -130,10 +159,18 @@ export function getEcho(): Echo<'reverb'> | null {
           console.log(`[Echo WebSocket] State changed: ${previous} -> ${current}`)
         }
 
+        if (current === 'disconnected' || current === 'unavailable' || current === 'failed') {
+          onlineUserIds.value = new Set()
+        }
+
         // Trigger reconnect callbacks when transitioning back to connected from a disconnected/unavailable state
         if (current === 'connected' && (previous === 'unavailable' || previous === 'disconnected' || previous === 'connecting')) {
           if (import.meta.env.DEV) {
             console.log('[Echo WebSocket] Reconnected to server. Resynchronizing channel listeners and unread counts...')
+          }
+
+          if (presenceSubscribersCount > 0) {
+            connectPresenceChannel()
           }
 
           // Re-bind listeners for all currently active user channels
@@ -238,6 +275,19 @@ export function getEcho(): Echo<'reverb'> | null {
               }
             }
           })
+
+          // Re-bind creator and admin withdrawal channels cleanly on reconnect
+          subscribedCreatorWithdrawalChannels.forEach((handlers, userId) => {
+            if (handlers.size > 0 && echoInstance) {
+              const ch = echoInstance.private(`users.${userId}`)
+              bindWithdrawalChannelListeners(ch, () => subscribedCreatorWithdrawalChannels.get(userId))
+            }
+          })
+
+          if (adminWithdrawalHandlers.size > 0 && echoInstance) {
+            const adminCh = echoInstance.private('admin.withdrawals')
+            bindWithdrawalChannelListeners(adminCh, () => adminWithdrawalHandlers)
+          }
 
           reconnectCallbacks.forEach((cb) => {
             try {
@@ -637,6 +687,212 @@ export function onEchoReconnect(callback: ReconnectCallback): () => void {
 }
 
 /**
+ * Connect to chat.online presence channel and bind member events.
+ */
+function connectPresenceChannel(): void {
+  const echo = getEcho()
+  if (!echo) {
+    return
+  }
+
+  try {
+    const channel = echo.join('chat.online')
+
+    channel
+      .here((users: Array<{ id: number; name?: string }>) => {
+        if (import.meta.env.DEV) {
+          console.log('[Echo Presence] Active users in chat.online:', users)
+        }
+        onlineUserIds.value = new Set(users.map((u) => Number(u.id)))
+      })
+      .joining((user: { id: number; name?: string }) => {
+        if (import.meta.env.DEV) {
+          console.log('[Echo Presence] User joined chat.online:', user)
+        }
+        const updated = new Set(onlineUserIds.value)
+        updated.add(Number(user.id))
+        onlineUserIds.value = updated
+      })
+      .leaving((user: { id: number; name?: string }) => {
+        if (import.meta.env.DEV) {
+          console.log('[Echo Presence] User left chat.online:', user)
+        }
+        const updated = new Set(onlineUserIds.value)
+        updated.delete(Number(user.id))
+        onlineUserIds.value = updated
+      })
+      .error((error: unknown) => {
+        if (import.meta.env.DEV) {
+          console.warn('[Echo Presence] Error joining chat.online presence channel:', error)
+        }
+      })
+  } catch (err) {
+    if (import.meta.env.DEV) {
+      console.warn('[Echo Presence] Failed to join chat.online:', err)
+    }
+  }
+}
+
+/**
+ * Subscribe to online presence tracking. Reference-counted so multiple components can share it.
+ * Returns an unsubscribe cleanup function.
+ */
+export function joinOnlinePresence(): () => void {
+  presenceSubscribersCount++
+  if (presenceSubscribersCount === 1) {
+    connectPresenceChannel()
+  }
+
+  return () => {
+    leaveOnlinePresence()
+  }
+}
+
+/**
+ * Leave online presence tracking channel when reference count drops to 0.
+ */
+export function leaveOnlinePresence(): void {
+  if (presenceSubscribersCount > 0) {
+    presenceSubscribersCount--
+  }
+
+  if (presenceSubscribersCount === 0 && echoInstance) {
+    try {
+      echoInstance.leave('chat.online')
+    } catch {
+      // Ignore leave errors
+    }
+    onlineUserIds.value = new Set()
+  }
+}
+
+interface WithdrawalChannelLike {
+  listen: (event: string, callback: (payload: WithdrawalRealtimePayload) => void) => unknown
+  stopListening: (event: string) => unknown
+}
+
+function unbindWithdrawalChannelListeners(channel: WithdrawalChannelLike): void {
+  WITHDRAWAL_EVENT_NAMES.forEach((eventName) => {
+    channel.stopListening(`.${eventName}`)
+    channel.stopListening(eventName)
+  })
+}
+
+function bindWithdrawalChannelListeners(
+  channel: WithdrawalChannelLike,
+  getHandlers: () => Set<WithdrawalEventHandler> | undefined
+): void {
+  unbindWithdrawalChannelListeners(channel)
+  WITHDRAWAL_EVENT_NAMES.forEach((eventName) => {
+    const dispatch = (payload: WithdrawalRealtimePayload) => {
+      const handlers = getHandlers()
+      handlers?.forEach((h) => {
+        try {
+          h(eventName, payload)
+        } catch (err) {
+          console.error(`[Echo] Error in withdrawal handler (${eventName}):`, err)
+        }
+      })
+    }
+    channel.listen(`.${eventName}`, dispatch)
+    channel.listen(eventName, dispatch)
+  })
+}
+
+/**
+ * Subscribe to the owning creator's private withdrawal channel (`users.{userId}`, wire `private-users.{userId}`).
+ * Uses Set-based handler registration and stopListening before listen to prevent duplicates on remount.
+ */
+export function subscribeCreatorWithdrawalEvents(
+  userId: number,
+  handler: WithdrawalEventHandler
+): () => void {
+  let handlers = subscribedCreatorWithdrawalChannels.get(userId)
+  if (!handlers) {
+    handlers = new Set<WithdrawalEventHandler>()
+    subscribedCreatorWithdrawalChannels.set(userId, handlers)
+  }
+  handlers.add(handler)
+
+  const echo = getEcho()
+  if (echo) {
+    const channel = echo.private(`users.${userId}`)
+    bindWithdrawalChannelListeners(channel, () => subscribedCreatorWithdrawalChannels.get(userId))
+  }
+
+  return () => unsubscribeCreatorWithdrawalEvents(userId, handler)
+}
+
+/**
+ * Unsubscribe from creator withdrawal private channel. Leaves channel completely when no handlers remain.
+ */
+export function unsubscribeCreatorWithdrawalEvents(
+  userId: number,
+  handler?: WithdrawalEventHandler
+): void {
+  const handlers = subscribedCreatorWithdrawalChannels.get(userId)
+  if (!handlers) {
+    return
+  }
+
+  if (handler) {
+    handlers.delete(handler)
+  } else {
+    handlers.clear()
+  }
+
+  if (handlers.size === 0) {
+    subscribedCreatorWithdrawalChannels.delete(userId)
+    if (echoInstance) {
+      try {
+        const channel = echoInstance.private(`users.${userId}`)
+        unbindWithdrawalChannelListeners(channel)
+        echoInstance.leave(`users.${userId}`)
+      } catch {
+        // Ignore leave errors
+      }
+    }
+  }
+}
+
+/**
+ * Subscribe to admin withdrawal private channel (`admin.withdrawals`, wire `private-admin.withdrawals`).
+ * Deduplicates listeners and re-binds automatically on reconnect.
+ */
+export function subscribeAdminWithdrawalEvents(handler: WithdrawalEventHandler): () => void {
+  adminWithdrawalHandlers.add(handler)
+
+  const echo = getEcho()
+  if (echo) {
+    const channel = echo.private('admin.withdrawals')
+    bindWithdrawalChannelListeners(channel, () => adminWithdrawalHandlers)
+  }
+
+  return () => unsubscribeAdminWithdrawalEvents(handler)
+}
+
+/**
+ * Unsubscribe from admin withdrawal private channel. Leaves channel when last listener is removed.
+ */
+export function unsubscribeAdminWithdrawalEvents(handler?: WithdrawalEventHandler): void {
+  if (handler) {
+    adminWithdrawalHandlers.delete(handler)
+  } else {
+    adminWithdrawalHandlers.clear()
+  }
+
+  if (adminWithdrawalHandlers.size === 0 && echoInstance) {
+    try {
+      const channel = echoInstance.private('admin.withdrawals')
+      unbindWithdrawalChannelListeners(channel)
+      echoInstance.leave('admin.withdrawals')
+    } catch {
+      // Ignore leave errors
+    }
+  }
+}
+
+/**
  * Disconnect Echo completely, leaving all subscribed channels and resetting singleton.
  * Should be called upon user logout.
  */
@@ -653,7 +909,11 @@ export function disconnectEcho(): void {
 
   subscribedConversationChannels.clear()
   subscribedUserChannels.clear()
+  subscribedCreatorWithdrawalChannels.clear()
+  adminWithdrawalHandlers.clear()
   reconnectCallbacks.clear()
+  presenceSubscribersCount = 0
+  onlineUserIds.value = new Set()
 }
 
 /**

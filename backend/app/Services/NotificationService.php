@@ -2,12 +2,22 @@
 
 namespace App\Services;
 
+use App\Events\CoinPaymentApproved;
+use App\Events\CoinPaymentSubmitted;
 use App\Events\NotificationCreated;
+use App\Events\WithdrawalCancelled;
+use App\Events\WithdrawalCreated;
+use App\Events\WithdrawalFailed;
+use App\Events\WithdrawalPaid;
+use App\Events\WithdrawalProcessing;
+use App\Events\WithdrawalRejected;
 use App\Models\Chapter;
+use App\Models\CoinPaymentOrder;
 use App\Models\Comic;
 use App\Models\Comment;
 use App\Models\Conversation;
 use App\Models\CreatorApplication;
+use App\Models\CreatorWithdrawalRequest;
 use App\Models\ErrorFeedback;
 use App\Models\Follow;
 use App\Models\Message;
@@ -17,6 +27,8 @@ use App\Models\User;
 use App\Notifications\AccountStatusChangedNotification;
 use App\Notifications\ChapterBatchReviewResultNotification;
 use App\Notifications\ChapterSubmittedForReviewNotification;
+use App\Notifications\CoinPaymentApprovedNotification;
+use App\Notifications\CoinPaymentSubmittedNotification;
 use App\Notifications\ComicChangesReviewResultNotification;
 use App\Notifications\ComicChangesSubmittedNotification;
 use App\Notifications\ComicReviewResultNotification;
@@ -28,6 +40,8 @@ use App\Notifications\CreatorApplicationSubmittedNotification;
 use App\Notifications\CreatorPrivilegeChangedNotification;
 use App\Notifications\CreatorRevenueClawbackNotification;
 use App\Notifications\CreatorRevenueReceivedNotification;
+use App\Notifications\CreatorWithdrawalStatusNotification;
+use App\Notifications\CreatorWithdrawalSubmittedNotification;
 use App\Notifications\ErrorFeedbackSubmittedNotification;
 use App\Notifications\NewChapterPublishedNotification;
 use App\Notifications\NewMessageNotification;
@@ -65,6 +79,8 @@ class NotificationService
         CreatorRevenueReceivedNotification::class,
         CreatorRevenueClawbackNotification::class,
         WalletRefundNotification::class,
+        CoinPaymentSubmittedNotification::class,
+        CoinPaymentApprovedNotification::class,
         ChapterSubmittedForReviewNotification::class,
         ComicChangesSubmittedNotification::class,
         CreatorApplicationSubmittedNotification::class,
@@ -76,6 +92,8 @@ class NotificationService
         CreatorPrivilegeChangedNotification::class,
         UserFollowedNotification::class,
         NewChapterPublishedNotification::class,
+        CreatorWithdrawalSubmittedNotification::class,
+        CreatorWithdrawalStatusNotification::class,
     ];
     /**
      * Format a DatabaseNotification model into a strictly whitelisted API/broadcast payload.
@@ -94,10 +112,22 @@ class NotificationService
             'role' => (string) ($data['actor']['role'] ?? 'reader'),
         ] : null;
 
+        $commentId = isset($data['target']['comment_id'])
+            ? (int) $data['target']['comment_id']
+            : (isset($data['comment_id']) ? (int) $data['comment_id'] : null);
+
+        $comicSlug = $data['target']['comic_slug'] ?? $data['comic_slug'] ?? null;
+        $chapterNumber = isset($data['target']['chapter_number'])
+            ? (int) (float) $data['target']['chapter_number']
+            : (isset($data['chapter_number']) ? (int) (float) $data['chapter_number'] : null);
+
         $target = is_array($data['target'] ?? null) ? [
             'type' => (string) ($data['target']['type'] ?? ''),
             'id' => isset($data['target']['id']) ? (int) $data['target']['id'] : null,
             'message_id' => isset($data['target']['message_id']) ? (int) $data['target']['message_id'] : null,
+            'comment_id' => $commentId,
+            'comic_slug' => $comicSlug,
+            'chapter_number' => $chapterNumber,
             'url' => (string) ($data['target']['url'] ?? '/'),
         ] : null;
 
@@ -987,6 +1017,198 @@ class NotificationService
 
         if ($record) {
             $this->broadcastNotificationCreated($recipient, $record);
+        }
+
+        return $record;
+    }
+
+    /**
+     * Notify all active administrators when a user submits a coin payment order for verification.
+     */
+    public function notifyCoinPaymentSubmitted(CoinPaymentOrder $order): void
+    {
+        $notification = new CoinPaymentSubmittedNotification($order);
+        $this->notifyAllActiveAdmins($notification, (int) $order->user_id);
+
+        // Also broadcast dedicated real-time event to authorized admin channel
+        try {
+            CoinPaymentSubmitted::dispatch($order);
+        } catch (\Throwable $e) {
+            // Log but don't break flow
+        }
+    }
+
+    /**
+     * Notify the paying user and dispatch realtime event when their coin payment order is approved.
+     */
+    public function notifyCoinPaymentApproved(CoinPaymentOrder $order, ?User $admin = null): ?DatabaseNotification
+    {
+        $recipient = $order->user;
+        if (! $recipient || ! $recipient->is_active) {
+            return null;
+        }
+
+        $notificationObj = new CoinPaymentApprovedNotification($order, $admin);
+
+        $record = $this->createDeduplicatedNotification(
+            recipient: $recipient,
+            typeClass: CoinPaymentApprovedNotification::class,
+            data: $notificationObj->toPayload(),
+            dedupeKey: $notificationObj->dedupeKey()
+        );
+
+        if ($record) {
+            $this->broadcastNotificationCreated($recipient, $record);
+        }
+
+        // Also broadcast dedicated real-time event directly to the user's private channel
+        try {
+            CoinPaymentApproved::dispatch($order);
+        } catch (\Throwable $e) {
+            // Log but don't break flow
+        }
+
+        return $record;
+    }
+
+    /**
+     * Notify active admins + broadcast withdrawal.created after commit.
+     */
+    public function notifyWithdrawalCreated(CreatorWithdrawalRequest $withdrawal, User $creator): void
+    {
+        $this->notifyWithdrawalToAdmins(
+            withdrawal: $withdrawal,
+            creator: $creator,
+            kind: CreatorWithdrawalSubmittedNotification::KIND_CREATED,
+            eventClass: WithdrawalCreated::class
+        );
+    }
+
+    /**
+     * Notify active admins + broadcast withdrawal.cancelled after commit.
+     */
+    public function notifyWithdrawalCancelled(CreatorWithdrawalRequest $withdrawal, User $creator): void
+    {
+        $this->notifyWithdrawalToAdmins(
+            withdrawal: $withdrawal,
+            creator: $creator,
+            kind: CreatorWithdrawalSubmittedNotification::KIND_CANCELLED,
+            eventClass: WithdrawalCancelled::class
+        );
+    }
+
+    /**
+     * Notify owning creator + broadcast withdrawal.processing after commit.
+     */
+    public function notifyWithdrawalProcessing(CreatorWithdrawalRequest $withdrawal): ?DatabaseNotification
+    {
+        return $this->notifyWithdrawalToCreator(
+            withdrawal: $withdrawal,
+            kind: CreatorWithdrawalStatusNotification::KIND_PROCESSING,
+            eventClass: WithdrawalProcessing::class
+        );
+    }
+
+    /**
+     * Notify owning creator + broadcast withdrawal.rejected after commit.
+     */
+    public function notifyWithdrawalRejected(CreatorWithdrawalRequest $withdrawal): ?DatabaseNotification
+    {
+        return $this->notifyWithdrawalToCreator(
+            withdrawal: $withdrawal,
+            kind: CreatorWithdrawalStatusNotification::KIND_REJECTED,
+            eventClass: WithdrawalRejected::class
+        );
+    }
+
+    /**
+     * Notify owning creator + broadcast withdrawal.paid after commit.
+     */
+    public function notifyWithdrawalPaid(CreatorWithdrawalRequest $withdrawal): ?DatabaseNotification
+    {
+        return $this->notifyWithdrawalToCreator(
+            withdrawal: $withdrawal,
+            kind: CreatorWithdrawalStatusNotification::KIND_PAID,
+            eventClass: WithdrawalPaid::class
+        );
+    }
+
+    /**
+     * Notify owning creator + broadcast withdrawal.failed after commit.
+     */
+    public function notifyWithdrawalFailed(CreatorWithdrawalRequest $withdrawal): ?DatabaseNotification
+    {
+        return $this->notifyWithdrawalToCreator(
+            withdrawal: $withdrawal,
+            kind: CreatorWithdrawalStatusNotification::KIND_FAILED,
+            eventClass: WithdrawalFailed::class
+        );
+    }
+
+    /**
+     * Shared handler for creator-initiated withdrawal notifications targeting active administrators.
+     *
+     * @param class-string<\App\Events\AbstractWithdrawalEvent> $eventClass
+     */
+    protected function notifyWithdrawalToAdmins(
+        CreatorWithdrawalRequest $withdrawal,
+        User $creator,
+        string $kind,
+        string $eventClass
+    ): void {
+        try {
+            $notification = new CreatorWithdrawalSubmittedNotification($withdrawal, $creator, $kind);
+            $this->notifyAllActiveAdmins($notification, (int) $creator->id);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        try {
+            event(new $eventClass($withdrawal));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Shared handler for admin-triggered withdrawal lifecycle notifications targeting the owning creator.
+     *
+     * @param class-string<\App\Events\AbstractWithdrawalEvent> $eventClass
+     */
+    protected function notifyWithdrawalToCreator(
+        CreatorWithdrawalRequest $withdrawal,
+        string $kind,
+        string $eventClass
+    ): ?DatabaseNotification {
+        $record = null;
+
+        try {
+            $recipient = User::where('id', $withdrawal->user_id)
+                ->where('is_active', true)
+                ->first();
+
+            if ($recipient) {
+                $notificationObj = new CreatorWithdrawalStatusNotification($withdrawal, $kind);
+
+                $record = $this->createDeduplicatedNotification(
+                    recipient: $recipient,
+                    typeClass: CreatorWithdrawalStatusNotification::class,
+                    data: $notificationObj->toPayload(),
+                    dedupeKey: $notificationObj->dedupeKey()
+                );
+
+                if ($record) {
+                    $this->broadcastNotificationCreated($recipient, $record);
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        try {
+            event(new $eventClass($withdrawal));
+        } catch (\Throwable $e) {
+            report($e);
         }
 
         return $record;

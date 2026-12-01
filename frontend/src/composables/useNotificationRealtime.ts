@@ -29,11 +29,23 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
   let pollTimer: ReturnType<typeof setInterval> | null = null
   let currentHandler: ((payload: NotificationCreatedPayload) => void) | null = null
   let isPolling = false
+  const dispatchedNotificationIds = new Set<string>()
 
   function stopPolling(): void {
     if (pollTimer !== null) {
       clearInterval(pollTimer)
       pollTimer = null
+    }
+  }
+
+  function dispatchNotificationReceivedOnce(payload: NotificationCreatedPayload): void {
+    const id = payload.notification?.id
+    if (id) {
+      if (dispatchedNotificationIds.has(id)) return
+      dispatchedNotificationIds.add(id)
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app:notification-received', { detail: payload }))
     }
   }
 
@@ -45,11 +57,33 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
     isPolling = true
     try {
       const prevUnread = notificationStore.unreadCount
+      const hadLoaded = notificationStore.hasLoadedOnce
+      const prevIds = new Set(notificationStore.items.map((item) => item.id))
       await notificationStore.fetchUnreadCount()
 
       // When unread count changes or list has been opened/loaded, sync page 1
-      if (notificationStore.unreadCount !== prevUnread || notificationStore.hasLoadedOnce) {
+      if (notificationStore.unreadCount !== prevUnread || hadLoaded) {
         await notificationStore.fetchNotifications(1)
+
+        if (hadLoaded) {
+          for (const item of notificationStore.items) {
+            if (!prevIds.has(item.id)) {
+              dispatchNotificationReceivedOnce({
+                notification: item,
+                unread_count: notificationStore.unreadCount,
+              })
+            }
+          }
+        } else if (notificationStore.unreadCount > prevUnread) {
+          const delta = Math.max(1, notificationStore.unreadCount - prevUnread)
+          const newlyUnread = notificationStore.items.filter((item) => !item.is_read).slice(0, delta)
+          for (const item of newlyUnread) {
+            dispatchNotificationReceivedOnce({
+              notification: item,
+              unread_count: notificationStore.unreadCount,
+            })
+          }
+        }
       }
     } catch {
       // Keep previous count silently on background sync failure
@@ -80,6 +114,7 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
       }
       currentSubscribedUserId = null
     }
+    dispatchedNotificationIds.clear()
     stopPolling()
     if (typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', handleVisibilityChange)
@@ -118,6 +153,14 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
           'error_feedback_submitted',
           'creator_revenue_received',
           'wallet_refund',
+          'coin_payment_submitted',
+          'coin_payment_approved',
+          'withdrawal_created',
+          'withdrawal_cancelled',
+          'withdrawal_processing',
+          'withdrawal_rejected',
+          'withdrawal_paid',
+          'withdrawal_failed',
           'content_violation_warning',
           'account_status_changed',
           'creator_privilege_changed',
@@ -130,9 +173,7 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
           if (type === 'creator_application_approved') {
             useAuthStore().fetchUser()
           }
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('app:notification-received', { detail: payload }))
-          }
+          dispatchNotificationReceivedOnce(payload)
         }
       }
       subscribeUserNotifications(userId, currentHandler)
