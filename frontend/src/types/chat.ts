@@ -7,6 +7,7 @@ export interface ChatUserSummary {
   id: number
   name: string
   avatar_path: string | null
+  avatar_url?: string | null
   role: string
 }
 

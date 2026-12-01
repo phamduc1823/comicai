@@ -2,13 +2,11 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { useChatStore } from '@/stores/chat'
 import { CommunityService } from '@/services/communityService'
 import type { SuggestedUserItem, FollowingUserItem } from '@/types/community'
 
 const router = useRouter()
 const authStore = useAuthStore()
-const chatStore = useChatStore()
 
 const isAuthenticated = computed(() => authStore.isAuthenticated)
 
@@ -129,15 +127,10 @@ function navigateToUserProfile(userId: number) {
   router.push(`/users/${userId}`)
 }
 
-function navigateToChatRequests() {
-  router.push({ path: '/chat', query: { tab: 'requests' } })
-}
-
 onMounted(() => {
   if (isAuthenticated.value) {
     loadSuggestedUsers()
     loadFollowingUsers()
-    chatStore.fetchMessageRequestsCount()
   }
 })
 </script>
@@ -158,42 +151,6 @@ onMounted(() => {
 
     <!-- Case 1: Authenticated User State -->
     <template v-else>
-      <!-- Section C: Message Requests Shortcut -->
-      <section class="connection-card message-requests-shortcut-card" aria-label="Lối tắt tin nhắn chờ">
-        <div
-          class="requests-shortcut-row"
-          role="button"
-          tabindex="0"
-          @click="navigateToChatRequests"
-          @keydown.enter="navigateToChatRequests"
-          @keydown.space.prevent="navigateToChatRequests"
-        >
-          <div class="shortcut-icon-wrapper">
-            <span class="shortcut-icon" aria-hidden="true">📬</span>
-            <span
-              v-if="chatStore.messageRequestsCount > 0"
-              class="unread-requests-badge"
-              :aria-label="chatStore.messageRequestsCount + ' tin nhắn chờ chưa đọc'"
-            >
-              {{ chatStore.messageRequestsCount > 99 ? '99+' : chatStore.messageRequestsCount }}
-            </span>
-          </div>
-
-          <div class="shortcut-text-group">
-            <span class="shortcut-title">Tin nhắn chờ</span>
-            <span class="shortcut-subtitle">
-              {{
-                chatStore.messageRequestsCount > 0
-                  ? `Có ${chatStore.messageRequestsCount} tin nhắn chờ mới`
-                  : 'Xem tin nhắn từ người gửi mới'
-              }}
-            </span>
-          </div>
-
-          <span class="shortcut-arrow" aria-hidden="true">➔</span>
-        </div>
-      </section>
-
       <!-- Section A: Suggested Users to Follow -->
       <section class="connection-card" aria-labelledby="suggested-users-heading">
         <div class="card-header">
@@ -554,80 +511,6 @@ onMounted(() => {
 
 .btn-login-cta:hover {
   background: var(--color-primary-dark, #2563eb);
-}
-
-/* Message Requests Shortcut */
-.message-requests-shortcut-card {
-  background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
-  border-color: #bae6fd;
-  padding: 12px 14px;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-
-.message-requests-shortcut-card:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
-}
-
-.requests-shortcut-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.shortcut-icon-wrapper {
-  position: relative;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.25rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
-  flex-shrink: 0;
-}
-
-.unread-requests-badge {
-  position: absolute;
-  top: -4px;
-  right: -6px;
-  background: #ef4444;
-  color: #ffffff;
-  font-size: 0.65rem;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 9999px;
-  border: 2px solid #ffffff;
-}
-
-.shortcut-text-group {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.shortcut-title {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--color-text-primary, #0f172a);
-}
-
-.shortcut-subtitle {
-  font-size: 0.78rem;
-  color: var(--color-text-secondary, #475569);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.shortcut-arrow {
-  color: var(--color-primary, #0284c7);
-  font-size: 0.95rem;
-  font-weight: 700;
 }
 
 /* User connection lists */

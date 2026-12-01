@@ -27,10 +27,20 @@ class ConversationResource extends JsonResource
             }
 
             if ($otherUser) {
+                $avatarUrl = null;
+                if ($otherUser->avatar_path) {
+                    if (str_starts_with($otherUser->avatar_path, 'http')) {
+                        $avatarUrl = $otherUser->avatar_path;
+                    } else {
+                        $avatarUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($otherUser->avatar_path);
+                    }
+                }
+
                 $recipient = [
                     'id' => $otherUser->id,
                     'name' => $otherUser->name,
                     'avatar_path' => $otherUser->avatar_path,
+                    'avatar_url' => $avatarUrl,
                     'role' => $otherUser->role,
                 ];
             }

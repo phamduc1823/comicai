@@ -20,10 +20,20 @@ class ConversationParticipantResource extends JsonResource
             'conversation_id' => (int) $this->conversation_id,
             'user_id' => (int) $this->user_id,
             'user' => $this->whenLoaded('user', function () {
+                $avatarUrl = null;
+                if ($this->user->avatar_path) {
+                    if (str_starts_with($this->user->avatar_path, 'http')) {
+                        $avatarUrl = $this->user->avatar_path;
+                    } else {
+                        $avatarUrl = \Illuminate\Support\Facades\Storage::disk('public')->url($this->user->avatar_path);
+                    }
+                }
+
                 return [
                     'id' => (int) $this->user->id,
                     'name' => (string) $this->user->name,
                     'avatar_path' => $this->user->avatar_path,
+                    'avatar_url' => $avatarUrl,
                     'role' => (string) $this->user->role,
                 ];
             }),

@@ -11,6 +11,7 @@ import type {
   MessagesReadPayload,
 } from '@/types/chat'
 import { getErrorMessage } from '@/services/httpClient'
+import { onlineUserIds, isUserOnline } from '@/services/echoService'
 
 export const useChatStore = defineStore('chat', () => {
   // State
@@ -1026,6 +1027,8 @@ export const useChatStore = defineStore('chat', () => {
     isLoadingMessages,
     isSendingMessage,
     error,
+    onlineUserIds,
+    isUserOnline,
 
     // Computed
     activeConversationId,

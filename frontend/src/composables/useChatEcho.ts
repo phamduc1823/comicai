@@ -5,6 +5,7 @@ import {
   subscribeUserChannel,
   unsubscribeUserChannel,
   onEchoReconnect,
+  joinOnlinePresence,
 } from '@/services/echoService'
 import { useChatStore } from '@/stores/chat'
 import type { User } from '@/types/auth'
@@ -22,12 +23,13 @@ export function useChatEcho(options?: {
   let currentSubscribedConversationId: number | null = null
   let currentSubscribedUserId: number | null = null
   let currentUserOptions: import('@/services/echoService').UserChannelOptions | null = null
+  let unsubscribePresence: (() => void) | null = null
 
   // Cleanups
   let unsubscribeReconnect: (() => void) | null = null
 
   /**
-   * Subscribe to user channel for personal conversation updates.
+   * Subscribe to user channel for personal conversation updates and join presence channel.
    */
   function syncUserSubscription(userId: number | null | undefined): void {
     if (currentSubscribedUserId && currentSubscribedUserId !== userId) {
@@ -38,6 +40,11 @@ export function useChatEcho(options?: {
         unsubscribeUserChannel(currentSubscribedUserId)
       }
       currentSubscribedUserId = null
+
+      if (unsubscribePresence) {
+        unsubscribePresence()
+        unsubscribePresence = null
+      }
     }
 
     if (userId && currentSubscribedUserId !== userId) {
@@ -54,6 +61,10 @@ export function useChatEcho(options?: {
         },
       }
       subscribeUserChannel(userId, currentUserOptions)
+
+      if (!unsubscribePresence) {
+        unsubscribePresence = joinOnlinePresence()
+      }
     }
   }
 
@@ -126,6 +137,10 @@ export function useChatEcho(options?: {
     if (unsubscribeReconnect) {
       unsubscribeReconnect()
       unsubscribeReconnect = null
+    }
+    if (unsubscribePresence) {
+      unsubscribePresence()
+      unsubscribePresence = null
     }
   })
 

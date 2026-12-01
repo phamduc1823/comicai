@@ -107,10 +107,8 @@ describe('CAI-COMMUNITY-01: Community Ranking, Follow & Message Requests Suite',
     assert.match(connectionsSidebarFile, /handleUnfollow/, 'Must call handleUnfollow')
   })
 
-  it('3.4 CommunityConnectionsSidebar renders message requests shortcut with badge', () => {
-    assert.match(connectionsSidebarFile, /Tin nhắn chờ/, 'Must display message requests shortcut')
-    assert.match(connectionsSidebarFile, /unread-requests-badge/, 'Must display unread requests badge')
-    assert.match(connectionsSidebarFile, /navigateToChatRequests/, 'Must navigate to chat requests')
+  it('3.4 CommunityConnectionsSidebar removed redundant message requests card (navigated via navbar chat)', () => {
+    assert.doesNotMatch(connectionsSidebarFile, /message-requests-shortcut-card/, 'Must not display redundant message requests shortcut')
   })
 
   // ---------------------------------------------------------------------------

@@ -180,4 +180,45 @@ class ChatChannelAuthorizationTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    public function test_11_guest_cannot_authorize_presence_online_channel(): void
+    {
+        $response = $this->postJson('/api/broadcasting/auth', [
+            'channel_name' => 'presence-chat.online',
+            'socket_id' => '1234.5678',
+        ]);
+
+        $response->assertUnauthorized();
+    }
+
+    public function test_12_inactive_user_cannot_authorize_presence_online_channel(): void
+    {
+        $inactiveUser = User::factory()->create(['is_active' => false]);
+
+        $response = $this->actingAs($inactiveUser, 'sanctum')->postJson('/api/broadcasting/auth', [
+            'channel_name' => 'presence-chat.online',
+            'socket_id' => '1234.5678',
+        ]);
+
+        $response->assertForbidden();
+    }
+
+    public function test_13_active_user_can_authorize_presence_online_channel_with_user_info(): void
+    {
+        $user = User::factory()->create(['name' => 'Online Tester']);
+
+        $response = $this->actingAs($user, 'sanctum')->postJson('/api/broadcasting/auth', [
+            'channel_name' => 'presence-chat.online',
+            'socket_id' => '1234.5678',
+        ]);
+
+        $response->assertOk()
+            ->assertJsonStructure(['auth', 'channel_data']);
+
+        $channelData = json_decode($response->json('channel_data'), true);
+        $this->assertEquals($user->id, $channelData['user_id']);
+        $this->assertEquals($user->id, $channelData['user_info']['id']);
+        $this->assertEquals('Online Tester', $channelData['user_info']['name']);
+    }
 }
+

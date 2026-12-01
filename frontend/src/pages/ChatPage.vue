@@ -255,6 +255,7 @@ async function handleRejectRequest() {
           :conversation="chatStore.activeConversation"
           :messages="chatStore.activeMessages"
           :current-user-id="authStore.user?.id"
+          :is-recipient-online="chatStore.isUserOnline(chatStore.activeConversation?.recipient?.id)"
           :is-loading="chatStore.isLoadingMessages"
           :has-more="chatStore.messagesPagination.has_more"
           @load-older="handleLoadOlderMessages"

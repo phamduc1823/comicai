@@ -2,6 +2,7 @@
 import { ref, watch, nextTick, onMounted, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { Conversation, Message } from '@/types/chat'
+import { isUserOnline } from '@/services/echoService'
 
 const props = defineProps<{
   conversation: Conversation | null
@@ -9,12 +10,46 @@ const props = defineProps<{
   currentUserId?: number
   isLoading: boolean
   hasMore: boolean
+  isRecipientOnline?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'loadOlder'): void
   (e: 'back'): void
 }>()
+
+const isOnline = computed(() => {
+  if (typeof props.isRecipientOnline === 'boolean') {
+    return props.isRecipientOnline
+  }
+  return isUserOnline(props.conversation?.recipient?.id)
+})
+
+const headerAvatarFailed = ref(false)
+
+function resolveAvatarUrl(recipient?: { avatar_url?: string | null; avatar_path?: string | null } | null): string {
+  const raw = recipient?.avatar_url || recipient?.avatar_path
+  if (!raw) return ''
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw
+  }
+  const clean = raw.replace(/^\/+/, '')
+  if (clean.startsWith('storage/')) {
+    return `/${clean}`
+  }
+  return `/storage/${clean}`
+}
+
+const headerAvatarUrl = computed(() => {
+  return resolveAvatarUrl(props.conversation?.recipient)
+})
+
+watch(
+  () => props.conversation?.recipient?.id,
+  () => {
+    headerAvatarFailed.value = false
+  }
+)
 
 const messagesContainer = ref<HTMLElement | null>(null)
 const isLoadingOlder = ref(false)
@@ -117,16 +152,25 @@ function closeImageLightbox() {
         ←
       </button>
 
-      <div class="header-avatar">
-        <img
-          v-if="conversation.recipient?.avatar_path"
-          :src="conversation.recipient.avatar_path"
-          :alt="conversation.recipient.name"
-          class="header-avatar-img"
-        />
-        <div v-else class="header-avatar-initial">
-          {{ getRecipientInitials() }}
+      <div class="header-avatar-container">
+        <div class="header-avatar">
+          <img
+            v-if="headerAvatarUrl && !headerAvatarFailed"
+            :src="headerAvatarUrl"
+            :alt="conversation?.recipient?.name || 'Avatar'"
+            class="header-avatar-img"
+            @error="headerAvatarFailed = true"
+          />
+          <div v-else class="header-avatar-initial">
+            {{ getRecipientInitials() }}
+          </div>
         </div>
+        <span
+          v-if="isOnline"
+          class="header-online-dot"
+          title="Đang trực tuyến"
+          aria-label="Đang trực tuyến"
+        ></span>
       </div>
 
       <div class="header-user-info">
@@ -146,7 +190,18 @@ function closeImageLightbox() {
             }}
           </span>
         </div>
-        <span class="header-status-hint">Trực tuyến</span>
+        <span
+          v-if="isOnline"
+          class="header-status-hint is-online"
+        >
+          <span class="status-dot-inline" aria-hidden="true"></span>Trực tuyến
+        </span>
+        <span
+          v-else
+          class="header-status-hint is-offline"
+        >
+          Ngoại tuyến
+        </span>
       </div>
     </header>
 
@@ -346,16 +401,35 @@ function closeImageLightbox() {
   padding: 4px;
 }
 
-.header-avatar {
+.header-avatar-container {
+  position: relative;
   width: 36px;
   height: 36px;
+  flex-shrink: 0;
+}
+
+.header-avatar {
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   overflow: hidden;
   background-color: var(--color-primary-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+}
+
+.header-online-dot {
+  position: absolute;
+  bottom: 0px;
+  right: 0px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--color-success);
+  border: 2px solid var(--color-bg-surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
 }
 
 .header-avatar-img {
@@ -411,8 +485,26 @@ function closeImageLightbox() {
 }
 
 .header-status-hint {
-  font-size: 10px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.header-status-hint.is-online {
   color: var(--color-success);
+}
+
+.header-status-hint.is-offline {
+  color: var(--color-text-muted);
+}
+
+.status-dot-inline {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--color-success);
+  display: inline-block;
 }
 
 .no-conversation-selected {

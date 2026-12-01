@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import type { Conversation } from '@/types/chat'
-import { echoConnectionStatus } from '@/services/echoService'
+import { isUserOnline } from '@/services/echoService'
 
 const props = withDefaults(
   defineProps<{
@@ -23,6 +23,32 @@ const emit = defineEmits<{
   (e: 'retry'): void
   (e: 'change-tab', tab: 'main' | 'requests'): void
 }>()
+
+const isOnline = (userId?: number | null) => {
+  if (!userId) return false
+  return isUserOnline(userId)
+}
+
+const failedAvatarIds = ref<Set<number>>(new Set())
+
+function getAvatarUrl(recipient?: { avatar_url?: string | null; avatar_path?: string | null } | null): string {
+  const raw = recipient?.avatar_url || recipient?.avatar_path
+  if (!raw) return ''
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw
+  }
+  const clean = raw.replace(/^\/+/, '')
+  if (clean.startsWith('storage/')) {
+    return `/${clean}`
+  }
+  return `/storage/${clean}`
+}
+
+function handleAvatarError(convId: number) {
+  const next = new Set(failedAvatarIds.value)
+  next.add(convId)
+  failedAvatarIds.value = next
+}
 
 const searchQuery = ref('')
 
@@ -84,24 +110,14 @@ function getRecipientInitials(conv: Conversation): string {
   const name = conv.recipient?.name?.trim()
   return name ? name.charAt(0).toUpperCase() : 'U'
 }
-
-const connectionStatus = computed(() => echoConnectionStatus.value)
 </script>
 
 <template>
   <aside class="conversation-sidebar" aria-label="Danh sách cuộc trò chuyện">
-    <!-- Header with Search & Realtime Status -->
+    <!-- Header with Search -->
     <div class="sidebar-header">
       <div class="sidebar-title-row">
         <h2 class="sidebar-title">Tin nhắn</h2>
-        <span
-          class="connection-pill"
-          :class="'status-' + connectionStatus"
-          :title="'Trạng thái realtime: ' + connectionStatus"
-        >
-          <span class="status-dot"></span>
-          <span class="status-text">{{ connectionStatus === 'connected' ? 'Trực tiếp' : 'Đang kết nối' }}</span>
-        </span>
       </div>
 
       <div class="search-box">
@@ -204,16 +220,25 @@ const connectionStatus = computed(() => echoConnectionStatus.value)
         @keydown.enter="emit('select', conv.id)"
         @keydown.space.prevent="emit('select', conv.id)"
       >
-        <div class="avatar-wrapper">
-          <img
-            v-if="conv.recipient?.avatar_path"
-            :src="conv.recipient.avatar_path"
-            :alt="conv.recipient.name"
-            class="recipient-avatar-img"
-          />
-          <div v-else class="recipient-avatar-initial">
-            {{ getRecipientInitials(conv) }}
+        <div class="avatar-container">
+          <div class="avatar-wrapper">
+            <img
+              v-if="getAvatarUrl(conv.recipient) && !failedAvatarIds.has(conv.id)"
+              :src="getAvatarUrl(conv.recipient)"
+              :alt="conv.recipient?.name || 'Avatar'"
+              class="recipient-avatar-img"
+              @error="handleAvatarError(conv.id)"
+            />
+            <div v-else class="recipient-avatar-initial">
+              {{ getRecipientInitials(conv) }}
+            </div>
           </div>
+          <span
+            v-if="isOnline(conv.recipient?.id)"
+            class="avatar-online-dot"
+            title="Đang trực tuyến"
+            aria-label="Đang trực tuyến"
+          ></span>
         </div>
 
         <div class="conversation-info">
@@ -349,50 +374,6 @@ const connectionStatus = computed(() => echoConnectionStatus.value)
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
   margin: 0;
-}
-
-.connection-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: var(--radius-full);
-  background-color: var(--color-bg-elevated);
-  color: var(--color-text-muted);
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--color-text-muted);
-}
-
-.connection-pill.status-connected {
-  color: var(--color-success);
-  background-color: var(--color-success-soft);
-}
-
-.connection-pill.status-connected .status-dot {
-  background-color: var(--color-success);
-}
-
-.connection-pill.status-connecting,
-.connection-pill.status-reconnecting {
-  color: var(--color-warning);
-  background-color: var(--color-warning-soft);
-}
-
-.connection-pill.status-connecting .status-dot,
-.connection-pill.status-reconnecting .status-dot {
-  background-color: var(--color-warning);
-  animation: pulse 1.2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.85); }
 }
 
 .search-box {
@@ -547,16 +528,44 @@ const connectionStatus = computed(() => echoConnectionStatus.value)
   border-color: rgba(56, 189, 248, 0.3);
 }
 
-.avatar-wrapper {
+.avatar-container {
+  position: relative;
   width: 40px;
   height: 40px;
+  flex-shrink: 0;
+}
+
+.avatar-wrapper {
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   overflow: hidden;
   background-color: var(--color-primary-soft);
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
+}
+
+.avatar-online-dot {
+  position: absolute;
+  bottom: 0px;
+  right: 0px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--color-success);
+  border: 2px solid var(--color-bg-surface);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2);
+  pointer-events: none;
+  transition: border-color var(--transition-fast);
+}
+
+.conversation-item:hover .avatar-online-dot {
+  border-color: var(--color-bg-elevated);
+}
+
+.conversation-item.active .avatar-online-dot {
+  border-color: #1e293b;
 }
 
 .recipient-avatar-img {
