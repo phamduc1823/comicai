@@ -5,9 +5,9 @@ import { getErrorMessage } from '@/services/httpClient'
 import type {
   WalletData,
   CoinTransaction,
-  FaucetClaimResult,
   TransactionsResponseData,
   TransactionType,
+  TopUpPackage,
 } from '@/types/wallet'
 import { useAuthStore } from './auth'
 
@@ -17,7 +17,6 @@ export const useWalletStore = defineStore('wallet', () => {
   // State
   const wallet = ref<WalletData | null>(null)
   const isLoading = ref(false)
-  const isClaimingFaucet = ref(false)
   const walletError = ref<string | null>(null)
 
   // Transactions State
@@ -28,9 +27,10 @@ export const useWalletStore = defineStore('wallet', () => {
 
   // Getters
   const balance = computed<number>(() => wallet.value?.balance ?? 0)
-  const faucetAvailableToday = computed<number>(() => wallet.value?.faucet_available_today ?? 0)
-  const canClaimFaucet = computed<boolean>(() => faucetAvailableToday.value > 0)
   const formattedBalance = computed<string>(() => balance.value.toLocaleString('vi-VN'))
+  const packages = computed<TopUpPackage[]>(() => wallet.value?.packages ?? [])
+  const exchangeRate = computed<number>(() => wallet.value?.exchange_rate ?? 1000)
+  const paymentNotice = computed<string>(() => wallet.value?.payment_notice ?? 'Chuyển khoản chính xác số tiền và nội dung chuyển khoản hiển thị trên màn hình.')
 
   /**
    * Fetch wallet data for current user.
@@ -57,31 +57,6 @@ export const useWalletStore = defineStore('wallet', () => {
       return null
     } finally {
       isLoading.value = false
-    }
-  }
-
-  /**
-   * Claim demo faucet coins.
-   */
-  async function claimFaucet(): Promise<FaucetClaimResult> {
-    isClaimingFaucet.value = true
-    walletError.value = null
-
-    try {
-      const res = await WalletService.claimFaucet()
-      if (wallet.value) {
-        wallet.value.balance = res.data.balance_after
-        wallet.value.faucet_available_today = res.data.faucet_remaining_today
-      } else {
-        await fetchWallet(true)
-      }
-      return res.data
-    } catch (err: unknown) {
-      const message = getErrorMessage(err, 'Không thể nhận Coin thử nghiệm.')
-      walletError.value = message
-      throw err
-    } finally {
-      isClaimingFaucet.value = false
     }
   }
 
@@ -123,12 +98,9 @@ export const useWalletStore = defineStore('wallet', () => {
   /**
    * Directly update balance after a successful unlock or operation.
    */
-  function updateBalance(newBalance: number, faucetRemaining?: number) {
+  function updateBalance(newBalance: number) {
     if (wallet.value) {
       wallet.value.balance = newBalance
-      if (faucetRemaining !== undefined) {
-        wallet.value.faucet_available_today = faucetRemaining
-      }
     }
   }
 
@@ -151,25 +123,23 @@ export const useWalletStore = defineStore('wallet', () => {
     walletError.value = null
     transactionsError.value = null
     isLoading.value = false
-    isClaimingFaucet.value = false
     isLoadingTransactions.value = false
   }
 
   return {
     wallet,
     isLoading,
-    isClaimingFaucet,
     walletError,
     transactions,
     pagination,
     isLoadingTransactions,
     transactionsError,
     balance,
-    faucetAvailableToday,
-    canClaimFaucet,
     formattedBalance,
+    packages,
+    exchangeRate,
+    paymentNotice,
     fetchWallet,
-    claimFaucet,
     fetchTransactions,
     updateBalance,
     deductCoins,

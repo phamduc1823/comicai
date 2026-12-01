@@ -2,14 +2,50 @@
  * Types for Coin Wallet & VIP Chapter Unlock (Phase 5).
  */
 
-export type TransactionType = 'welcome_bonus' | 'faucet' | 'chapter_unlock' | 'comic_purchase' | 'refund'
+export type TransactionType =
+  | 'welcome_bonus'
+  | 'faucet'
+  | 'chapter_unlock'
+  | 'comic_purchase'
+  | 'refund'
+  | 'creator_revenue'
+  | 'creator_clawback'
+  | 'top_up'
+  | 'bank_transfer_topup'
+
+export interface TopUpPackage {
+  id: string
+  coins: number
+  original_price: number
+  discount_percent: number
+  final_price: number
+  badge: string | null
+}
+
+export interface TopUpInfo {
+  rate: number
+  currency: string
+  payment_method: string
+  payment_notice: string
+  packages: TopUpPackage[]
+}
+
+export interface WelcomeBonusSetting {
+  enabled: boolean
+  amount: number
+  updated_at: string | null
+}
 
 export interface WalletData {
   user_id: number
   balance: number
   currency: string
-  faucet_available_today: number
+  faucet_available_today?: number
   updated_at: string | null
+  exchange_rate?: number
+  packages?: TopUpPackage[]
+  payment_method?: string
+  payment_notice?: string
 }
 
 export interface CoinTransaction {

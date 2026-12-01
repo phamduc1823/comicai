@@ -129,10 +129,10 @@ async function handleConfirmUnlock() {
           <div class="alert-body">
             <p class="alert-title">Số dư không đủ</p>
             <p class="alert-desc">
-              Bạn cần thêm <strong>{{ missingCoins }} Coin</strong> nữa để mở khóa chương này. Bạn có thể nhận 100 Coin miễn phí từ Faucet mỗi ngày!
+              Bạn cần thêm <strong>{{ missingCoins }} Coin</strong> nữa để mở khóa chương này. Bạn có thể nạp thêm Coin tại trang Ví Coin.
             </p>
             <RouterLink to="/wallet" class="btn-goto-faucet" @click="emit('close')">
-              🎁 Đến trang Ví để nhận Coin miễn phí →
+              🪙 Đến trang Ví để nạp Coin →
             </RouterLink>
           </div>
         </div>

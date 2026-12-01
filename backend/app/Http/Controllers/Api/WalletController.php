@@ -14,7 +14,7 @@ class WalletController extends Controller
     ) {}
 
     /**
-     * Retrieve the authenticated user's coin wallet details.
+     * Retrieve the authenticated user's coin wallet details and top-up packages.
      */
     public function show(Request $request): JsonResponse
     {
@@ -22,7 +22,7 @@ class WalletController extends Controller
 
         try {
             $wallet = $this->walletService->getOrCreateWallet($user);
-            $faucetRemaining = $this->walletService->getRemainingFaucetCount($user);
+            $topUpInfo = $this->walletService->getTopUpPackages();
 
             return response()->json([
                 'status' => 'success',
@@ -30,8 +30,11 @@ class WalletController extends Controller
                     'user_id' => $user->id,
                     'balance' => (int) $wallet->balance,
                     'currency' => 'COIN',
-                    'faucet_available_today' => $faucetRemaining,
                     'updated_at' => $wallet->updated_at?->toISOString(),
+                    'exchange_rate' => $topUpInfo['rate'],
+                    'packages' => $topUpInfo['packages'],
+                    'payment_method' => $topUpInfo['payment_method'],
+                    'payment_notice' => $topUpInfo['payment_notice'],
                 ],
             ]);
         } catch (\Illuminate\Database\QueryException $e) {
@@ -43,13 +46,29 @@ class WalletController extends Controller
                         'user_id' => $user->id,
                         'balance' => 0,
                         'currency' => 'COIN',
-                        'faucet_available_today' => 0,
                         'updated_at' => null,
+                        'exchange_rate' => 1000,
+                        'packages' => config('coin.packages', []),
+                        'payment_method' => 'bank_transfer_qr',
+                        'payment_notice' => 'Chuyển khoản chính xác số tiền và nội dung chuyển khoản hiển thị trên màn hình.',
                     ],
                 ]);
             }
             throw $e;
         }
+    }
+
+    /**
+     * Retrieve standard coin top-up packages and exchange rate.
+     */
+    public function packages(Request $request): JsonResponse
+    {
+        $data = $this->walletService->getTopUpPackages();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $data,
+        ]);
     }
 
     /**
@@ -70,17 +89,14 @@ class WalletController extends Controller
     }
 
     /**
-     * Claim demo faucet coins (strictly server-enforced amount and daily limit).
+     * Claim demo faucet coins (Deprecated / Discontinued).
      */
     public function faucet(Request $request): JsonResponse
     {
-        $user = $request->user();
-        $result = $this->walletService->claimFaucet($user);
-
         return response()->json([
-            'status' => 'success',
-            'message' => 'Nhận 100 Coin thử nghiệm thành công!',
-            'data' => $result,
-        ]);
+            'status' => 'error',
+            'error_code' => 'FAUCET_DISCONTINUED',
+            'message' => 'Tính năng nhận Coin miễn phí hàng ngày đã ngừng hoạt động.',
+        ], 410);
     }
 }

@@ -6,6 +6,8 @@ import type {
   UnlockChapterResult,
   PurchaseComicResult,
   TransactionType,
+  TopUpInfo,
+  WelcomeBonusSetting,
 } from '@/types/wallet'
 
 export interface ApiResponse<T> {
@@ -46,7 +48,35 @@ export class WalletService {
   }
 
   /**
+   * Fetch standard coin top-up packages.
+   */
+  static async getPackages(): Promise<ApiResponse<TopUpInfo>> {
+    const response = await httpClient.get<ApiResponse<TopUpInfo>>('/wallet/packages')
+    return response.data
+  }
+
+  /**
+   * Fetch admin welcome bonus setting.
+   */
+  static async getWelcomeBonusSetting(): Promise<ApiResponse<WelcomeBonusSetting>> {
+    const response = await httpClient.get<ApiResponse<WelcomeBonusSetting>>('/admin/settings/welcome-bonus')
+    return response.data
+  }
+
+  /**
+   * Update admin welcome bonus setting.
+   */
+  static async updateWelcomeBonusSetting(data: {
+    enabled: boolean
+    amount: number
+  }): Promise<ApiResponse<WelcomeBonusSetting>> {
+    const response = await httpClient.put<ApiResponse<WelcomeBonusSetting>>('/admin/settings/welcome-bonus', data)
+    return response.data
+  }
+
+  /**
    * Claim free demo faucet coins.
+   * @deprecated Faucet free coins have been discontinued.
    */
   static async claimFaucet(): Promise<ApiResponse<FaucetClaimResult>> {
     const response = await httpClient.post<ApiResponse<FaucetClaimResult>>('/wallet/faucet')

@@ -275,17 +275,11 @@ async function handleDropdownLogout() {
           <RouterLink
             to="/wallet"
             class="btn-wallet-badge"
-            title="Ví Coin của bạn — Nhấn để xem lịch sử và nhận Coin miễn phí"
+            title="Ví Coin của bạn — Nhấn để xem lịch sử và nạp Coin"
           >
             <span class="coin-icon" aria-hidden="true">🪙</span>
             <span class="coin-balance">{{ walletStore.formattedBalance }}</span>
             <span class="coin-label">Coin</span>
-            <span
-              v-if="walletStore.canClaimFaucet"
-              class="faucet-indicator-dot"
-              title="Có lượt nhận Coin miễn phí hôm nay!"
-              aria-label="Có lượt nhận Coin miễn phí hôm nay"
-            ></span>
           </RouterLink>
 
           <!-- User Profile Dropdown -->
@@ -1227,14 +1221,6 @@ async function handleDropdownLogout() {
 .coin-label {
   font-size: 11px;
   color: var(--color-text-muted);
-}
-
-.faucet-indicator-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background-color: #22c55e;
-  box-shadow: 0 0 6px #22c55e;
 }
 
 .btn-logout:hover:not(:disabled) {

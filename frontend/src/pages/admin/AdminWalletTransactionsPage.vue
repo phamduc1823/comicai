@@ -6,13 +6,22 @@ import type { AdminWalletItem, AdminCoinTransactionItem } from '@/types/admin'
 import { getErrorMessage } from '@/services/httpClient'
 
 // Active Tab
-const activeTab = ref<'transactions' | 'wallets'>('transactions')
+const activeTab = ref<'transactions' | 'wallets' | 'settings'>('transactions')
 
 // State
 const transactions = ref<AdminCoinTransactionItem[]>([])
 const wallets = ref<AdminWalletItem[]>([])
 const isLoading = ref(false)
 const errorMessage = ref<string | null>(null)
+
+// Welcome Bonus Settings State
+const welcomeEnabled = ref(true)
+const welcomeAmount = ref(50)
+const currentConfig = ref<{ enabled: boolean; amount: number; updated_at: string | null } | null>(null)
+const isSavingSetting = ref(false)
+const isLoadingSetting = ref(false)
+const settingSuccessMsg = ref<string | null>(null)
+const settingErrorMsg = ref<string | null>(null)
 
 // Filters
 const searchQuery = ref('')
@@ -65,14 +74,57 @@ async function fetchWallets() {
   }
 }
 
-function handleTabChange(tab: 'transactions' | 'wallets') {
+async function fetchWelcomeBonusSetting() {
+  isLoadingSetting.value = true
+  settingErrorMsg.value = null
+  try {
+    const res = await AdminService.getWelcomeBonusSetting()
+    if (res.data) {
+      welcomeEnabled.value = res.data.enabled
+      welcomeAmount.value = res.data.amount
+      currentConfig.value = res.data
+    }
+  } catch (err: unknown) {
+    settingErrorMsg.value = getErrorMessage(err, 'Không thể tải cấu hình thưởng chào mừng.')
+  } finally {
+    isLoadingSetting.value = false
+  }
+}
+
+async function handleSaveWelcomeBonus() {
+  settingSuccessMsg.value = null
+  settingErrorMsg.value = null
+
+  if (!Number.isInteger(Number(welcomeAmount.value)) || welcomeAmount.value < 1 || welcomeAmount.value > 1000) {
+    settingErrorMsg.value = 'Số Coin thưởng chào mừng phải là số nguyên dương từ 1 đến 1.000 Coin.'
+    return
+  }
+
+  isSavingSetting.value = true
+  try {
+    const res = await AdminService.updateWelcomeBonusSetting({
+      enabled: welcomeEnabled.value,
+      amount: Number(welcomeAmount.value),
+    })
+    currentConfig.value = res.data
+    settingSuccessMsg.value = `Lưu cấu hình thành công: Thưởng chào mừng đang ${res.data.enabled ? 'BẬT' : 'TẮT'} với ${res.data.amount} Coin!`
+  } catch (err: unknown) {
+    settingErrorMsg.value = getErrorMessage(err, 'Không thể lưu cấu hình thưởng chào mừng.')
+  } finally {
+    isSavingSetting.value = false
+  }
+}
+
+function handleTabChange(tab: 'transactions' | 'wallets' | 'settings') {
   activeTab.value = tab
   currentPage.value = 1
   searchQuery.value = ''
   if (tab === 'transactions') {
     fetchTransactions()
-  } else {
+  } else if (tab === 'wallets') {
     fetchWallets()
+  } else if (tab === 'settings') {
+    fetchWelcomeBonusSetting()
   }
 }
 
@@ -140,10 +192,20 @@ onMounted(() => {
       >
         👛 Ví người dùng (Wallets)
       </button>
+      <button
+        type="button"
+        class="tab-btn"
+        :class="{ active: activeTab === 'settings' }"
+        @click="handleTabChange('settings')"
+      >
+        ⚙️ Thưởng chào mừng (Welcome Bonus)
+      </button>
     </div>
 
-    <!-- Notice -->
-    <div v-if="activeTab === 'transactions'" class="ledger-notice">
+    <!-- Data Views: Transactions & Wallets -->
+    <template v-if="activeTab !== 'settings'">
+      <!-- Notice -->
+      <div v-if="activeTab === 'transactions'" class="ledger-notice">
       <span>🛡️</span>
       <p>
         <strong>Nguyên tắc bất biến:</strong> Toàn bộ bản ghi trên sổ cái <code>coin_transactions</code> không thể chỉnh sửa hoặc xóa bỏ. Mọi thao tác đảo ngược giao dịch bắt buộc phải thực hiện thông qua giao dịch hoàn tiền (Refund transaction).
@@ -295,6 +357,114 @@ onMounted(() => {
             Sau →
           </button>
         </div>
+      </div>
+    </div>
+    </template>
+
+    <!-- Settings Panel: Welcome Bonus Configuration -->
+    <div v-else class="settings-panel-container">
+      <div class="settings-card">
+        <div class="settings-header">
+          <div class="settings-icon-box" aria-hidden="true">🎁</div>
+          <div class="settings-header-text">
+            <h2 class="settings-title">Thưởng chào mừng thành viên mới</h2>
+            <p class="settings-subtitle">
+              Cấu hình số Coin tự động tặng độc giả khi đăng ký tài khoản thành công (một lần duy nhất).
+            </p>
+          </div>
+        </div>
+
+        <div v-if="isLoadingSetting" class="loading-state">
+          <span class="spinner"></span>
+          <p>Đang tải cấu hình thưởng chào mừng...</p>
+        </div>
+
+        <form v-else class="settings-form" @submit.prevent="handleSaveWelcomeBonus">
+          <!-- Toggle Row -->
+          <div class="form-row">
+            <div class="field-info">
+              <label class="field-label" for="welcome-bonus-toggle">Trạng thái tính năng</label>
+              <p class="field-desc">
+                Bật hoặc tắt cơ chế tự động tặng Coin khi tài khoản mới hoàn tất đăng ký.
+              </p>
+            </div>
+            <div class="field-control">
+              <label class="switch-toggle" for="welcome-bonus-toggle">
+                <input
+                  id="welcome-bonus-toggle"
+                  v-model="welcomeEnabled"
+                  type="checkbox"
+                  class="toggle-checkbox"
+                />
+                <span class="toggle-slider"></span>
+              </label>
+              <span class="status-indicator-text" :class="welcomeEnabled ? 'text-green' : 'text-muted'">
+                {{ welcomeEnabled ? 'ĐANG BẬT (ON)' : 'ĐANG TẮT (OFF)' }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Amount Input Row -->
+          <div class="form-row" :class="{ 'is-disabled': !welcomeEnabled }">
+            <div class="field-info">
+              <label class="field-label" for="welcome-bonus-amount">Số Coin thưởng</label>
+              <p class="field-desc">
+                Số Coin tặng khi đăng ký (giới hạn an toàn từ 1 đến 1.000 Coin, mặc định 50 Coin).
+              </p>
+            </div>
+            <div class="field-control amount-input-wrap">
+              <div class="input-with-addon">
+                <input
+                  id="welcome-bonus-amount"
+                  v-model.number="welcomeAmount"
+                  type="number"
+                  min="1"
+                  max="1000"
+                  step="1"
+                  class="input-number"
+                  :disabled="!welcomeEnabled"
+                  required
+                />
+                <span class="input-addon">Coin</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Current Configuration Summary -->
+          <div v-if="currentConfig" class="config-summary-box">
+            <span class="summary-icon" aria-hidden="true">ℹ️</span>
+            <div class="summary-content">
+              <p class="summary-line">
+                Cấu hình đang áp dụng:
+                <strong>{{ currentConfig.enabled ? 'ĐANG BẬT' : 'ĐANG TẮT' }}</strong> —
+                <strong>{{ currentConfig.amount }} Coin</strong>/tài khoản.
+              </p>
+              <span v-if="currentConfig.updated_at" class="summary-time">
+                Cập nhật lần cuối: {{ formatDate(currentConfig.updated_at) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Feedback Alerts -->
+          <div v-if="settingSuccessMsg" class="alert-success" role="alert">
+            <span>✅ {{ settingSuccessMsg }}</span>
+          </div>
+          <div v-if="settingErrorMsg" class="alert-error" role="alert">
+            <span>⚠️ {{ settingErrorMsg }}</span>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="form-actions">
+            <button
+              type="submit"
+              class="btn btn-primary"
+              :disabled="isSavingSetting"
+            >
+              <span v-if="isSavingSetting" class="btn-spinner"></span>
+              <span>{{ isSavingSetting ? 'Đang lưu cấu hình...' : '💾 Lưu cấu hình' }}</span>
+            </button>
+          </div>
+        </form>
       </div>
     </div>
     </div>
@@ -573,5 +743,254 @@ onMounted(() => {
   padding: 48px 24px;
   text-align: center;
   color: #94a3b8;
+}
+
+/* Settings Panel Styles */
+.settings-panel-container {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 32px 0;
+}
+
+.settings-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 32px;
+  max-width: 680px;
+  width: 100%;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #334155;
+}
+
+.settings-icon-box {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+}
+
+.settings-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin: 0 0 4px 0;
+}
+
+.settings-subtitle {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.form-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 16px;
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  transition: opacity 0.2s;
+}
+
+.form-row.is-disabled {
+  opacity: 0.55;
+}
+
+.field-info {
+  flex: 1;
+}
+
+.field-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5f9;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.field-desc {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.field-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Switch Toggle */
+.switch-toggle {
+  position: relative;
+  display: inline-block;
+  width: 48px;
+  height: 26px;
+  cursor: pointer;
+}
+
+.switch-toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #334155;
+  transition: 0.2s ease;
+  border-radius: 26px;
+}
+
+.toggle-slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.2s ease;
+  border-radius: 50%;
+}
+
+.toggle-checkbox:checked + .toggle-slider {
+  background-color: #22c55e;
+}
+
+.toggle-checkbox:checked + .toggle-slider:before {
+  transform: translateX(22px);
+}
+
+.status-indicator-text {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.amount-input-wrap {
+  min-width: 140px;
+}
+
+.input-with-addon {
+  display: flex;
+  align-items: center;
+  background: #1e293b;
+  border: 1px solid #475569;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.input-number {
+  width: 80px;
+  background: transparent;
+  border: none;
+  color: #f8fafc;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 8px 10px;
+  text-align: right;
+  outline: none;
+}
+
+.input-addon {
+  padding: 8px 12px;
+  background: #334155;
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.config-summary-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(56, 189, 248, 0.08);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 8px;
+  padding: 12px 16px;
+  font-size: 13px;
+  color: #cbd5e1;
+}
+
+.summary-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summary-line {
+  margin: 0;
+}
+
+.summary-line strong {
+  color: #38bdf8;
+}
+
+.summary-time {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.alert-success {
+  background: rgba(34, 197, 94, 0.15);
+  border: 1px solid #22c55e;
+  color: #86efac;
+  padding: 12px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.btn-primary {
+  background: #38bdf8;
+  color: #0f172a;
+  font-weight: 700;
+  padding: 10px 24px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #0284c7;
+  color: #fff;
+}
+
+.btn-primary:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 </style>

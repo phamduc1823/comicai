@@ -194,11 +194,16 @@ class AdminWalletLedgerController extends Controller
         }
 
         if ($isComicPurchase && $purchaseIdOrTxId) {
+            $lookupBy = ($request->route('id') || ! empty($validated['purchase_id']))
+                ? 'purchase_id'
+                : 'transaction_id';
+
             $result = $comicRefundService->refundPurchase(
                 $purchaseIdOrTxId,
                 $validated['reason'],
                 $request->user(),
-                $idempotencyKey
+                $idempotencyKey,
+                $lookupBy
             );
 
             return response()->json([
@@ -220,5 +225,47 @@ class AdminWalletLedgerController extends Controller
             'message' => 'Hoàn tiền cho người dùng thành công và đã thu hồi quyền đọc VIP.',
             'data' => $result,
         ], 200);
+    }
+
+    /**
+     * Get welcome bonus configuration for Admin.
+     */
+    public function getWelcomeBonusConfig(): JsonResponse
+    {
+        $config = $this->walletService->getWelcomeBonusConfig();
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $config,
+        ]);
+    }
+
+    /**
+     * Update welcome bonus configuration for Admin.
+     */
+    public function updateWelcomeBonusConfig(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'enabled' => ['required', 'boolean'],
+            'amount' => ['required', 'integer', 'min:1', 'max:1000'],
+        ], [
+            'enabled.required' => 'Trạng thái bật/tắt thưởng chào mừng là bắt buộc.',
+            'amount.required' => 'Số Coin thưởng chào mừng là bắt buộc.',
+            'amount.integer' => 'Số Coin thưởng phải là số nguyên.',
+            'amount.min' => 'Số Coin thưởng tối thiểu là 1 Coin.',
+            'amount.max' => 'Số Coin thưởng tối đa không vượt quá 1.000 Coin.',
+        ]);
+
+        $config = $this->walletService->updateWelcomeBonusConfig(
+            (bool) $validated['enabled'],
+            (int) $validated['amount'],
+            $request->user()
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Cập nhật cấu hình thưởng chào mừng thành công.',
+            'data' => $config,
+        ]);
     }
 }
