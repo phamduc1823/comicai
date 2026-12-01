@@ -26,8 +26,8 @@ return new class extends Migration
                 $table->string('status', 20)->default('settled'); // 'settled', 'refunded'
                 $table->timestamps();
 
-                // Unique constraint ensures at most one revenue distribution per purchase
-                $table->unique('purchase_id', 'uk_rev_dist_purchase');
+                // Index for looking up distributions by purchase (non-unique to support repurchases after refund)
+                $table->index('purchase_id', 'idx_rev_dist_purchase');
                 $table->index(['creator_id', 'created_at'], 'idx_rev_dist_creator');
                 $table->index(['comic_id', 'created_at'], 'idx_rev_dist_comic');
             });

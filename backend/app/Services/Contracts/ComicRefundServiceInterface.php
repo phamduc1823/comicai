@@ -19,6 +19,7 @@ interface ComicRefundServiceInterface
         int|string $purchaseIdOrTxId,
         string $reason,
         User $admin,
-        ?string $idempotencyKey = null
+        ?string $idempotencyKey = null,
+        ?string $lookupBy = null
     ): array;
 }

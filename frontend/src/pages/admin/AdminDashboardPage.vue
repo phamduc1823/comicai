@@ -260,6 +260,7 @@ onMounted(() => {
                 <span>Người mua: {{ p.user?.name || 'Độc giả' }}</span>
               </div>
               <div class="item-right">
+                <span v-if="p.status === 'refunded'" class="badge-refunded">Đã hoàn tiền</span>
                 <span class="badge-price">{{ p.price_paid }} Coin</span>
                 <span class="item-time">{{ formatDate(p.purchased_at) }}</span>
               </div>
@@ -495,6 +496,16 @@ a.breakdown-item:hover {
   border-radius: 4px;
   font-size: 11px;
   font-weight: 700;
+}
+
+.badge-refunded {
+  background: rgba(239, 68, 68, 0.15);
+  color: #f87171;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
 .item-right {

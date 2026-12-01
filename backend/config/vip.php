@@ -6,23 +6,24 @@ return [
     | Welcome Bonus
     |--------------------------------------------------------------------------
     |
-    | The initial coin amount credited to a newly registered user account.
+    | Default coin amount and status credited to a newly registered user account.
     |
     */
-    'welcome_bonus' => (int) env('VIP_WELCOME_BONUS', 100),
+    'welcome_bonus' => (int) env('VIP_WELCOME_BONUS', 50),
+    'welcome_bonus_enabled' => (bool) env('VIP_WELCOME_BONUS_ENABLED', true),
 
     /*
     |--------------------------------------------------------------------------
-    | Demo Faucet Settings
+    | Demo Faucet Settings (Deprecated / Disabled)
     |--------------------------------------------------------------------------
     |
-    | Configuration for test coins faucet to facilitate user testing.
+    | Daily free faucet coins have been deprecated and disabled.
     |
     */
     'faucet' => [
-        'enabled' => (bool) env('VIP_FAUCET_ENABLED', true),
+        'enabled' => (bool) env('VIP_FAUCET_ENABLED', false),
         'amount' => (int) env('VIP_FAUCET_AMOUNT', 100),
-        'daily_limit' => (int) env('VIP_FAUCET_DAILY_LIMIT', 5),
+        'daily_limit' => (int) env('VIP_FAUCET_DAILY_LIMIT', 0),
     ],
 
     /*

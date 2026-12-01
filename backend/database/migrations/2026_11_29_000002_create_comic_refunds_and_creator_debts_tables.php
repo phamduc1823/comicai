@@ -39,7 +39,7 @@ return new class extends Migration
                 $table->foreignId('creator_transaction_id')->nullable()->constrained('coin_transactions')->restrictOnDelete();
                 $table->timestamps();
 
-                $table->unique('purchase_id', 'uk_comic_refunds_purchase');
+                $table->index('purchase_id', 'idx_comic_refunds_purchase');
                 $table->index(['reader_id', 'created_at'], 'idx_comic_refunds_reader');
                 $table->index(['creator_id', 'created_at'], 'idx_comic_refunds_creator');
                 $table->index(['comic_id', 'created_at'], 'idx_comic_refunds_comic');

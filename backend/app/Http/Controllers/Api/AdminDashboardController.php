@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Chapter;
 use App\Models\Comic;
 use App\Models\ComicPurchase;
+use App\Models\ComicRefund;
 use App\Models\CreatorApplication;
 use App\Models\Report;
 use App\Models\User;
@@ -51,9 +52,15 @@ class AdminDashboardController extends Controller
 
         // Financial & VIP metrics
         $totalCoinsInCirculation = (int) Wallet::sum('balance');
-        $totalVipPurchases = ComicPurchase::count();
+        $totalVipPurchases = max(
+            ComicPurchase::count(),
+            (int) ComicPurchase::sum('purchase_count')
+        );
         $activeVipPurchases = ComicPurchase::where('status', 'active')->count();
-        $revokedVipPurchases = ComicPurchase::where('status', 'revoked')->count();
+        $revokedVipPurchases = max(
+            ComicRefund::count(),
+            ComicPurchase::whereIn('status', ['refunded', 'revoked'])->count()
+        );
         $totalVipRevenueCoins = (int) ComicPurchase::where('status', 'active')->sum('price_paid');
 
         // Recent items

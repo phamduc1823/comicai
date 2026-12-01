@@ -58,7 +58,22 @@ class ComicPurchase extends Model
 
     public function refund(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
-        return $this->hasOne(ComicRefund::class, 'purchase_id');
+        return $this->hasOne(ComicRefund::class, 'purchase_id')->latestOfMany();
+    }
+
+    public function refunds(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ComicRefund::class, 'purchase_id');
+    }
+
+    public function revenueDistributions(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ComicRevenueDistribution::class, 'purchase_id');
+    }
+
+    public function latestRevenueDistribution(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(ComicRevenueDistribution::class, 'purchase_id')->latestOfMany();
     }
 
     public function platformRevenueLedgers(): \Illuminate\Database\Eloquent\Relations\HasMany

@@ -7,6 +7,8 @@ use App\Models\ChapterUnlock;
 use App\Models\CoinTransaction;
 use App\Models\Comic;
 use App\Models\ComicPurchase;
+use App\Models\ComicRefund;
+use App\Models\ComicRevenueDistribution;
 use App\Models\User;
 use App\Models\Wallet;
 use App\Services\Contracts\ComicPurchaseServiceInterface;
@@ -364,5 +366,125 @@ class ComicPurchaseApiTest extends TestCase
             ->assertJsonPath('data.remaining_balance', 65);
 
         $this->assertEquals(65, $this->walletService->getBalance($reader));
+    }
+
+    public function test_reader_can_repurchase_comic_after_admin_refund_and_dashboard_stats_are_accurate(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $creator = User::factory()->create(['role' => 'creator']);
+        $this->createWallet($creator, 0);
+
+        $comic = $this->createComic([
+            'user_id' => $creator->id,
+            'is_vip' => true,
+            'price' => 10,
+        ]);
+        $chapter = $this->createChapter($comic, [
+            'chapter_number' => '1.0',
+            'status' => 'published',
+            'is_vip' => true,
+        ]);
+
+        $reader = User::factory()->create(['role' => 'reader']);
+        $this->createWallet($reader, 100);
+
+        // 1. Initial Purchase
+        $buyRes = $this->actingAs($reader)->postJson("/api/comics/{$comic->id}/purchase");
+        $buyRes->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.price_paid', 10)
+            ->assertJsonPath('data.remaining_balance', 90);
+
+        $this->assertEquals(90, $this->walletService->getBalance($reader));
+        $this->assertTrue($this->comicPurchaseService->canAccessChapter($reader, $chapter));
+
+        $purchase = ComicPurchase::where('user_id', $reader->id)->where('comic_id', $comic->id)->first();
+        $this->assertNotNull($purchase);
+        $this->assertEquals('active', $purchase->status);
+        $this->assertEquals(1, $purchase->purchase_count);
+        $this->assertNull($purchase->revoked_at);
+
+        // Check Dashboard stats right after purchase
+        $dashRes1 = $this->actingAs($admin)->getJson('/api/admin/dashboard/stats');
+        $dashRes1->assertStatus(200)
+            ->assertJsonPath('data.finance.total_vip_purchases', 1)
+            ->assertJsonPath('data.finance.active_vip_purchases', 1)
+            ->assertJsonPath('data.finance.revoked_vip_purchases', 0)
+            ->assertJsonPath('data.finance.vip_revenue_coins', 10);
+
+        // 2. Admin Refunds the Purchase
+        $refundRes = $this->actingAs($admin)->postJson("/api/admin/comic-purchases/{$purchase->id}/refund", [
+            'reason' => 'Độc giả yêu cầu hoàn tiền',
+        ]);
+        $refundRes->assertStatus(200)
+            ->assertJsonPath('status', 'success');
+
+        $this->assertEquals(100, $this->walletService->getBalance($reader));
+        $this->assertFalse($this->comicPurchaseService->canAccessChapter($reader, $chapter));
+
+        $purchase->refresh();
+        $this->assertEquals('refunded', $purchase->status);
+        $this->assertNotNull($purchase->revoked_at);
+
+        // Verify Dashboard stats right after refund (MUST show 1 refund, NOT 0!)
+        $dashRes2 = $this->actingAs($admin)->getJson('/api/admin/dashboard/stats');
+        $dashRes2->assertStatus(200)
+            ->assertJsonPath('data.finance.total_vip_purchases', 1)
+            ->assertJsonPath('data.finance.active_vip_purchases', 0)
+            ->assertJsonPath('data.finance.revoked_vip_purchases', 1)
+            ->assertJsonPath('data.finance.vip_revenue_coins', 0);
+
+        // 3. Reader Repurchases the Comic
+        $repurchaseRes = $this->actingAs($reader)->postJson("/api/comics/{$comic->id}/purchase");
+        $repurchaseRes->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonPath('data.price_paid', 10)
+            ->assertJsonPath('data.remaining_balance', 90);
+
+        $this->assertEquals(90, $this->walletService->getBalance($reader));
+        $this->assertTrue($this->comicPurchaseService->canAccessChapter($reader, $chapter));
+
+        $purchase->refresh();
+        $this->assertEquals('active', $purchase->status);
+        $this->assertEquals(2, $purchase->purchase_count);
+        $this->assertNull($purchase->revoked_at);
+        $this->assertNull($purchase->refund_transaction_id);
+
+        // Verify that 2 revenue distributions exist: 1 refunded and 1 settled
+        $distributions = ComicRevenueDistribution::where('purchase_id', $purchase->id)->get();
+        $this->assertCount(2, $distributions);
+        $this->assertEquals(1, $distributions->where('status', 'refunded')->count());
+        $this->assertEquals(1, $distributions->where('status', 'settled')->count());
+
+        // Verify Dashboard stats after repurchase
+        $dashRes3 = $this->actingAs($admin)->getJson('/api/admin/dashboard/stats');
+        $dashRes3->assertStatus(200)
+            ->assertJsonPath('data.finance.total_vip_purchases', 2)
+            ->assertJsonPath('data.finance.active_vip_purchases', 1)
+            ->assertJsonPath('data.finance.revoked_vip_purchases', 1)
+            ->assertJsonPath('data.finance.vip_revenue_coins', 10);
+
+        // 4. Admin Can Refund the Repurchased Comic Again Without Constraint Error
+        $refundRes2 = $this->actingAs($admin)->postJson("/api/admin/comic-purchases/{$purchase->id}/refund", [
+            'reason' => 'Độc giả yêu cầu hoàn tiền lần 2',
+        ]);
+        $refundRes2->assertStatus(200);
+
+        $this->assertEquals(100, $this->walletService->getBalance($reader));
+        $this->assertFalse($this->comicPurchaseService->canAccessChapter($reader, $chapter));
+
+        $purchase->refresh();
+        $this->assertEquals('refunded', $purchase->status);
+
+        $refunds = ComicRefund::where('purchase_id', $purchase->id)->get();
+        $this->assertCount(2, $refunds);
+
+        // Dashboard stats now shows 2 refunds
+        $dashRes4 = $this->actingAs($admin)->getJson('/api/admin/dashboard/stats');
+        $dashRes4->assertStatus(200)
+            ->assertJsonPath('data.finance.total_vip_purchases', 2)
+            ->assertJsonPath('data.finance.active_vip_purchases', 0)
+            ->assertJsonPath('data.finance.revoked_vip_purchases', 2)
+            ->assertJsonPath('data.finance.vip_revenue_coins', 0);
     }
 }
