@@ -5,22 +5,26 @@ use App\Http\Controllers\Api\AdminBannerController;
 use App\Http\Controllers\Api\AdminBroadcastNotificationController;
 use App\Http\Controllers\Api\AdminChapterCatalogController;
 use App\Http\Controllers\Api\AdminChapterModerationController;
+use App\Http\Controllers\Api\AdminCoinPaymentOrderController;
 use App\Http\Controllers\Api\AdminComicCatalogController;
 use App\Http\Controllers\Api\AdminComicModerationController;
 use App\Http\Controllers\Api\AdminCreatorApplicationController;
 use App\Http\Controllers\Api\AdminCreatorController;
 use App\Http\Controllers\Api\AdminDashboardController;
 use App\Http\Controllers\Api\AdminGenreController;
+use App\Http\Controllers\Api\AdminPaymentSettingController;
 use App\Http\Controllers\Api\AdminTagController;
 use App\Http\Controllers\Api\AdminUserController;
 use App\Http\Controllers\Api\AdminVipModerationController;
 use App\Http\Controllers\Api\AdminWalletLedgerController;
+use App\Http\Controllers\Api\AdminWithdrawalController;
 use App\Http\Controllers\Api\AiSearchController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BannerController;
 use App\Http\Controllers\Api\ChapterController;
 use App\Http\Controllers\Api\ChapterUnlockController;
 use App\Http\Controllers\Api\ChatShareController;
+use App\Http\Controllers\Api\CoinPaymentOrderController;
 use App\Http\Controllers\Api\ComicController;
 use App\Http\Controllers\Api\ComicPurchaseController;
 use App\Http\Controllers\Api\ComicRatingController;
@@ -32,6 +36,7 @@ use App\Http\Controllers\Api\CreatorChapterController;
 use App\Http\Controllers\Api\CreatorComicController;
 use App\Http\Controllers\Api\CreatorEarningsController;
 use App\Http\Controllers\Api\CreatorProfileController;
+use App\Http\Controllers\Api\CreatorWithdrawalController;
 use App\Http\Controllers\Api\ErrorFeedbackController;
 use App\Http\Controllers\Api\GenreController;
 use App\Http\Controllers\Api\MessageController;
@@ -176,8 +181,19 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
     // Coin Wallet & VIP Comic Purchase (Phase 5)
     Route::get('/wallet', [WalletController::class, 'show']);
+    Route::get('/wallet/packages', [WalletController::class, 'packages']);
     Route::get('/wallet/transactions', [WalletController::class, 'transactions']);
-    Route::post('/wallet/faucet', [WalletController::class, 'faucet'])->middleware('throttle:60,1');
+    Route::post('/wallet/faucet', [WalletController::class, 'faucet']);
+
+    // Coin Top-up Bank Transfer QR Orders
+    Route::prefix('wallet/payment-orders')->group(function () {
+        Route::get('/', [CoinPaymentOrderController::class, 'index']);
+        Route::post('/', [CoinPaymentOrderController::class, 'store'])->middleware('throttle:15,1');
+        Route::get('/{id}', [CoinPaymentOrderController::class, 'show']);
+        Route::post('/{id}/cancel', [CoinPaymentOrderController::class, 'cancel']);
+        Route::post('/{id}/transferred', [CoinPaymentOrderController::class, 'transferred']);
+    });
+
     Route::post('/comics/{id}/purchase', [ComicPurchaseController::class, 'purchase']);
     Route::get('/comics/{id}/purchase-status', [ComicPurchaseController::class, 'status']);
     Route::post('/chapters/{id}/unlock', [ChapterUnlockController::class, 'unlock']);
@@ -228,6 +244,26 @@ Route::middleware(['auth:sanctum', 'active', 'role:creator'])->prefix('creator')
         Route::get('/transactions', [CreatorEarningsController::class, 'transactions']);
         Route::get('/debts', [CreatorEarningsController::class, 'debts']);
         Route::get('/sales', [CreatorEarningsController::class, 'sales']);
+    });
+
+    // Creator Bank Accounts & Withdrawals (CAI-WITHDRAWAL-P3)
+    Route::prefix('bank-accounts')->group(function () {
+        Route::get('/', [CreatorWithdrawalController::class, 'bankAccountsIndex']);
+        Route::post('/', [CreatorWithdrawalController::class, 'bankAccountsStore'])->middleware('throttle:20,1');
+        Route::get('/{id}', [CreatorWithdrawalController::class, 'bankAccountsShow']);
+        Route::match(['put', 'patch', 'post'], '/{id}', [CreatorWithdrawalController::class, 'bankAccountsUpdate'])->middleware('throttle:20,1');
+        Route::put('/{id}/default', [CreatorWithdrawalController::class, 'bankAccountsSetDefault']);
+        Route::delete('/{id}', [CreatorWithdrawalController::class, 'bankAccountsDestroy']);
+        Route::get('/{id}/qr', [CreatorWithdrawalController::class, 'bankAccountsQr']);
+    });
+
+    Route::prefix('withdrawals')->group(function () {
+        Route::get('/balance', [CreatorWithdrawalController::class, 'balance']);
+        Route::get('/', [CreatorWithdrawalController::class, 'index']);
+        Route::post('/', [CreatorWithdrawalController::class, 'store'])->middleware('throttle:10,1');
+        Route::get('/{id}', [CreatorWithdrawalController::class, 'show']);
+        Route::post('/{id}/cancel', [CreatorWithdrawalController::class, 'cancel'])->middleware('throttle:15,1');
+        Route::get('/{id}/qr', [CreatorWithdrawalController::class, 'withdrawalQr']);
     });
 });
 
@@ -343,6 +379,15 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/chapt
 // Admin Wallets & Ledger
 Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/wallets')->group(function () {
     Route::get('/', [AdminWalletLedgerController::class, 'wallets']);
+    Route::get('/settings/welcome-bonus', [AdminWalletLedgerController::class, 'getWelcomeBonusConfig']);
+    Route::put('/settings/welcome-bonus', [AdminWalletLedgerController::class, 'updateWelcomeBonusConfig']);
+    Route::get('/{walletId}/withdrawal-reconciliation', [AdminWithdrawalController::class, 'getReconciliation']);
+    Route::post('/{walletId}/withdrawal-reconciliation', [AdminWithdrawalController::class, 'reconcileWallet'])->middleware('throttle:20,1');
+});
+
+Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/settings')->group(function () {
+    Route::get('/welcome-bonus', [AdminWalletLedgerController::class, 'getWelcomeBonusConfig']);
+    Route::put('/welcome-bonus', [AdminWalletLedgerController::class, 'updateWelcomeBonusConfig']);
 });
 
 Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/coin-transactions')->group(function () {
@@ -359,6 +404,34 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/comic
 Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/notifications')->group(function () {
     Route::post('/broadcast', [AdminBroadcastNotificationController::class, 'broadcast']);
     Route::get('/broadcasts', [AdminBroadcastNotificationController::class, 'history']);
+});
+
+// Admin Coin Payment Orders Management (strictly admin only)
+Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/coin-payment-orders')->group(function () {
+    Route::get('/', [AdminCoinPaymentOrderController::class, 'index']);
+    Route::get('/stats', [AdminCoinPaymentOrderController::class, 'stats']);
+    Route::get('/{id}', [AdminCoinPaymentOrderController::class, 'show']);
+    Route::post('/{id}/confirm', [AdminCoinPaymentOrderController::class, 'confirm']);
+    Route::post('/{id}/reject', [AdminCoinPaymentOrderController::class, 'reject']);
+});
+
+// Admin Payment Settings (strictly admin only)
+Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/settings/payment')->group(function () {
+    Route::get('/', [AdminPaymentSettingController::class, 'show']);
+    Route::put('/', [AdminPaymentSettingController::class, 'update']);
+    Route::post('/test-email', [AdminPaymentSettingController::class, 'testEmail']);
+});
+
+// Admin Creator Withdrawals Management (strictly admin only)
+Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/withdrawals')->group(function () {
+    Route::get('/', [AdminWithdrawalController::class, 'index']);
+    Route::get('/{id}', [AdminWithdrawalController::class, 'show']);
+    Route::post('/{id}/reveal-bank-account', [AdminWithdrawalController::class, 'revealBankAccount'])->middleware('throttle:30,1');
+    Route::get('/{id}/qr', [AdminWithdrawalController::class, 'qr']);
+    Route::post('/{id}/start-processing', [AdminWithdrawalController::class, 'startProcessing'])->middleware('throttle:30,1');
+    Route::post('/{id}/confirm-paid', [AdminWithdrawalController::class, 'confirmPaid'])->middleware('throttle:30,1');
+    Route::post('/{id}/reject', [AdminWithdrawalController::class, 'reject'])->middleware('throttle:30,1');
+    Route::post('/{id}/mark-failed', [AdminWithdrawalController::class, 'markFailed'])->middleware('throttle:30,1');
 });
 
 
