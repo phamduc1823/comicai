@@ -711,7 +711,7 @@ onUnmounted(() => {
                   class="form-input"
                   maxlength="255"
                   placeholder="Tên tiếng Anh hoặc tên phụ..."
-                  :disabled="isComicPendingReview || isSubmitting"
+                  :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                   @input="clearFieldError('alternative_titles')"
                 />
                 <div class="input-helper">
@@ -754,7 +754,7 @@ onUnmounted(() => {
                   id="comic-status"
                   v-model="progressStatus"
                   class="form-select"
-                  :disabled="isComicPendingReview || isSubmitting"
+                  :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                   @change="clearFieldError('status')"
                 >
                   <option value="ongoing">Đang tiến hành (Ongoing)</option>
@@ -775,7 +775,7 @@ onUnmounted(() => {
                     v-model="isVip"
                     type="checkbox"
                     class="form-checkbox"
-                    :disabled="isComicPendingReview || isSubmitting"
+                    :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                   />
                   <span class="checkbox-text font-bold text-yellow-500">👑 Đặt làm Truyện VIP (Thu phí bằng Coin)</span>
                 </label>
@@ -795,7 +795,7 @@ onUnmounted(() => {
                   min="5"
                   max="500"
                   class="form-input"
-                  :disabled="isComicPendingReview || isSubmitting"
+                  :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                   placeholder="Ví dụ: 50"
                 />
                 <span v-if="fieldErrors.price" class="field-error" role="alert">

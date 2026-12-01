@@ -136,6 +136,31 @@ const titleDiff = computed(() => {
   return { current, proposed: proposed ?? current, isChanged }
 })
 
+const alternativeTitlesDiff = computed(() => {
+  if (!props.comic || !pendingChanges.value) return null
+  const currentRaw = props.comic.alternative_titles
+  const current = typeof currentRaw === 'string' ? currentRaw.trim() : ''
+
+  const hasProposed = 'alternative_titles' in pendingChanges.value && pendingChanges.value.alternative_titles !== undefined
+  if (!hasProposed) {
+    return {
+      current,
+      proposed: current,
+      isChanged: false,
+    }
+  }
+
+  const proposedRaw = pendingChanges.value.alternative_titles
+  const proposed = typeof proposedRaw === 'string' ? proposedRaw.trim() : ''
+  const isChanged = proposed !== current
+
+  return {
+    current,
+    proposed,
+    isChanged,
+  }
+})
+
 const slugDiff = computed(() => {
   if (!props.comic || !pendingChanges.value) return null
   const current = props.comic.slug
@@ -152,12 +177,46 @@ const authorDiff = computed(() => {
   return { current, proposed: proposed ?? current, isChanged }
 })
 
+function formatAgeRatingLabel(val: string | null | undefined): string {
+  switch (val) {
+    case 'all':
+      return 'Mọi lứa tuổi (All ages)'
+    case '13+':
+      return '13+ (Thiếu niên)'
+    case '16+':
+      return '16+ (Trưởng thành)'
+    case '18+':
+      return '18+ (Dành cho người lớn)'
+    default:
+      return val || 'Chưa xác định'
+  }
+}
+
+function formatStatusLabel(val: string | null | undefined): string {
+  switch (val) {
+    case 'ongoing':
+      return 'Đang tiến hành (Ongoing)'
+    case 'completed':
+      return 'Đã hoàn thành (Completed)'
+    case 'hiatus':
+      return 'Tạm ngưng (Hiatus)'
+    default:
+      return val || 'Chưa xác định'
+  }
+}
+
 const ageRatingDiff = computed(() => {
   if (!props.comic || !pendingChanges.value) return null
   const current = props.comic.age_rating
   const proposed = pendingChanges.value.age_rating
   const isChanged = proposed !== undefined && proposed !== current
-  return { current, proposed: proposed ?? current, isChanged }
+  return {
+    current,
+    proposed: proposed ?? current,
+    currentLabel: formatAgeRatingLabel(current),
+    proposedLabel: formatAgeRatingLabel(proposed ?? current),
+    isChanged,
+  }
 })
 
 const statusDiff = computed(() => {
@@ -165,7 +224,13 @@ const statusDiff = computed(() => {
   const current = props.comic.status
   const proposed = pendingChanges.value.status
   const isChanged = proposed !== undefined && proposed !== current
-  return { current, proposed: proposed ?? current, isChanged }
+  return {
+    current,
+    proposed: proposed ?? current,
+    currentLabel: formatStatusLabel(current),
+    proposedLabel: formatStatusLabel(proposed ?? current),
+    isChanged,
+  }
 })
 
 function toBoolean(val: unknown): boolean {
@@ -301,6 +366,7 @@ const totalChangesCount = computed(() => {
   let count = 0
   if (coverDiff.value?.isChanged) count++
   if (titleDiff.value?.isChanged) count++
+  if (alternativeTitlesDiff.value?.isChanged) count++
   if (slugDiff.value?.isChanged) count++
   if (authorDiff.value?.isChanged) count++
   if (ageRatingDiff.value?.isChanged) count++
@@ -452,6 +518,33 @@ const totalChangesCount = computed(() => {
                 </div>
               </div>
 
+              <!-- Alternative Titles Diff -->
+              <div
+                v-if="alternativeTitlesDiff"
+                class="diff-row"
+                :class="{ 'diff-row-changed': alternativeTitlesDiff.isChanged }"
+              >
+                <div class="diff-col-field">
+                  <span class="field-title">Tên khác (nếu có)</span>
+                  <span
+                    class="status-indicator"
+                    :class="alternativeTitlesDiff.isChanged ? 'text-warning' : 'text-muted'"
+                  >
+                    {{ alternativeTitlesDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                  </span>
+                </div>
+                <div class="diff-comparison-grid">
+                  <div class="diff-col-value">
+                    <span class="value-label">Hiện tại:</span>
+                    <span class="text-content">{{ alternativeTitlesDiff.current || '(Không có)' }}</span>
+                  </div>
+                  <div class="diff-col-value" :class="{ 'highlight-proposed': alternativeTitlesDiff.isChanged }">
+                    <span class="value-label">Đề xuất:</span>
+                    <span class="text-content font-semibold">{{ alternativeTitlesDiff.proposed || '(Không có)' }}</span>
+                  </div>
+                </div>
+              </div>
+
               <!-- Slug Diff -->
               <div
                 v-if="slugDiff"
@@ -486,7 +579,7 @@ const totalChangesCount = computed(() => {
                 :class="{ 'diff-row-changed': authorDiff.isChanged }"
               >
                 <div class="diff-col-field">
-                  <span class="field-title">Tác giả gốc</span>
+                  <span class="field-title">Tác giả / Bút danh</span>
                   <span
                     class="status-indicator"
                     :class="authorDiff.isChanged ? 'text-warning' : 'text-muted'"
@@ -513,7 +606,7 @@ const totalChangesCount = computed(() => {
                 :class="{ 'diff-row-changed': ageRatingDiff.isChanged }"
               >
                 <div class="diff-col-field">
-                  <span class="field-title">Độ tuổi phù hợp</span>
+                  <span class="field-title">Nhãn độ tuổi phù hợp</span>
                   <span
                     class="status-indicator"
                     :class="ageRatingDiff.isChanged ? 'text-warning' : 'text-muted'"
@@ -524,11 +617,11 @@ const totalChangesCount = computed(() => {
                 <div class="diff-comparison-grid">
                   <div class="diff-col-value">
                     <span class="value-label">Hiện tại:</span>
-                    <span class="badge-pill">{{ ageRatingDiff.current }}</span>
+                    <span class="badge-pill">{{ ageRatingDiff.currentLabel }}</span>
                   </div>
                   <div class="diff-col-value" :class="{ 'highlight-proposed': ageRatingDiff.isChanged }">
                     <span class="value-label">Đề xuất:</span>
-                    <span class="badge-pill font-semibold">{{ ageRatingDiff.proposed }}</span>
+                    <span class="badge-pill font-semibold">{{ ageRatingDiff.proposedLabel }}</span>
                   </div>
                 </div>
               </div>
@@ -540,7 +633,7 @@ const totalChangesCount = computed(() => {
                 :class="{ 'diff-row-changed': statusDiff.isChanged }"
               >
                 <div class="diff-col-field">
-                  <span class="field-title">Tình trạng phát hành</span>
+                  <span class="field-title">Tiến độ sáng tác</span>
                   <span
                     class="status-indicator"
                     :class="statusDiff.isChanged ? 'text-warning' : 'text-muted'"
@@ -551,11 +644,11 @@ const totalChangesCount = computed(() => {
                 <div class="diff-comparison-grid">
                   <div class="diff-col-value">
                     <span class="value-label">Hiện tại:</span>
-                    <span class="badge-pill">{{ statusDiff.current }}</span>
+                    <span class="badge-pill">{{ statusDiff.currentLabel }}</span>
                   </div>
                   <div class="diff-col-value" :class="{ 'highlight-proposed': statusDiff.isChanged }">
                     <span class="value-label">Đề xuất:</span>
-                    <span class="badge-pill font-semibold">{{ statusDiff.proposed }}</span>
+                    <span class="badge-pill font-semibold">{{ statusDiff.proposedLabel }}</span>
                   </div>
                 </div>
               </div>

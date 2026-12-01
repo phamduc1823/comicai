@@ -368,9 +368,10 @@ class CreatorComicApiTest extends TestCase
 
         $payload = [
             'title' => 'Tên Mới Đề Xuất',
+            'alternative_titles' => 'Proposed Alt Title',
             'description' => 'Mô tả mới sửa đang chờ duyệt.',
             'age_rating' => '16+',
-            'status' => 'completed', // Non-critical field (updates directly)
+            'status' => 'completed',
             'cover' => $newCover,
         ];
 
@@ -384,24 +385,25 @@ class CreatorComicApiTest extends TestCase
 
         $fresh = $approvedComic->fresh();
 
-        // 1. Public fields MUST remain the original approved values:
+        // 1. Public fields MUST remain the original approved values until admin approves:
         $this->assertSame('Truyện Đã Xuất Bản', $fresh->title);
+        $this->assertNull($fresh->alternative_titles);
         $this->assertSame('Mô tả gốc công khai.', $fresh->description);
         $this->assertSame('comics/covers/original_cover.webp', $fresh->cover_path);
         $this->assertSame('13+', $fresh->age_rating);
+        $this->assertSame('ongoing', $fresh->status);
         $this->assertSame('approved', $fresh->approval_status);
 
         // Active public cover file is NOT deleted:
         Storage::disk('public')->assertExists('comics/covers/original_cover.webp');
 
-        // 2. Non-critical status is updated directly:
-        $this->assertSame('completed', $fresh->status);
-
-        // 3. pending_changes contains the proposed changes:
+        // 2. pending_changes contains all proposed changes including alternative_titles and status:
         $this->assertNotNull($fresh->pending_changes);
         $this->assertSame('Tên Mới Đề Xuất', $fresh->pending_changes['title']);
+        $this->assertSame('Proposed Alt Title', $fresh->pending_changes['alternative_titles']);
         $this->assertSame('Mô tả mới sửa đang chờ duyệt.', $fresh->pending_changes['description']);
         $this->assertSame('16+', $fresh->pending_changes['age_rating']);
+        $this->assertSame('completed', $fresh->pending_changes['status']);
         $this->assertSame([$this->actionGenre->id], $fresh->pending_changes['genres']);
         $this->assertSame([$this->colorTag->id], $fresh->pending_changes['tags']);
         $this->assertTrue(str_starts_with($fresh->pending_changes['cover_path'], 'comics/covers/'));

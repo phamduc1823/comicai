@@ -363,10 +363,12 @@ class AdminModerationApiTest extends TestCase
         $comic->approval_status = 'approved';
         $comic->pending_changes = [
             'title' => 'Tên Đã Chỉnh Sửa',
+            'alternative_titles' => 'Tên Phụ Đã Duyệt',
             'author_name' => 'Tác Giả Mới',
             'description' => 'Mô tả đã sửa.',
             'cover_path' => $newCover,
             'age_rating' => '16+',
+            'status' => 'completed',
             'tags' => [$this->colorTag->id],
             'genres' => [$this->actionGenre->id],
             // Malicious fields attempting spoofing:
@@ -385,10 +387,12 @@ class AdminModerationApiTest extends TestCase
 
         $fresh = $comic->fresh();
         $this->assertSame('Tên Đã Chỉnh Sửa', $fresh->title);
+        $this->assertSame('Tên Phụ Đã Duyệt', $fresh->alternative_titles);
         $this->assertSame('Tác Giả Mới', $fresh->author_name);
         $this->assertSame('Mô tả đã sửa.', $fresh->description);
         $this->assertSame($newCover, $fresh->cover_path);
         $this->assertSame('16+', $fresh->age_rating);
+        $this->assertSame('completed', $fresh->status);
         $this->assertNull($fresh->pending_changes);
 
         // Security check: system fields are untouched

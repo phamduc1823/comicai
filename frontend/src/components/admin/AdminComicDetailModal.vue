@@ -242,8 +242,13 @@ const bannerDisplayUrl = computed(() => {
                 <!-- Metadata Grid -->
                 <div class="metadata-grid">
                   <div class="meta-item">
-                    <span class="meta-label">Tác giả gốc</span>
+                    <span class="meta-label">Tác giả / Bút danh</span>
                     <span class="meta-value">{{ comic.author_name }}</span>
+                  </div>
+
+                  <div class="meta-item">
+                    <span class="meta-label">Tên khác (nếu có)</span>
+                    <span class="meta-value">{{ comic.alternative_titles || '(Không có)' }}</span>
                   </div>
 
                   <div class="meta-item">
@@ -252,12 +257,12 @@ const bannerDisplayUrl = computed(() => {
                   </div>
 
                   <div class="meta-item">
-                    <span class="meta-label">Độ tuổi phù hợp</span>
+                    <span class="meta-label">Nhãn độ tuổi phù hợp</span>
                     <span class="meta-value">{{ ageRatingLabel }}</span>
                   </div>
 
                   <div class="meta-item">
-                    <span class="meta-label">Tình trạng phát hành</span>
+                    <span class="meta-label">Tiến độ sáng tác</span>
                     <span class="meta-value">{{ statusLabel }}</span>
                   </div>
 

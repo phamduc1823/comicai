@@ -6,6 +6,7 @@ import type { ChapterImage, Genre, Tag } from './catalog'
 export interface AdminComicPendingChanges {
   title?: string
   slug?: string
+  alternative_titles?: string | null
   author_name?: string
   description?: string | null
   age_rating?: 'all' | '13+' | '16+' | '18+'

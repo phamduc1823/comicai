@@ -130,6 +130,9 @@ export interface ReaderComicSummary {
   id: number
   title: string
   slug: string
+  user_id?: number
+  is_vip?: boolean
+  price?: number
 }
 
 export interface ChapterReader {

@@ -274,15 +274,7 @@ class CreatorComicController extends Controller
 
                     $isApprovedBranch = true;
 
-                    // Non-critical fields apply directly:
-                    if (isset($validated['status'])) {
-                        $locked->status = $validated['status'];
-                    }
-                    if (array_key_exists('alternative_titles', $validated)) {
-                        $locked->alternative_titles = $validated['alternative_titles'];
-                    }
-
-                    // Critical changes are queued into pending_changes:
+                    // Queue all editable metadata changes into pending_changes for admin diff & approval:
                     $genreIds = isset($validated['genres']) && is_array($validated['genres'])
                         ? array_values(array_unique(array_map('intval', $validated['genres'])))
                         : $locked->genres->pluck('id')->map(fn ($id) => (int) $id)->all();
@@ -306,10 +298,14 @@ class CreatorComicController extends Controller
 
                     $locked->pending_changes = [
                         'title' => $validated['title'] ?? $locked->title,
+                        'alternative_titles' => array_key_exists('alternative_titles', $validated)
+                            ? $validated['alternative_titles']
+                            : $locked->alternative_titles,
                         'author_name' => $validated['author_name'] ?? $locked->author_name,
                         'description' => array_key_exists('description', $validated) ? $validated['description'] : $locked->description,
                         'cover_path' => $newCoverPath ?? $locked->cover_path,
                         'age_rating' => $validated['age_rating'] ?? $locked->age_rating,
+                        'status' => $validated['status'] ?? $locked->status,
                         'is_vip' => $isVip,
                         'price' => $finalPrice,
                         'genres' => $genreIds,

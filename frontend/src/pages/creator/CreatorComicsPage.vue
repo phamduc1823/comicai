@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CreatorLayout from '@/layouts/CreatorLayout.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
 import RejectionReasonModal from '@/components/common/RejectionReasonModal.vue'
 import { CreatorService } from '@/services/creatorService'
+import { onEchoReconnect } from '@/services/echoService'
 import { getErrorMessage } from '@/services/httpClient'
 import type { CreatorComic, CreatorChapter, ApprovalStatus, ComicProgressStatus } from '@/types/creator'
 import type { PaginationMeta } from '@/types/catalog'
@@ -52,11 +53,25 @@ function showSuccessFeedback(msg: string) {
   }, 4000)
 }
 
+// Request sequence guard to prevent stale overwrites during realtime refresh
+let loadRequestSeq = 0
+const confirmModalComicId = ref<number | null>(null)
+let unsubscribeEchoReconnect: (() => void) | null = null
+
+const COMIC_REVIEW_SYNC_TYPES = new Set([
+  'comic_review_result',
+  'comic_changes_review_result',
+  'chapter_batch_review_result',
+])
+
 /**
  * Fetch comics list with current filters and pagination
  */
-async function loadComics(page = currentPage.value) {
-  isLoading.value = true
+async function loadComics(page = currentPage.value, options: { silent?: boolean } = {}) {
+  const reqSeq = ++loadRequestSeq
+  if (!options.silent) {
+    isLoading.value = true
+  }
   errorMessage.value = null
 
   try {
@@ -68,16 +83,55 @@ async function loadComics(page = currentPage.value) {
       q: searchQuery.value.trim() || undefined,
     })
 
+    if (reqSeq !== loadRequestSeq) return
+
     comics.value = response.data || []
     paginationMeta.value = response.meta || null
     currentPage.value = page
+
+    // If the creator had a pending withdraw modal open for a comic that is no longer pending, close it
+    if (confirmModalOpen.value && confirmModalComicId.value !== null) {
+      const updated = comics.value.find((c) => c.id === confirmModalComicId.value)
+      if (!updated || updated.approval_status !== 'pending') {
+        confirmModalOpen.value = false
+        confirmModalComicId.value = null
+      }
+    }
   } catch (err: unknown) {
+    if (reqSeq !== loadRequestSeq) return
     errorMessage.value = getErrorMessage(
       err,
       'Không thể tải danh sách truyện. Vui lòng kiểm tra kết nối mạng và thử lại.'
     )
   } finally {
-    isLoading.value = false
+    if (reqSeq === loadRequestSeq) {
+      isLoading.value = false
+    }
+  }
+}
+
+function handleNotificationReceived(event: Event) {
+  const customEvent = event as CustomEvent<{ notification?: { type?: string; title?: string; body?: string } }>
+  const notif = customEvent?.detail?.notification
+  if (!notif?.type || !COMIC_REVIEW_SYNC_TYPES.has(notif.type)) return
+
+  loadComics(currentPage.value, { silent: true })
+  if (notif.title) {
+    showSuccessFeedback(notif.title)
+  }
+}
+
+function handleNotificationNavigated(event: Event) {
+  const customEvent = event as CustomEvent<{ type?: string }>
+  const detail = customEvent?.detail
+  if (!detail?.type || COMIC_REVIEW_SYNC_TYPES.has(detail.type)) {
+    loadComics(currentPage.value, { silent: true })
+  }
+}
+
+function handleVisibilityChange() {
+  if (typeof document !== 'undefined' && !document.hidden) {
+    loadComics(currentPage.value, { silent: true })
   }
 }
 
@@ -182,6 +236,7 @@ function closeSubmitReviewModal() {
  * Rút yêu cầu duyệt (pending -> draft)
  */
 function promptCancelReview(comic: CreatorComic) {
+  confirmModalComicId.value = comic.id
   confirmModalTitle.value = 'Rút yêu cầu kiểm duyệt'
   confirmModalMessage.value = `Bạn có chắc chắn muốn rút lại yêu cầu duyệt cho bộ truyện "${comic.title}"? Trạng thái sẽ quay về "Bản nháp" để bạn có thể tiếp tục chỉnh sửa.`
   confirmModalType.value = 'warning'
@@ -192,10 +247,12 @@ function promptCancelReview(comic: CreatorComic) {
     try {
       await CreatorService.cancelReview(comic.id)
       confirmModalOpen.value = false
+      confirmModalComicId.value = null
       showSuccessFeedback(`Đã rút yêu cầu duyệt bộ truyện "${comic.title}".`)
       await loadComics(currentPage.value)
     } catch (err: unknown) {
       confirmModalOpen.value = false
+      confirmModalComicId.value = null
       errorMessage.value = getErrorMessage(err, 'Rút yêu cầu duyệt không thành công.')
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } finally {
@@ -209,6 +266,7 @@ function promptCancelReview(comic: CreatorComic) {
  * Xóa truyện nháp hoặc bị từ chối
  */
 function promptDeleteComic(comic: CreatorComic) {
+  confirmModalComicId.value = null
   confirmModalTitle.value = 'Xóa tác phẩm truyện'
   confirmModalMessage.value = `Hành động này sẽ xóa vĩnh viễn bộ truyện "${comic.title}" cùng toàn bộ ảnh bìa liên quan. Hành động này KHÔNG THỂ hoàn tác!`
   confirmModalType.value = 'danger'
@@ -256,6 +314,32 @@ async function handleConfirmModal() {
 
 onMounted(() => {
   loadComics()
+  if (typeof window !== 'undefined') {
+    window.addEventListener('app:notification-received', handleNotificationReceived)
+    window.addEventListener('app:notification-navigated', handleNotificationNavigated)
+  }
+  if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+  }
+  unsubscribeEchoReconnect = onEchoReconnect(() => {
+    loadComics(currentPage.value, { silent: true })
+  })
+})
+
+onUnmounted(() => {
+  if (debounceTimeout) clearTimeout(debounceTimeout)
+  if (feedbackTimeout) clearTimeout(feedbackTimeout)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('app:notification-received', handleNotificationReceived)
+    window.removeEventListener('app:notification-navigated', handleNotificationNavigated)
+  }
+  if (typeof document !== 'undefined') {
+    document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }
+  if (unsubscribeEchoReconnect) {
+    unsubscribeEchoReconnect()
+    unsubscribeEchoReconnect = null
+  }
 })
 </script>
 

@@ -66,8 +66,8 @@ class AdminComicModerationController extends Controller
             'approver:id,name',
         ]);
 
-        // Stable sorting: oldest submission/update first, secondary sort by ID
-        $query->orderBy('updated_at', 'asc')->orderBy('id', 'asc');
+        // Stable sorting: newest submission/update first, secondary sort by ID DESC
+        $query->orderBy('updated_at', 'desc')->orderBy('id', 'desc');
 
         $perPage = min(max($request->integer('per_page', 15), 1), 50);
         $comics = $query->paginate($perPage);
@@ -323,12 +323,21 @@ class AdminComicModerationController extends Controller
                 $locked->author_name = trim($changes['author_name']);
             }
 
+            if (array_key_exists('alternative_titles', $changes)) {
+                $altTitles = is_string($changes['alternative_titles']) ? trim($changes['alternative_titles']) : null;
+                $locked->alternative_titles = $altTitles !== '' ? $altTitles : null;
+            }
+
             if (array_key_exists('description', $changes)) {
                 $locked->description = $changes['description'];
             }
 
             if (isset($changes['age_rating']) && in_array($changes['age_rating'], ['all', '13+', '16+', '18+'], true)) {
                 $locked->age_rating = $changes['age_rating'];
+            }
+
+            if (isset($changes['status']) && in_array($changes['status'], ['ongoing', 'completed', 'hiatus'], true)) {
+                $locked->status = $changes['status'];
             }
 
             if (array_key_exists('is_vip', $changes)) {
