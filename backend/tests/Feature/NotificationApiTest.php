@@ -753,6 +753,30 @@ class NotificationApiTest extends TestCase
         Event::assertDispatched(NotificationCreated::class, function (NotificationCreated $event) use ($creator) {
             return $event->recipientId === $creator->id && $event->unreadCount === 1;
         });
+
+        // Test Chapter Comment Notification
+        $chapter = Chapter::create([
+            'comic_id' => $comic->id,
+            'chapter_number' => 1,
+            'title' => 'Chương 1 Khởi Đầu',
+            'slug' => 'chuong-1-khoi-dau',
+            'status' => 'published',
+        ]);
+
+        $this->actingAs($reader, 'sanctum')
+            ->postJson("/api/chapters/{$chapter->id}/comments", [
+                'content' => 'Chương này đọc hay quá!',
+            ])
+            ->assertStatus(201);
+
+        $this->assertEquals(2, $creator->notifications()->count());
+        $chapNotif = $creator->notifications()->latest('created_at')->first();
+        $this->assertNotNull($chapNotif);
+        $this->assertStringContainsString('đã bình luận về chương của bạn', $chapNotif->data['title']);
+        $this->assertEquals("/comics/{$comic->slug}/chapters/1", $chapNotif->data['target']['url']);
+        $this->assertEquals('chapter', $chapNotif->data['target']['type']);
+        $this->assertEquals($comic->slug, $chapNotif->data['target']['comic_slug']);
+        $this->assertEquals(1, $chapNotif->data['target']['chapter_number']);
     }
 
     /**

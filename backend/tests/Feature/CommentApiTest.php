@@ -696,4 +696,115 @@ class CommentApiTest extends TestCase
             ->postJson("/api/comments/{$nonExistentId}/like")
             ->assertStatus(404);
     }
+
+    /**
+     * Test VIP comic commenting policy:
+     * Readers must purchase the VIP comic to comment or reply.
+     * Creators and Admins can comment on VIP comics without purchasing.
+     */
+    public function test_vip_comic_requires_purchase_to_comment_or_reply(): void
+    {
+        $vipComicCreator = User::factory()->create([
+            'name' => 'VIP Comic Creator',
+            'email' => 'vip_creator@example.com',
+            'role' => 'creator',
+            'is_active' => true,
+        ]);
+
+        $vipComic = Comic::create([
+            'user_id' => $vipComicCreator->id,
+            'title' => 'VIP Truyện Siêu Cấp',
+            'slug' => 'vip-truyen-sieu-cap',
+            'author_name' => 'VIP Author',
+            'cover_path' => 'covers/vip.webp',
+            'is_vip' => true,
+            'price' => 30,
+        ]);
+        $vipComic->approval_status = 'approved';
+        $vipComic->save();
+
+        $vipChapter = Chapter::create([
+            'comic_id' => $vipComic->id,
+            'chapter_number' => 1,
+            'title' => 'VIP Chapter 1',
+            'slug' => 'vip-chapter-1',
+            'status' => 'published',
+            'is_vip' => true,
+        ]);
+
+        // 1. Unpurchased reader attempts to comment on VIP comic -> 403
+        $resUnpurchasedComic = $this->actingAs($this->reader)->postJson("/api/comics/{$vipComic->id}/comments", [
+            'content' => 'Bình luận thử vào truyện VIP khi chưa mua',
+        ]);
+        $resUnpurchasedComic->assertStatus(403)
+            ->assertJson([
+                'status' => 'error',
+                'error_code' => 'VIP_PURCHASE_REQUIRED',
+            ]);
+
+        // 2. Unpurchased reader attempts to comment on VIP chapter -> 403
+        $resUnpurchasedChapter = $this->actingAs($this->reader)->postJson("/api/chapters/{$vipChapter->id}/comments", [
+            'content' => 'Bình luận thử vào chương VIP khi chưa mua',
+        ]);
+        $resUnpurchasedChapter->assertStatus(403)
+            ->assertJson([
+                'status' => 'error',
+                'error_code' => 'VIP_PURCHASE_REQUIRED',
+            ]);
+
+        // 3. Creator of the VIP comic can comment without purchasing
+        $resCreator = $this->actingAs($vipComicCreator)->postJson("/api/comics/{$vipComic->id}/comments", [
+            'content' => 'Tác giả bình luận về truyện VIP của mình',
+        ]);
+        $resCreator->assertStatus(201);
+        $creatorCommentId = $resCreator->json('data.id');
+
+        // 4. Admin can comment without purchasing
+        $resAdmin = $this->actingAs($this->admin)->postJson("/api/comics/{$vipComic->id}/comments", [
+            'content' => 'Admin bình luận hỗ trợ truyện VIP',
+        ]);
+        $resAdmin->assertStatus(201);
+
+        // 5. Unpurchased reader attempts to reply to creator comment -> 403
+        $resUnpurchasedReply = $this->actingAs($this->reader)->postJson("/api/comments/{$creatorCommentId}/reply", [
+            'content' => 'Cố tình trả lời bình luận truyện VIP khi chưa mua',
+        ]);
+        $resUnpurchasedReply->assertStatus(403)
+            ->assertJson([
+                'status' => 'error',
+                'error_code' => 'VIP_PURCHASE_REQUIRED',
+            ]);
+
+        // 6. Reader purchases the VIP comic
+        \App\Models\ComicPurchase::create([
+            'user_id' => $this->reader->id,
+            'comic_id' => $vipComic->id,
+            'price_paid' => 30,
+            'status' => 'active',
+            'purchased_at' => now(),
+        ]);
+
+        // 7. Purchased reader can now comment on VIP comic -> 201
+        $resPurchasedComic = $this->actingAs($this->reader)->postJson("/api/comics/{$vipComic->id}/comments", [
+            'content' => 'Đã mua truyện VIP, bình luận rất hay!',
+        ]);
+        $resPurchasedComic->assertStatus(201);
+
+        // 8. Purchased reader can comment on VIP chapter -> 201
+        $resPurchasedChapter = $this->actingAs($this->reader)->postJson("/api/chapters/{$vipChapter->id}/comments", [
+            'content' => 'Đã mua truyện, đọc chương VIP tuyệt vời',
+        ]);
+        $resPurchasedChapter->assertStatus(201);
+
+        // 9. Purchased reader can reply to comments -> 201
+        $resPurchasedReply = $this->actingAs($this->reader)->postJson("/api/comments/{$creatorCommentId}/reply", [
+            'content' => 'Trả lời tác giả sau khi đã mua truyện',
+        ]);
+        $resPurchasedReply->assertStatus(201);
+
+        // 10. Another unpurchased reader still blocked -> 403
+        $this->actingAs($this->otherReader)->postJson("/api/comics/{$vipComic->id}/comments", [
+            'content' => 'Độc giả khác chưa mua truyện',
+        ])->assertStatus(403);
+    }
 }

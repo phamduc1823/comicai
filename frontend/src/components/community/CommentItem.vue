@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { CommentItemData } from '@/types/community'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
@@ -22,6 +22,7 @@ export interface CommentItemProps {
   isReply?: boolean
   parentCommentId?: number | null
   comicAuthorId?: number | null
+  targetCommentId?: number | null
 }
 
 const props = withDefaults(defineProps<CommentItemProps>(), {
@@ -33,6 +34,7 @@ const props = withDefaults(defineProps<CommentItemProps>(), {
   isReply: false,
   parentCommentId: null,
   comicAuthorId: null,
+  targetCommentId: null,
 })
 
 const emit = defineEmits<{
@@ -54,6 +56,26 @@ const isReportModalOpen = ref(false)
 const userInitial = computed(() => {
   return props.comment.user?.name?.trim().charAt(0).toUpperCase() || '?'
 })
+
+// Target comment detection and auto-expand replies
+const isTarget = computed(() => {
+  return props.targetCommentId != null && props.comment.id === props.targetCommentId
+})
+
+const hasTargetInReplies = computed(() => {
+  if (!props.targetCommentId || !props.comment.replies) return false
+  return props.comment.replies.some((r) => r.id === props.targetCommentId)
+})
+
+watch(
+  () => hasTargetInReplies.value,
+  (hasTarget) => {
+    if (hasTarget) {
+      isExpanded.value = true
+    }
+  },
+  { immediate: true }
+)
 
 // Permissions check
 const isAuthor = computed(() => {
@@ -158,10 +180,12 @@ function handleConfirmDelete() {
 
 <template>
   <div
+    :id="'comment-' + comment.id"
     class="comment-item-card"
     :class="{
       'comment-item--reply': isReply,
       'comment-item--root': !isReply,
+      'is-target-highlight': isTarget,
     }"
   >
     <!-- Main Comment Bubble -->
@@ -304,6 +328,7 @@ function handleConfirmDelete() {
           :is-authenticated="isAuthenticated"
           :is-admin="isAdmin"
           :comic-author-id="comicAuthorId"
+          :target-comment-id="targetCommentId"
           @like="(id) => emit('like', id)"
           @reply="(rootId, author) => emit('reply', rootId, author)"
           @delete="(id) => emit('delete', id)"
@@ -643,6 +668,26 @@ function handleConfirmDelete() {
 .toggle-icon {
   font-size: 0.7em;
   transition: transform var(--transition-fast, 0.15s ease);
+}
+
+.comment-item-card.is-target-highlight {
+  animation: comment-target-pulse 2.8s ease-out forwards;
+  border-radius: var(--radius-lg, 12px);
+}
+
+@keyframes comment-target-pulse {
+  0% {
+    box-shadow: 0 0 0 3px #3b82f6, 0 0 18px rgba(59, 130, 246, 0.45);
+    background-color: rgba(59, 130, 246, 0.14);
+  }
+  60% {
+    box-shadow: 0 0 0 2px #3b82f6, 0 0 12px rgba(59, 130, 246, 0.28);
+    background-color: rgba(59, 130, 246, 0.08);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    background-color: transparent;
+  }
 }
 
 /* Responsive adjustments */

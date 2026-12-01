@@ -88,16 +88,6 @@ function showUnlockToast(msg: string) {
   }, 4500)
 }
 
-async function handleQuickFaucet() {
-  if (walletStore.isClaimingFaucet || !walletStore.canClaimFaucet) return
-  try {
-    const res = await walletStore.claimFaucet()
-    showUnlockToast(`Đã nhận ${res.faucet_amount} Coin miễn phí! Số dư hiện tại: ${res.balance_after} Coin.`)
-  } catch (err: unknown) {
-    errorMessage.value = getErrorMessage(err, 'Không thể nhận Coin thử nghiệm.')
-  }
-}
-
 /**
  * Fetch chapter list for quick selector, with caching per comic slug.
  */
@@ -191,8 +181,13 @@ async function loadChapterReader(slug: string, chapterNumber: string) {
     if (requestId === latestRequestId) {
       chapter.value = response.data
 
-      // Instantly reset reader scroll position to top
-      window.scrollTo(0, 0)
+      // Instantly reset reader scroll position to top UNLESS navigating to a specific comment
+      const hasCommentTarget = Boolean(
+        route.query.comment_id || (route.hash && route.hash.startsWith('#comment-'))
+      )
+      if (!hasCommentTarget) {
+        window.scrollTo(0, 0)
+      }
 
       // Update document title
       const numLabel = formatChapterNumber(response.data.chapter_number)
@@ -335,7 +330,12 @@ watch(
   ([newSlug, newChapter]) => {
     if (newSlug && newChapter) {
       isSelectorOpen.value = false
-      window.scrollTo(0, 0)
+      const hasCommentTarget = Boolean(
+        route.query.comment_id || (route.hash && route.hash.startsWith('#comment-'))
+      )
+      if (!hasCommentTarget) {
+        window.scrollTo(0, 0)
+      }
       loadChapterReader(String(newSlug), String(newChapter))
     }
   }
@@ -343,11 +343,16 @@ watch(
 
 onMounted(() => {
   // Prevent browser from restoring unwanted scroll position on refresh and reset to top
+  const hasCommentTarget = Boolean(
+    route.query.comment_id || (route.hash && route.hash.startsWith('#comment-'))
+  )
   if (typeof window !== 'undefined') {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual'
     }
-    window.scrollTo(0, 0)
+    if (!hasCommentTarget) {
+      window.scrollTo(0, 0)
+    }
   }
   if (authStore.isAuthenticated) {
     walletStore.fetchWallet()
@@ -620,18 +625,8 @@ onUnmounted(() => {
                 Số dư hiện tại không đủ (còn thiếu {{ (chapter.comic_price || chapter.price || 0) - walletStore.balance }} Coin).
               </p>
               <div class="insufficient-actions">
-                <button
-                  v-if="walletStore.canClaimFaucet"
-                  type="button"
-                  class="btn-faucet-quick"
-                  :disabled="walletStore.isClaimingFaucet"
-                  @click="handleQuickFaucet"
-                >
-                  <span v-if="walletStore.isClaimingFaucet" class="btn-spinner" aria-hidden="true"></span>
-                  <span>{{ walletStore.isClaimingFaucet ? 'Đang nhận...' : '🎁 Nhận 100 Coin miễn phí' }}</span>
-                </button>
                 <RouterLink to="/wallet" class="btn-goto-wallet">
-                  Đi đến Ví Coin →
+                  🪙 Đến trang Ví để nạp Coin →
                 </RouterLink>
               </div>
             </div>
@@ -725,11 +720,15 @@ onUnmounted(() => {
             </div>
           </div>
 
-          <!-- Comments Section (Package 9.4B) -->
+          <!-- Comments Section (Package 9.4B & VIP Policy) -->
           <div class="reader-comments-wrapper">
             <CommentSection
               target-type="chapter"
               :target-id="chapter.id"
+              :comic-author-id="chapter.comic ? chapter.comic.user_id : null"
+              :is-vip="chapter.is_vip || Boolean(chapter.comic && chapter.comic.is_vip)"
+              :is-purchased="Boolean(chapter.is_unlocked)"
+              @request-purchase="isUnlockModalOpen = true"
             />
           </div>
         </div>
@@ -1595,21 +1594,6 @@ onUnmounted(() => {
     flex-direction: row;
     justify-content: center;
   }
-}
-
-.btn-faucet-quick {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 18px;
-  background: #4f46e5;
-  color: #ffffff;
-  border: none;
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .btn-goto-wallet {

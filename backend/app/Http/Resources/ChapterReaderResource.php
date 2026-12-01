@@ -61,6 +61,7 @@ class ChapterReaderResource extends JsonResource
                     'id' => $this->comic->id,
                     'title' => $this->comic->title,
                     'slug' => $this->comic->slug,
+                    'user_id' => $this->comic->user_id,
                     'is_vip' => (bool) ($this->comic->is_vip ?? false),
                     'price' => (int) ($this->comic->price ?? 0),
                 ];

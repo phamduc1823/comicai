@@ -173,6 +173,15 @@ class CommentController extends Controller
             ], 404);
         }
 
+        // 2.5. Check VIP comic purchase requirement
+        if (! $this->canUserCommentOnTarget($user, $targetType, $target)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Bạn cần mua truyện để có thể bình luận vào truyện VIP.',
+                'error_code' => 'VIP_PURCHASE_REQUIRED',
+            ], 403);
+        }
+
         // 3. Create comment within transaction
         $comment = DB::transaction(function () use ($user, $parentId, $targetType, $targetId, $validated) {
             return Comment::create([
@@ -385,6 +394,56 @@ class CommentController extends Controller
     }
 
     /**
+     * Determine whether the user is authorized to comment on the target entity.
+     * With VIP comics, user must have purchased the comic to comment,
+     * unless the user is an admin or the comic's creator.
+     */
+    protected function canUserCommentOnTarget(User $user, string $targetType, Model $target): bool
+    {
+        if ($user->role === 'admin') {
+            return true;
+        }
+
+        if ($targetType === 'post') {
+            return true;
+        }
+
+        $comic = null;
+        $isVip = false;
+
+        if ($targetType === 'comic' && $target instanceof Comic) {
+            $comic = $target;
+            $isVip = (bool) $comic->is_vip;
+        } elseif ($targetType === 'chapter' && $target instanceof Chapter) {
+            $comic = $target->relationLoaded('comic') && $target->comic
+                ? $target->comic
+                : Comic::find($target->comic_id);
+            $isVip = (bool) ($target->is_vip || ($comic && $comic->is_vip));
+        }
+
+        if (! $isVip || ! $comic) {
+            return true;
+        }
+
+        // Creator of the comic can always comment on their own work
+        if ((int) $comic->user_id === (int) $user->id) {
+            return true;
+        }
+
+        // If the comic is VIP as a whole, reader must have purchased the comic
+        if ($comic->is_vip) {
+            return app(\App\Services\Contracts\ComicPurchaseServiceInterface::class)->hasPurchasedComic($user, $comic);
+        }
+
+        // If comic is not marked VIP as a whole, but this chapter is VIP
+        if ($targetType === 'chapter' && $target instanceof Chapter) {
+            return app(\App\Services\Contracts\ComicPurchaseServiceInterface::class)->canAccessChapter($user, $target);
+        }
+
+        return true;
+    }
+
+    /**
      * Validate and retrieve the commentable target entity.
      * Ensures target exists and is publicly accessible.
      */
@@ -395,7 +454,7 @@ class CommentController extends Controller
             'comic' => Comic::where('id', $id)->where('approval_status', 'approved')->first(),
             'chapter' => Chapter::where('id', $id)
                 ->where('status', 'published')
-                ->with('comic:id,user_id')
+                ->with('comic:id,user_id,is_vip,price')
                 ->whereHas('comic', fn ($q) => $q->where('approval_status', 'approved'))
                 ->first(),
             default => null,

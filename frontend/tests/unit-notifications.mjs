@@ -108,6 +108,28 @@ test('4. Notification panel correctly determines loading, error, empty, and list
 
 test('5. Clicking notification resolves safe internal destination without creating new conversation', () => {
   function resolveNotificationRoute(item) {
+    const commentId =
+      item.target?.comment_id ||
+      item.comment_id ||
+      item.target?.meta?.comment_id
+
+    const withCommentTarget = (dest) => {
+      if (!commentId) return dest
+      if (typeof dest === 'string') {
+        const cleanPath = dest.split('?')[0].split('#')[0]
+        return {
+          path: cleanPath,
+          query: { comment_id: String(commentId) },
+          hash: `#comment-${commentId}`,
+        }
+      }
+      return {
+        ...dest,
+        query: { ...(dest.query || {}), comment_id: String(commentId) },
+        hash: `#comment-${commentId}`,
+      }
+    }
+
     if (item.target?.type === 'conversation' && item.target.id) {
       return {
         path: '/chat',
@@ -115,16 +137,26 @@ test('5. Clicking notification resolves safe internal destination without creati
       }
     }
     if (item.target?.type === 'post' && item.target.id) {
-      return `/posts/${item.target.id}`
+      return withCommentTarget(`/posts/${item.target.id}`)
     }
     if (item.target?.type === 'comic' && item.target.id) {
-      return `/comics/${item.target.id}`
+      return withCommentTarget(`/comics/${item.target.id}`)
     }
     if (item.target?.type === 'chapter') {
-      return item.target.url || `/comics/${item.target.id}`
+      const comicSlug = item.target?.comic_slug || item.comic_slug
+      const chapterNum = item.target?.chapter_number ?? item.chapter_number
+      if (comicSlug && chapterNum !== undefined && chapterNum !== null) {
+        return withCommentTarget(
+          `/comics/${encodeURIComponent(comicSlug)}/chapters/${encodeURIComponent(String(Math.round(Number(chapterNum))))}`
+        )
+      }
+      return withCommentTarget(item.target.url || `/comics/${item.target.id}`)
     }
     const rawUrl = item.target?.url
     if (typeof rawUrl === 'string' && rawUrl.startsWith('/') && !rawUrl.startsWith('//')) {
+      if (item.type === 'post_commented') {
+        return withCommentTarget(rawUrl)
+      }
       return rawUrl
     }
     return null
@@ -154,13 +186,57 @@ test('5. Clicking notification resolves safe internal destination without creati
   })
   assert.equal(comicDest, '/comics/12')
 
-  // Chapter comment notification navigates to /comics/:comic_id/read/:chapter_id
+  // Chapter comment notification navigates to /comics/:comic_id/read/:chapter_id (legacy fallback)
   const chapterDest = resolveNotificationRoute({
     id: 'uuid-chapter',
     type: 'post_commented',
     target: { type: 'chapter', id: 99, url: '/comics/12/read/99' },
   })
   assert.equal(chapterDest, '/comics/12/read/99')
+
+  // Chapter comment notification with slug and chapter_number navigates to canonical reader URL
+  const chapterCanonicalDest = resolveNotificationRoute({
+    id: 'uuid-chapter-canonical',
+    type: 'post_commented',
+    target: { type: 'chapter', id: 10, comic_slug: 'doraemon', chapter_number: 1, url: '/comics/doraemon/chapters/1' },
+  })
+  assert.equal(chapterCanonicalDest, '/comics/doraemon/chapters/1')
+
+  // Chapter comment notification with slug, chapter_number, and comment_id navigates with query & hash
+  const chapterWithCommentDest = resolveNotificationRoute({
+    id: 'uuid-chapter-with-comment',
+    type: 'post_commented',
+    target: {
+      type: 'chapter',
+      id: 10,
+      comic_slug: 'doraemon',
+      chapter_number: 1,
+      comment_id: 105,
+      url: '/comics/doraemon/chapters/1',
+    },
+  })
+  assert.deepEqual(chapterWithCommentDest, {
+    path: '/comics/doraemon/chapters/1',
+    query: { comment_id: '105' },
+    hash: '#comment-105',
+  })
+
+  // Post comment notification with comment_id navigates with query & hash
+  const postWithCommentDest = resolveNotificationRoute({
+    id: 'uuid-post-with-comment',
+    type: 'post_commented',
+    target: {
+      type: 'post',
+      id: 88,
+      comment_id: 42,
+      url: '/posts/88',
+    },
+  })
+  assert.deepEqual(postWithCommentDest, {
+    path: '/posts/88',
+    query: { comment_id: '42' },
+    hash: '#comment-42',
+  })
 
   // External / protocol-relative URL is rejected for security
   const unsafeDest = resolveNotificationRoute({

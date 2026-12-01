@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import type { CommentableType, CommentItemData, PaginationMeta } from '@/types/community'
 import { CommunityService } from '@/services/communityService'
@@ -17,6 +17,8 @@ export interface CommentSectionProps {
   targetType: CommentableType
   targetId: number
   comicAuthorId?: number | null
+  isVip?: boolean
+  isPurchased?: boolean
 }
 
 interface ActiveReplyTarget {
@@ -25,10 +27,15 @@ interface ActiveReplyTarget {
   initialContent: string
 }
 
-const props = defineProps<CommentSectionProps>()
+const props = withDefaults(defineProps<CommentSectionProps>(), {
+  comicAuthorId: null,
+  isVip: false,
+  isPurchased: false,
+})
 
 const emit = defineEmits<{
   (e: 'comment-count-change', count: number): void
+  (e: 'request-purchase'): void
 }>()
 
 const router = useRouter()
@@ -75,6 +82,23 @@ const currentUser = computed(() => {
     : null
 })
 
+// VIP Comic Purchase Requirement
+const isAuthorOfComic = computed(() => {
+  return (
+    props.comicAuthorId != null &&
+    authStore.user != null &&
+    authStore.user.id === props.comicAuthorId
+  )
+})
+
+const mustPurchaseVip = computed(() => {
+  if (!props.isVip) return false
+  if (!authStore.isAuthenticated) return false
+  if (authStore.isAdmin) return false
+  if (isAuthorOfComic.value) return false
+  return !props.isPurchased
+})
+
 const totalCountDisplay = computed(() => {
   if (pagination.value) {
     return pagination.value.total
@@ -114,6 +138,9 @@ async function fetchComments(page = 1) {
 
     if (page === 1) {
       comments.value = res.data
+      if (targetCommentId.value) {
+        scrollToTargetComment(targetCommentId.value)
+      }
     } else {
       // Append new comments, deduplicating IDs
       const existingIds = new Set(comments.value.map((c) => c.id))
@@ -154,6 +181,11 @@ function handleLoadMore() {
 // Create new root comment
 async function handleCreateComment(content: string) {
   if (isCreating.value || activeCooldownSeconds.value > 0) return
+  if (mustPurchaseVip.value) {
+    createError.value = 'Bạn cần mua truyện để có thể bình luận vào truyện VIP.'
+    emit('request-purchase')
+    return
+  }
   isCreating.value = true
   createError.value = null
 
@@ -195,6 +227,10 @@ async function handleCreateComment(content: string) {
 
 // Open reply form pointing to target root comment
 function handleOpenReply(rootCommentId: number, authorName: string) {
+  if (mustPurchaseVip.value) {
+    emit('request-purchase')
+    return
+  }
   activeReplyTarget.value = {
     rootCommentId,
     authorName,
@@ -206,6 +242,11 @@ function handleOpenReply(rootCommentId: number, authorName: string) {
 // Submit reply
 async function handleReplySubmit(content: string) {
   if (!activeReplyTarget.value || isReplying.value || activeCooldownSeconds.value > 0) {
+    return
+  }
+  if (mustPurchaseVip.value) {
+    replyError.value = 'Bạn cần mua truyện để có thể bình luận vào truyện VIP.'
+    emit('request-purchase')
     return
   }
 
@@ -382,13 +423,87 @@ watch(
   }
 )
 
+// Target comment detection and smooth scroll
+const targetCommentId = computed<number | null>(() => {
+  const queryId = route.query.comment_id
+  if (queryId && !isNaN(Number(queryId))) {
+    return Number(queryId)
+  }
+  if (route.hash && route.hash.startsWith('#comment-')) {
+    const hashId = Number(route.hash.replace('#comment-', ''))
+    if (!isNaN(hashId)) return hashId
+  }
+  return null
+})
+
+let scrollTimeoutId: ReturnType<typeof setTimeout> | null = null
+
+function scrollToTargetComment(targetId: number, retry = 0) {
+  if (scrollTimeoutId) clearTimeout(scrollTimeoutId)
+
+  nextTick(() => {
+    const el = document.getElementById(`comment-${targetId}`)
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      el.classList.remove('is-target-highlight')
+      void el.offsetWidth
+      el.classList.add('is-target-highlight')
+      setTimeout(() => {
+        el?.classList.remove('is-target-highlight')
+      }, 3000)
+
+      // Adjust scroll position if lazy-loaded images or content above cause layout shifts
+      if (retry < 2) {
+        scrollTimeoutId = setTimeout(() => {
+          const reEl = document.getElementById(`comment-${targetId}`)
+          if (reEl) {
+            const rect = reEl.getBoundingClientRect()
+            const centerY = window.innerHeight / 2
+            if (Math.abs(rect.top + rect.height / 2 - centerY) > 150) {
+              reEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }
+          }
+        }, 600)
+      }
+      return
+    }
+
+    if (retry < 35) {
+      scrollTimeoutId = setTimeout(() => {
+        scrollToTargetComment(targetId, retry + 1)
+      }, 150)
+    }
+  })
+}
+
+// Watch for route comment target changes while staying on the same page
+watch(
+  () => [route.query.comment_id, route.hash],
+  ([newCommentId, newHash]) => {
+    const id =
+      Number(newCommentId) ||
+      (typeof newHash === 'string' && newHash.startsWith('#comment-')
+        ? Number(newHash.replace('#comment-', ''))
+        : null)
+    if (id) {
+      scrollToTargetComment(id)
+    }
+  }
+)
+
 onMounted(() => {
   isComponentMounted = true
   fetchComments(1)
+  if (targetCommentId.value) {
+    scrollToTargetComment(targetCommentId.value)
+  }
 })
 
 onUnmounted(() => {
   isComponentMounted = false
+  if (scrollTimeoutId) {
+    clearTimeout(scrollTimeoutId)
+  }
 })
 </script>
 
@@ -442,21 +557,42 @@ onUnmounted(() => {
     <div v-else class="comment-content-flow">
       <!-- Create Root Comment Form -->
       <div class="create-form-wrapper">
-        <CommentForm
-          ref="createFormRef"
-          mode="create"
-          :is-submitting="isCreating"
-          :is-authenticated="authStore.isAuthenticated"
-          :current-user="currentUser"
-          :retry-after-seconds="activeCooldownSeconds"
-          placeholder="Viết bình luận của bạn... (Tối đa 2.000 ký tự)"
-          @submit="handleCreateComment"
-          @login="handleLoginRedirect"
-        />
-        <div v-if="createError" class="form-error-banner" role="alert">
-          <span class="error-icon" aria-hidden="true">⚠️</span>
-          <span>{{ createError }}</span>
+        <div v-if="mustPurchaseVip" class="vip-locked-prompt" role="region" aria-label="Yêu cầu mua truyện VIP để bình luận">
+          <div class="vip-prompt-icon" aria-hidden="true">👑</div>
+          <div class="vip-prompt-body">
+            <h4 class="vip-prompt-title">Bình luận dành cho độc giả sở hữu truyện VIP</h4>
+            <p class="vip-prompt-desc">
+              Đây là truyện VIP. Bạn cần mua trọn bộ truyện để có thể gửi bình luận và tham gia thảo luận cùng cộng đồng.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="btn-vip-purchase-cta"
+            aria-label="Mở hộp thoại mua truyện VIP"
+            @click="emit('request-purchase')"
+          >
+            <span>Mua truyện để bình luận</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
         </div>
+
+        <template v-else>
+          <CommentForm
+            ref="createFormRef"
+            mode="create"
+            :is-submitting="isCreating"
+            :is-authenticated="authStore.isAuthenticated"
+            :current-user="currentUser"
+            :retry-after-seconds="activeCooldownSeconds"
+            placeholder="Viết bình luận của bạn... (Tối đa 2.000 ký tự)"
+            @submit="handleCreateComment"
+            @login="handleLoginRedirect"
+          />
+          <div v-if="createError" class="form-error-banner" role="alert">
+            <span class="error-icon" aria-hidden="true">⚠️</span>
+            <span>{{ createError }}</span>
+          </div>
+        </template>
       </div>
 
       <!-- Initial Loading Skeleton -->
@@ -498,6 +634,7 @@ onUnmounted(() => {
             :is-liking="likingCommentIds.has(comment.id)"
             :is-deleting="deletingCommentIds.has(comment.id)"
             :comic-author-id="comicAuthorId"
+            :target-comment-id="targetCommentId"
             @like="handleLikeComment"
             @reply="handleOpenReply"
             @delete="handleDeleteComment"
@@ -811,8 +948,97 @@ onUnmounted(() => {
   }
 }
 
+/* VIP Locked Prompt */
+.vip-locked-prompt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  padding: var(--spacing-md) var(--spacing-lg);
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.08) 0%, rgba(217, 119, 6, 0.04) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: var(--radius-lg);
+}
+
+.vip-prompt-icon {
+  font-size: 1.75rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.vip-prompt-body {
+  flex: 1;
+}
+
+.vip-prompt-title {
+  margin: 0 0 2px 0;
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: #fbbf24;
+}
+
+.vip-prompt-desc {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: #cbd5e1;
+  line-height: var(--line-height-normal);
+}
+
+.btn-vip-purchase-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 8px 16px;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #ffffff;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all var(--transition-fast, 0.15s ease);
+}
+
+.btn-vip-purchase-cta:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
+  transform: translateY(-1px);
+}
+
+.btn-vip-purchase-cta:active {
+  transform: translateY(0);
+}
+
+.btn-vip-purchase-cta .btn-arrow {
+  font-size: 1.1em;
+  transition: transform var(--transition-fast, 0.15s ease);
+}
+
+.btn-vip-purchase-cta:hover .btn-arrow {
+  transform: translateX(2px);
+}
+
 /* Responsive */
 @media (max-width: 640px) {
+  .vip-locked-prompt {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  .btn-vip-purchase-cta {
+    width: 100%;
+    justify-content: center;
+  }
+
   .comment-section-container {
     padding: var(--spacing-md);
     border-radius: var(--radius-lg);

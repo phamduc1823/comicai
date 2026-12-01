@@ -120,6 +120,20 @@ class ChapterController extends Controller
             ])
             ->first();
 
+        // Fallback: If not found by chapter_number, check if $chapterNumber matches a published chapter ID
+        if (! $chapter && is_numeric($chapterNumber)) {
+            $chapter = Chapter::query()
+                ->where('comic_id', $comic->id)
+                ->where('status', 'published')
+                ->where('id', (int) $chapterNumber)
+                ->with([
+                    'images' => function ($q) {
+                        $q->orderBy('page_number', 'asc')->orderBy('id', 'asc');
+                    },
+                ])
+                ->first();
+        }
+
         if (! $chapter) {
             return response()->json([
                 'status' => 'error',
@@ -130,11 +144,12 @@ class ChapterController extends Controller
         // Avoid extra query for comic in resource
         $chapter->setRelation('comic', $comic);
 
-        // Fetch adjacent published chapters for reader navigation
+        // Fetch adjacent published chapters for reader navigation using actual chapter number
+        $actualNumber = (int) (float) $chapter->chapter_number;
         $prevChapter = Chapter::query()
             ->where('comic_id', $comic->id)
             ->where('status', 'published')
-            ->where('chapter_number', '<', $intNumber)
+            ->where('chapter_number', '<', $actualNumber)
             ->orderBy('chapter_number', 'desc')
             ->orderBy('id', 'desc')
             ->first(['id', 'chapter_number', 'title', 'slug']);
@@ -142,7 +157,7 @@ class ChapterController extends Controller
         $nextChapter = Chapter::query()
             ->where('comic_id', $comic->id)
             ->where('status', 'published')
-            ->where('chapter_number', '>', $intNumber)
+            ->where('chapter_number', '>', $actualNumber)
             ->orderBy('chapter_number', 'asc')
             ->orderBy('id', 'asc')
             ->first(['id', 'chapter_number', 'title', 'slug']);

@@ -584,14 +584,24 @@ watch(
   (newSlug) => {
     if (newSlug) {
       loadComicData(String(newSlug))
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      const hasCommentTarget = Boolean(
+        route.query.comment_id || (route.hash && route.hash.startsWith('#comment-'))
+      )
+      if (!hasCommentTarget) {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     }
   }
 )
 
 onMounted(() => {
-  // Reset window scroll to top when opening comic from home page or direct navigation
-  window.scrollTo(0, 0)
+  // Reset window scroll to top when opening comic from home page or direct navigation, unless targeting a comment
+  const hasCommentTarget = Boolean(
+    route.query.comment_id || (route.hash && route.hash.startsWith('#comment-'))
+  )
+  if (!hasCommentTarget) {
+    window.scrollTo(0, 0)
+  }
   if (authStore.isAuthenticated) {
     walletStore.fetchWallet().catch(() => {})
   }
@@ -1209,6 +1219,9 @@ onUnmounted(() => {
           target-type="comic"
           :target-id="comic.id"
           :comic-author-id="comic.creator?.id"
+          :is-vip="comic.is_vip"
+          :is-purchased="comic.is_purchased"
+          @request-purchase="isPurchaseModalOpen = true"
         />
       </main>
     </div>

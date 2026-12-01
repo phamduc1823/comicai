@@ -79,6 +79,8 @@ class PostCommentedNotification extends Notification
         $targetUrl = '/';
         $targetType = 'post';
         $targetId = (int) $this->comment->commentable_id;
+        $comicSlug = null;
+        $chapterNumber = null;
 
         if ($this->post) {
             $targetUrl = '/posts/' . $this->post->id;
@@ -88,8 +90,16 @@ class PostCommentedNotification extends Notification
             $targetUrl = '/comics/' . $this->comic->id;
             $targetType = 'comic';
             $targetId = (int) $this->comic->id;
+            $comicSlug = $this->comic->slug ?? null;
         } elseif ($this->chapter) {
-            $targetUrl = '/comics/' . $this->chapter->comic_id . '/read/' . $this->chapter->id;
+            $comic = $this->comic ?? $this->chapter->comic;
+            if (! $comic) {
+                $this->chapter->loadMissing('comic');
+                $comic = $this->chapter->comic;
+            }
+            $comicSlug = $comic?->slug ?? (string) $this->chapter->comic_id;
+            $chapterNumber = (int) (float) $this->chapter->chapter_number;
+            $targetUrl = '/comics/' . $comicSlug . '/chapters/' . $chapterNumber;
             $targetType = 'chapter';
             $targetId = (int) $this->chapter->id;
         }
@@ -98,6 +108,10 @@ class PostCommentedNotification extends Notification
             'kind' => self::KIND,
             'title' => $title,
             'body' => $commentExcerpt,
+            'comic_id' => $this->comic?->id ?? $this->chapter?->comic_id,
+            'comic_slug' => $comicSlug,
+            'chapter_id' => $this->chapter?->id,
+            'chapter_number' => $chapterNumber,
             'actor' => [
                 'id' => (int) $this->commenter->id,
                 'name' => (string) $this->commenter->name,
@@ -110,6 +124,8 @@ class PostCommentedNotification extends Notification
                 'id' => $targetId,
                 'comment_id' => (int) $this->comment->id,
                 'url' => $targetUrl,
+                'comic_slug' => $comicSlug,
+                'chapter_number' => $chapterNumber,
             ],
         ];
     }
