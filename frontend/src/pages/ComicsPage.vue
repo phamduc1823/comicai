@@ -399,7 +399,7 @@ async function fetchComics() {
         genre: selectedGenres.value.length > 0 ? selectedGenres.value.join(',') : undefined,
         tag: selectedTags.value.length > 0 ? selectedTags.value.join(',') : undefined,
         status: selectedStatuses.value.length > 0 ? selectedStatuses.value.join(',') : undefined,
-        limit: 18,
+        limit: 20,
       })
 
       if (requestId === latestRequestId) {
@@ -408,7 +408,7 @@ async function fetchComics() {
         paginationMeta.value = {
           current_page: 1,
           last_page: 1,
-          per_page: 18,
+          per_page: 20,
           total: response.meta?.total || response.data.length,
           from: response.data.length > 0 ? 1 : null,
           to: response.data.length,
@@ -433,7 +433,7 @@ async function fetchComics() {
 
   const params: ListComicsParams = {
     page: currentPage.value,
-    per_page: 18,
+    per_page: 20,
   }
 
   if (searchInput.value.trim()) {
@@ -976,7 +976,7 @@ onUnmounted(() => {
 
       <!-- Loading Skeleton Grid -->
       <div v-if="isLoading" class="comics-grid" aria-busy="true" aria-label="Đang tải danh sách truyện">
-        <div v-for="n in 12" :key="'skeleton-' + n" class="card-skeleton">
+        <div v-for="n in 10" :key="'skeleton-' + n" class="card-skeleton">
           <div class="skeleton-cover"></div>
           <div class="skeleton-info">
             <div class="skeleton-line title"></div>

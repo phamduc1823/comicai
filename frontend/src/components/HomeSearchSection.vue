@@ -493,7 +493,7 @@ async function fetchComics(page = currentPage.value) {
         genre: selectedGenres.value.length > 0 ? selectedGenres.value.join(',') : undefined,
         tag: selectedTags.value.length > 0 ? selectedTags.value.join(',') : undefined,
         status: selectedStatuses.value.length > 0 ? selectedStatuses.value.join(',') : undefined,
-        limit: 18,
+        limit: 20,
       })
 
       if (requestId === latestRequestId) {
@@ -502,7 +502,7 @@ async function fetchComics(page = currentPage.value) {
         paginationMeta.value = {
           current_page: 1,
           last_page: 1,
-          per_page: 18,
+          per_page: 20,
           total: response.meta?.total || response.data.length,
           from: response.data.length > 0 ? 1 : null,
           to: response.data.length,
@@ -527,7 +527,7 @@ async function fetchComics(page = currentPage.value) {
 
   const params: ListComicsParams = {
     page,
-    per_page: 18,
+    per_page: 20,
   }
 
   if (searchInput.value.trim()) {
