@@ -1,8 +1,15 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, toRef } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { useNotificationRealtime } from '@/composables/useNotificationRealtime'
+import NotificationBell from '@/components/NotificationBell.vue'
 
 const route = useRoute()
+const authStore = useAuthStore()
+
+// Keep creator notification bell live inside Creator Studio
+useNotificationRealtime(toRef(authStore, 'user'))
 
 const isMobileSidebarOpen = ref(false)
 
@@ -12,6 +19,7 @@ const currentSectionTitle = computed(() => {
   if (route.path.includes('/images')) return 'Quản lý ảnh chương'
   if (route.path.includes('/chapters')) return 'Quản lý chương'
   if (route.path === '/creator/earnings') return 'Doanh thu & Thu nhập'
+  if (route.path.startsWith('/creator/withdrawals')) return 'Rút tiền tác giả'
   return 'Truyện của tôi'
 })
 
@@ -78,6 +86,17 @@ function closeMobileSidebar() {
           <span class="nav-icon" aria-hidden="true">💰</span>
           <span class="nav-label">Thu nhập tác giả</span>
         </RouterLink>
+
+        <RouterLink
+          v-if="authStore.userRole === 'creator'"
+          to="/creator/withdrawals"
+          class="sidebar-nav-item"
+          :class="{ active: route.path.startsWith('/creator/withdrawals') }"
+          @click="closeMobileSidebar"
+        >
+          <span class="nav-icon" aria-hidden="true">🏦</span>
+          <span class="nav-label">Rút tiền tác giả</span>
+        </RouterLink>
       </nav>
 
       <!-- Sidebar Bottom Action -->
@@ -107,6 +126,9 @@ function closeMobileSidebar() {
             <span class="breadcrumb-separator" aria-hidden="true">/</span>
             <span class="breadcrumb-current">{{ currentSectionTitle }}</span>
           </div>
+        </div>
+        <div class="topbar-right">
+          <NotificationBell />
         </div>
       </header>
 

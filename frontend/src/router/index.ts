@@ -25,6 +25,11 @@ const router = createRouter({
       return savedPosition
     }
 
+    // Do not reset scroll if navigating directly to a target comment (handled smoothly by CommentSection)
+    if (to.query.comment_id || (to.hash && to.hash.startsWith('#comment-'))) {
+      return false
+    }
+
     if (to.hash) {
       return { el: to.hash, behavior: 'smooth' }
     }
@@ -84,6 +89,14 @@ const router = createRouter({
       component: () => import('@/pages/ComicReaderPage.vue'),
       meta: {
         title: 'Đọc truyện — BlueToon',
+      },
+    },
+    {
+      path: '/comics/:slug/read/:chapterId',
+      name: 'comic-reader-legacy',
+      component: () => import('@/pages/ComicReaderLegacyRedirect.vue'),
+      meta: {
+        title: 'Đang mở chương truyện... — BlueToon',
       },
     },
     {
@@ -255,6 +268,26 @@ const router = createRouter({
       },
     },
     {
+      path: '/creator/withdrawals',
+      name: 'creator-withdrawals',
+      component: () => import('@/pages/creator/CreatorWithdrawalPage.vue'),
+      meta: {
+        title: 'Rút tiền tác giả — BlueToon Studio',
+        requiresAuth: true,
+        roles: ['creator'],
+      },
+    },
+    {
+      path: '/creator/withdrawals/:id',
+      name: 'creator-withdrawal-detail',
+      component: () => import('@/pages/creator/CreatorWithdrawalPage.vue'),
+      meta: {
+        title: 'Chi tiết yêu cầu rút tiền — BlueToon Studio',
+        requiresAuth: true,
+        roles: ['creator'],
+      },
+    },
+    {
       path: '/creator/comics/:id',
       redirect: (to) => `/comics/${to.params.id}`,
     },
@@ -361,6 +394,47 @@ const router = createRouter({
       component: () => import('@/pages/admin/AdminVipPurchasesPage.vue'),
       meta: {
         title: 'Mua VIP & Hoàn Tiền — BlueToon Admin',
+        requiresAuth: true,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: '/admin/coin-orders',
+      alias: ['/admin/coin-payment-orders', '/admin/payment-orders'],
+      name: 'admin-coin-orders',
+      component: () => import('@/pages/admin/AdminCoinPaymentOrdersPage.vue'),
+      meta: {
+        title: 'Đơn nạp Coin — BlueToon Admin',
+        requiresAuth: true,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: '/admin/withdrawals',
+      name: 'admin-withdrawals',
+      component: () => import('@/pages/admin/AdminWithdrawalsPage.vue'),
+      meta: {
+        title: 'Quản lý Rút tiền Creator — BlueToon Admin',
+        requiresAuth: true,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: '/admin/withdrawals/:id',
+      name: 'admin-withdrawal-detail',
+      component: () => import('@/pages/admin/AdminWithdrawalsPage.vue'),
+      meta: {
+        title: 'Chi tiết Yêu cầu Rút tiền — BlueToon Admin',
+        requiresAuth: true,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: '/admin/settings/payment',
+      name: 'admin-settings-payment',
+      component: () => import('@/pages/admin/AdminPaymentSettingsPage.vue'),
+      meta: {
+        title: 'Cài đặt Thanh toán — BlueToon Admin',
         requiresAuth: true,
         roles: ['admin'],
       },
