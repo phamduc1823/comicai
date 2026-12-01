@@ -38,8 +38,8 @@ class CreatorChapterController extends Controller
         $query = Chapter::query()
             ->where('comic_id', $comic->id)
             ->withCount('images')
-            ->orderBy('chapter_number', 'asc')
-            ->orderBy('id', 'asc');
+            ->orderBy('chapter_number', 'desc')
+            ->orderBy('id', 'desc');
 
         if ($request->filled('status')) {
             $statusVal = $request->input('status');

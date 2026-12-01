@@ -27,13 +27,16 @@ class AdminTagController extends Controller
             });
         }
 
-        $sortBy = $request->input('sort_by', 'name');
-        $sortDir = strtolower($request->input('sort_dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $sortBy = $request->input('sort_by', 'id');
+        $sortDir = strtolower($request->input('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         if (in_array($sortBy, ['id', 'name', 'slug', 'comics_count', 'created_at'], true)) {
             $query->orderBy($sortBy, $sortDir);
+            if ($sortBy !== 'id') {
+                $query->orderBy('id', 'desc');
+            }
         } else {
-            $query->orderBy('name', 'asc');
+            $query->orderBy('id', 'desc');
         }
 
         if ($request->input('per_page') === 'all') {

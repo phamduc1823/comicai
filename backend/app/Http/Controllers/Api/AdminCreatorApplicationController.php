@@ -59,13 +59,8 @@ class AdminCreatorApplicationController extends Controller
 
         $query = $this->buildFilteredQuery($request);
 
-        // Default sort: pending applications show oldest first (FIFO review); others newest first
-        $status = $request->input('status', 'all');
-        if ($status === 'pending') {
-            $query->orderBy('created_at', 'asc')->orderBy('id', 'asc');
-        } else {
-            $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
-        }
+        // Default sort: newest applications first across all statuses
+        $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
 
         $perPage = max(1, min(100, (int) $request->input('per_page', 15)));
         $applications = $query->paginate($perPage);

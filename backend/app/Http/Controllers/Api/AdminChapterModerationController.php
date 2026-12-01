@@ -41,8 +41,8 @@ class AdminChapterModerationController extends Controller
             'approver:id,name',
         ]);
 
-        // Stable sorting: oldest submission first, secondary sort by ID
-        $query->orderBy('created_at', 'asc')->orderBy('id', 'asc');
+        // Stable sorting: newest submission first, secondary sort by ID DESC
+        $query->orderBy('created_at', 'desc')->orderBy('id', 'desc');
 
         $perPage = min(max($request->integer('per_page', 15), 1), 50);
         $chapters = $query->paginate($perPage);

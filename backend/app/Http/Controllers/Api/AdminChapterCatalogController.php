@@ -134,14 +134,17 @@ class AdminChapterCatalogController extends Controller
             });
         }
 
-        // Sorting
+        // Sorting (newest chapter first by default)
         $sortBy = $request->input('sort_by', 'chapter_number');
-        $sortDir = strtolower($request->input('sort_dir', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $sortDir = strtolower($request->input('sort_dir', 'desc')) === 'asc' ? 'asc' : 'desc';
 
         if (in_array($sortBy, ['id', 'chapter_number', 'views_count', 'created_at', 'updated_at', 'status'], true)) {
             $query->orderBy($sortBy, $sortDir);
+            if ($sortBy !== 'id') {
+                $query->orderBy('id', 'desc');
+            }
         } else {
-            $query->orderBy('chapter_number', 'asc');
+            $query->orderBy('chapter_number', 'desc')->orderBy('id', 'desc');
         }
 
         $perPage = min(max((int) $request->input('per_page', 20), 1), 100);

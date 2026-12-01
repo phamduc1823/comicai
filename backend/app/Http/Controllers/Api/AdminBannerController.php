@@ -26,8 +26,8 @@ class AdminBannerController extends Controller
             ->with(['comic' => function ($query) {
                 $query->select(['id', 'title', 'slug', 'cover_path', 'approval_status']);
             }])
-            ->orderBy('sort_order', 'asc')
-            ->orderBy('id', 'asc')
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
             ->get();
 
         return AdminBannerResource::collection($banners);
