@@ -25,7 +25,7 @@ class AdminAiSettingController extends Controller
 
     public function update(Request $request): JsonResponse
     {
-        $rules = ['features' => ['required', 'array']];
+        $rules = ['features' => ['required', 'array:'.implode(',', array_keys(AiFeatureSettings::FEATURES))]];
         foreach (array_keys(AiFeatureSettings::FEATURES) as $feature) {
             $rules["features.{$feature}"] = ['sometimes', 'array'];
             $rules["features.{$feature}.enabled"] = ["required_with:features.{$feature}", 'boolean'];

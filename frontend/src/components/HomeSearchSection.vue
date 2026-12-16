@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import ComicCard from '@/components/ComicCard.vue'
 import ShareRecipientModal from '@/components/chat/ShareRecipientModal.vue'
 import { CatalogService, type AiSearchResponse, type AiSearchStatus } from '@/services/catalogService'
+import { useWalletStore } from '@/stores/wallet'
 import { readAiResult, saveAiResult } from '@/utils/aiSearchCache'
 import {
   createClientRequestId,
@@ -593,6 +594,7 @@ async function fetchComics(page = currentPage.value) {
         saveAiResult(cacheOwner, signature, response)
         showAiResponse(response, page)
         aiCharged.value = response.meta?.charged ?? 0
+        if (aiCharged.value > 0) useWalletStore().fetchWallet(true)
         loadAiStatus()
       }
     } catch (error: unknown) {

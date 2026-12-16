@@ -3,7 +3,8 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ComicCard from '@/components/ComicCard.vue'
 import ShareRecipientModal from '@/components/chat/ShareRecipientModal.vue'
-import { CatalogService, type AiSearchResponse } from '@/services/catalogService'
+import { CatalogService, type AiSearchResponse, type AiSearchStatus } from '@/services/catalogService'
+import { useWalletStore } from '@/stores/wallet'
 import { readAiResult, saveAiResult } from '@/utils/aiSearchCache'
 import { getErrorMessage } from '@/services/httpClient'
 import { useAuthStore } from '@/stores/auth'
@@ -370,6 +371,8 @@ function parseRouteQuery() {
  */
 function onModeChange() {
   aiFallbackNotice.value = null
+  aiCharged.value = 0
+  loadAiStatus()
   applyFilters({ resetPage: true })
 }
 
@@ -386,6 +389,19 @@ function switchSearchMode(mode: 'normal' | 'ai') {
 let explicitSearch = false
 
 /** Put an AI answer (fresh or remembered) on screen. */
+// Free turns and price, shown under the search box before an AI search is charged.
+const aiStatus = ref<AiSearchStatus | null>(null)
+const aiCharged = ref(0)
+
+async function loadAiStatus() {
+  if (searchMode.value !== 'ai') return
+  try {
+    aiStatus.value = await CatalogService.aiSearchStatus()
+  } catch {
+    aiStatus.value = null
+  }
+}
+
 function showAiResponse(response: AiSearchResponse) {
   comics.value = response.data || []
   aiFallbackNotice.value = response.meta?.fallback_notice || null
@@ -409,6 +425,7 @@ async function fetchComics() {
   isLoading.value = true
   errorMessage.value = null
   aiFallbackNotice.value = null
+  aiCharged.value = 0
 
   // If AI search mode is active and there is a query string, invoke AI Search API
   if (searchMode.value === 'ai' && searchInput.value.trim()) {
@@ -438,6 +455,9 @@ async function fetchComics() {
 
       if (requestId === latestRequestId) {
         showAiResponse(response)
+        aiCharged.value = response.meta?.charged ?? 0
+        if (aiCharged.value > 0) useWalletStore().fetchWallet(true)
+        loadAiStatus()
       }
     } catch (error: unknown) {
       if (requestId === latestRequestId) {
@@ -601,6 +621,7 @@ watch(
 onMounted(async () => {
   document.addEventListener('click', onDocumentClick)
   parseRouteQuery()
+  loadAiStatus()
   await loadFilterOptions()
   fetchComics()
 })
@@ -682,6 +703,17 @@ onUnmounted(() => {
           <div v-if="isLoading && searchMode === 'ai'" class="ai-loading-indicator" role="status">
             <span class="ai-sparkle"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span> Đang phân tích truy vấn và đối chiếu ngữ nghĩa trong thư viện...
           </div>
+
+          <p v-if="searchMode === 'ai' && aiStatus" class="ai-quota-line" data-test="ai-quota">
+            <template v-if="aiStatus.free_remaining > 0">
+              Còn <strong>{{ aiStatus.free_remaining }}</strong> lượt miễn phí, sau đó {{ aiStatus.price }} Coin/lượt.
+            </template>
+            <template v-else-if="aiStatus.balance !== null">
+              Đã hết lượt miễn phí · Lượt này <strong>{{ aiStatus.price }} Coin</strong> · Số dư {{ aiStatus.balance }} Coin.
+            </template>
+            <template v-else>Đã hết lượt miễn phí. Đăng nhập để tìm tiếp với {{ aiStatus.price }} Coin/lượt.</template>
+            <span v-if="aiCharged > 0"> Vừa trừ {{ aiCharged }} Coin.</span>
+          </p>
 
           <!-- AI Fallback Alert -->
           <div v-if="aiFallbackNotice && searchMode === 'ai'" class="ai-fallback-alert" role="alert">
@@ -1945,5 +1977,11 @@ onUnmounted(() => {
 
 .page-indicator strong {
   color: var(--color-primary);
+}
+
+.ai-quota-line {
+  margin-top: var(--spacing-xs);
+  font-size: var(--font-size-xs);
+  color: var(--color-text-secondary);
 }
 </style>
