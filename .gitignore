@@ -127,8 +127,6 @@ Thumbs.db
 # ------------------------------------------------------------------------------
 # 6. Internal Documentation & Agent Instructions (Loại trừ tài liệu nội bộ)
 # ------------------------------------------------------------------------------
-/AI/*
-# Tài liệu đã được theo dõi trong Git trước khi chuyển vào AI/
-!/AI/docs/
-!/AI/BLUETOON_SYSTEM_CONTEXT.md
+# Local project documentation and reports
+/AI/docs/
 /AGENTS.md
