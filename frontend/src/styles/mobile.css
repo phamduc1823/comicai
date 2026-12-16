@@ -1,0 +1,198 @@
+/*
+ * Điều chỉnh chung cho điện thoại. Style riêng của từng trang vẫn đặt trong component;
+ * ở đây chỉ có những quy tắc áp dụng cho mọi màn hình nhỏ.
+ */
+@media (max-width: 900px) {
+  /* Bảng nhiều cột: vuốt ngang bên trong khung, không ép chữ và không làm tràn trang. */
+  :has(> table) {
+    /* Nhãn ẩn (position: absolute) trong bảng phải bị giữ trong khung cuộn. */
+    position: relative;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  table:not(.mini-table, .rate-table) {
+    min-width: 720px;
+  }
+
+  .mini-table {
+    min-width: 420px;
+  }
+
+  /* Flex/grid con được phép co lại thay vì đẩy trang rộng ra. */
+  .search-form,
+  .search-input {
+    min-width: 0;
+  }
+
+  table th,
+  table td {
+    padding: 10px 12px !important;
+  }
+
+  table th,
+  table td :is(span, strong, a, button) {
+    white-space: nowrap;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  /* iOS tự phóng to trang khi ô nhập có cỡ chữ dưới 16px. */
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Thanh tìm kiếm: chọn chế độ và nút tìm xuống dòng riêng. */
+  .search-form {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    border-radius: var(--radius-lg) !important;
+    padding: 8px 10px !important;
+  }
+
+  .search-form .search-mode-container {
+    flex-basis: 100%;
+    border-right: none;
+    margin-right: 0;
+  }
+
+  .search-form .search-input {
+    flex: 1 1 0;
+  }
+
+  .search-form button[type='submit'] {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+
+/* Header điện thoại có hai hàng nên trang chat phải trừ đúng chiều cao. */
+@media (max-width: 840px) {
+  .chat-page-container {
+    height: calc(100dvh - 104px) !important;
+  }
+
+  .sidebar-wrapper .conversation-sidebar {
+    width: 100% !important;
+    border-right: none !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Thanh trên của Trang quản trị và Kênh sáng tác: chỉ giữ tên mục đang xem và biểu tượng. */
+  .topbar-breadcrumb .breadcrumb-root,
+  .topbar-breadcrumb .breadcrumb-separator,
+  .topbar-right .topbar-link span {
+    display: none;
+  }
+
+  .admin-topbar {
+    padding: 0 12px !important;
+  }
+
+  .admin-content {
+    padding: 14px 12px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Thanh công cụ, bộ lọc, phân trang: xuống dòng thay vì tràn ra ngoài. */
+  :is(.toolbar, .toolbar-card, .filters-row, .tab-filter-row, .filter-tabs, .filter-actions,
+      .pagination-bar, .pagination-buttons, .pagination-controls, .pagination-nav,
+      .header-actions, .form-actions, .card-actions, .footer-actions, .selection-actions,
+      .chapters-toolbar, .chapters-selection-toolbar) {
+    flex-wrap: wrap !important;
+    row-gap: 8px;
+  }
+
+  :is(.toolbar, .filters-row) :is(.filter-item, .filter-field, .filter-select-wrap) {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  :is(.toolbar, .filters-row) select {
+    flex: 1;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .filter-label {
+    white-space: nowrap;
+  }
+
+  :is(.tabs-nav, .tabs-container) {
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  /* Hộp thoại: nằm gọn trong màn hình và cuộn được bên trong. */
+  :is([role='dialog'], .modal-card, .modal-content, .modal-container, .detail-card) {
+    max-width: calc(100vw - 24px) !important;
+    max-height: 90dvh;
+    overflow-y: auto;
+  }
+}
+
+/* Cột lưới mặc định không co nhỏ hơn bảng bên trong, làm cả trang rộng ra. */
+@media (max-width: 900px) {
+  .broadcast-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  :is(.search-wrap, .filter-group) {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .filter-group select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .admin-content > *,
+  .admin-content > * > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Đầu trang: nút xuống dòng dưới tiêu đề thay vì bị ép hẹp. */
+  .page-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .page-header > div:first-child {
+    flex: 1 1 100%;
+  }
+}
+
+/* Menu trái mở trên điện thoại phải nằm trên thanh đầu trang (z-index 200), nếu không bị che mất phần trên. */
+@media (max-width: 900px) {
+  .admin-layout .sidebar-backdrop {
+    z-index: 205 !important;
+  }
+
+  .admin-sidebar {
+    z-index: 210 !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .creator-layout .sidebar-backdrop {
+    z-index: 205 !important;
+  }
+
+  .studio-sidebar {
+    z-index: 210 !important;
+  }
+}

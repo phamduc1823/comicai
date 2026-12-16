@@ -1284,6 +1284,76 @@ async function handleDropdownLogout() {
   }
 }
 
+@media (max-width: 840px) {
+  .header-container {
+    height: 62px;
+    padding-left: var(--spacing-sm);
+    padding-right: var(--spacing-sm);
+    gap: var(--spacing-sm);
+  }
+
+  .header-main-nav {
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .brand-logo-img {
+    height: 32px;
+    max-width: 105px;
+  }
+
+  .nav-links {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px;
+    gap: 6px;
+  }
+
+  .nav-links::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-link {
+    padding: 4px 8px;
+    font-size: 15px;
+  }
+
+  .btn-auth,
+  .btn-logout {
+    font-size: 15px;
+    height: 32px;
+    padding: 0 10px;
+  }
+}
+
+/* Điện thoại: logo và tài khoản ở hàng trên, menu chính xuống hàng dưới để không bị ép mất. */
+@media (max-width: 840px) {
+  .header-container {
+    flex-wrap: wrap;
+    height: auto;
+    justify-content: space-between;
+    row-gap: 0;
+    padding-top: 8px;
+  }
+
+  .header-main-nav {
+    display: contents;
+  }
+
+  .nav-links {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: space-around;
+    padding: 4px 0;
+  }
+
+  .nav-link {
+    padding: 8px 6px;
+  }
+}
+
 @media (max-width: 640px) {
   .user-details {
     display: none;
