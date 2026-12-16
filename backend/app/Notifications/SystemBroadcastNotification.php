@@ -15,7 +15,9 @@ class SystemBroadcastNotification extends Notification
         public string $message,
         public string $broadcastType = 'announcement',
         public ?string $actionUrl = '/',
-        public ?User $admin = null
+        public ?User $admin = null,
+        public ?string $broadcastId = null,
+        public ?string $audience = null
     ) {}
 
     /**
@@ -52,6 +54,8 @@ class SystemBroadcastNotification extends Notification
             ],
             'is_broadcast' => true,
             'broadcast_type' => $this->broadcastType,
+            'broadcast_id' => $this->broadcastId,
+            'target_audience' => $this->audience,
         ];
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class AdminBroadcastNotificationController extends Controller
@@ -42,7 +43,9 @@ class AdminBroadcastNotificationController extends Controller
             $validated['message'],
             $broadcastType,
             $actionUrl,
-            $admin
+            $admin,
+            (string) Str::uuid(),
+            $validated['target_audience']
         );
 
         $recipientsCount = 0;
@@ -73,25 +76,53 @@ class AdminBroadcastNotificationController extends Controller
     }
 
     /**
-     * List recent broadcast notifications history.
+     * Broadcast history: one entry per send, not one per recipient.
      */
     public function history(Request $request): JsonResponse
     {
-        $query = DatabaseNotification::query()
+        $broadcasts = [];
+        $rows = DatabaseNotification::query()
             ->where('type', SystemBroadcastNotification::class)
-            ->latest('created_at');
+            ->latest('created_at')
+            ->select(['id', 'data', 'read_at', 'created_at'])
+            ->cursor();
+
+        foreach ($rows as $row) {
+            $data = $row->data;
+            // Older rows carry no broadcast id: the same text sent in the same minute is one send.
+            $key = $data['broadcast_id'] ?? md5(json_encode([
+                $data['title'] ?? '', $data['body'] ?? '', $data['broadcast_type'] ?? '',
+                $row->created_at?->format('Y-m-d H:i'),
+            ]));
+
+            $broadcasts[$key] ??= [
+                'id' => $row->id,
+                'title' => $data['title'] ?? 'Thông báo hệ thống',
+                'body' => $data['body'] ?? '',
+                'broadcast_type' => $data['broadcast_type'] ?? 'announcement',
+                'target_audience' => $data['target_audience'] ?? null,
+                'action_url' => $data['target']['url'] ?? '/',
+                'sender_name' => $data['actor']['name'] ?? null,
+                'created_at' => $row->created_at?->toISOString(),
+                'recipients_count' => 0,
+                'read_count' => 0,
+            ];
+            $broadcasts[$key]['recipients_count']++;
+            $broadcasts[$key]['read_count'] += $row->read_at ? 1 : 0;
+        }
 
         $perPage = min(max((int) $request->input('per_page', 20), 1), 100);
-        $paginated = $query->paginate($perPage);
+        $page = max((int) $request->input('page', 1), 1);
+        $total = count($broadcasts);
 
         return response()->json([
             'status' => 'success',
-            'data' => $paginated->items(),
+            'data' => array_slice(array_values($broadcasts), ($page - 1) * $perPage, $perPage),
             'meta' => [
-                'current_page' => $paginated->currentPage(),
-                'last_page' => $paginated->lastPage(),
-                'per_page' => $paginated->perPage(),
-                'total' => $paginated->total(),
+                'current_page' => $page,
+                'last_page' => max((int) ceil($total / $perPage), 1),
+                'per_page' => $perPage,
+                'total' => $total,
             ],
         ]);
     }

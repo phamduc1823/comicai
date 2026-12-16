@@ -19,6 +19,21 @@ const formErrors = ref<Record<string, string>>({})
 // History State
 const history = ref<AdminBroadcastHistoryItem[]>([])
 const isLoadingHistory = ref(false)
+const selected = ref<AdminBroadcastHistoryItem | null>(null)
+
+const TYPE_LABELS: Record<string, string> = {
+  announcement: 'Thông báo chung',
+  maintenance: 'Bảo trì',
+  promotion: 'Khuyến mãi / Sự kiện',
+  update: 'Cập nhật tính năng',
+}
+const AUDIENCE_LABELS: Record<string, string> = {
+  all: 'Toàn bộ người dùng',
+  readers: 'Người đọc',
+  creators: 'Người sáng tác',
+}
+const typeLabel = (type: string) => TYPE_LABELS[type] ?? type
+const audienceLabel = (audience: string | null) => (audience ? AUDIENCE_LABELS[audience] ?? audience : 'Không ghi lại')
 
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 function showToast(text: string, type: 'success' | 'error' = 'success') {
@@ -94,15 +109,15 @@ onMounted(() => {
     <div class="admin-broadcast-page">
     <!-- Toast -->
     <div v-if="toastMessage" class="toast-wrapper" :class="toastMessage.type" role="status">
-      <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
       <span class="toast-text">{{ toastMessage.text }}</span>
     </div>
 
     <!-- Header -->
     <header class="page-header">
       <div>
-        <h1 class="page-title">Thông Báo Hệ Thống (System Broadcasts)</h1>
-        <p class="page-subtitle">Gửi thông báo nội bộ trực tiếp đến chuông thông báo (Notification Bell) của độc giả và tác giả.</p>
+        <h1 class="page-title">Thông Báo Hệ Thống</h1>
+        <p class="page-subtitle">Gửi thông báo nội bộ trực tiếp đến chuông thông báo của người đọc và tác giả.</p>
       </div>
     </header>
 
@@ -139,10 +154,10 @@ onMounted(() => {
             <div class="form-group flex-1">
               <label class="form-label">Loại thông báo</label>
               <select v-model="broadcastType" class="form-select">
-                <option value="announcement">📢 Thông báo chung (Announcement)</option>
-                <option value="maintenance">🔧 Lịch bảo trì (Maintenance)</option>
-                <option value="promotion">🎁 Khuyến mãi / Sự kiện (Promotion)</option>
-                <option value="update">🚀 Bản cập nhật tính năng (Update)</option>
+                <option value="announcement">Thông báo chung</option>
+                <option value="maintenance">Lịch bảo trì</option>
+                <option value="promotion">Khuyến mãi / Sự kiện</option>
+                <option value="update">Bản cập nhật tính năng</option>
               </select>
             </div>
 
@@ -150,14 +165,14 @@ onMounted(() => {
               <label class="form-label">Đối tượng nhận</label>
               <select v-model="targetAudience" class="form-select">
                 <option value="all">Toàn bộ người dùng hoạt động (Tất cả)</option>
-                <option value="readers">Chỉ độc giả (Readers only)</option>
-                <option value="creators">Chỉ tác giả (Creators only)</option>
+                <option value="readers">Chỉ người đọc</option>
+                <option value="creators">Chỉ người sáng tác</option>
               </select>
             </div>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Đường dẫn điều hướng khi click (Action URL)</label>
+            <label class="form-label">Đường dẫn điều hướng khi bấm</label>
             <input
               v-model="actionUrl"
               type="text"
@@ -168,7 +183,7 @@ onMounted(() => {
 
           <div class="form-actions">
             <button type="submit" class="btn btn-primary" :disabled="isSending">
-              <span>{{ isSending ? 'Đang phát sóng...' : '🚀 Phát thông báo ngay' }}</span>
+              <span><template v-if="isSending">Đang phát sóng...</template><template v-else><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Phát thông báo ngay</template></span>
             </button>
           </div>
         </form>
@@ -176,19 +191,19 @@ onMounted(() => {
 
       <!-- Preview Panel -->
       <div class="preview-panel">
-        <h2 class="card-title">Xem trước hiển thị (Notification Preview)</h2>
+        <h2 class="card-title">Xem trước hiển thị</h2>
         <div class="notification-preview-card">
           <div class="preview-icon">
-            <span v-if="broadcastType === 'maintenance'">🔧</span>
-            <span v-else-if="broadcastType === 'promotion'">🎁</span>
-            <span v-else-if="broadcastType === 'update'">🚀</span>
-            <span v-else>📢</span>
+            <span v-if="broadcastType === 'maintenance'"><i class="fa-solid fa-wrench" aria-hidden="true"></i></span>
+            <span v-else-if="broadcastType === 'promotion'"><i class="fa-solid fa-gift" aria-hidden="true"></i></span>
+            <span v-else-if="broadcastType === 'update'"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
+            <span v-else><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span>
           </div>
           <div class="preview-content">
             <h4 class="preview-title">{{ title || 'Tiêu đề thông báo mẫu' }}</h4>
             <p class="preview-body">{{ message || 'Nội dung thông báo sẽ xuất hiện tại đây khi người dùng mở chuông thông báo trên thanh Navbar...' }}</p>
             <div class="preview-footer">
-              <span class="preview-badge">Admin Broadcast</span>
+              <span class="preview-badge">Thông báo từ quản trị viên</span>
               <span class="preview-time">Vừa xong</span>
             </div>
           </div>
@@ -209,27 +224,49 @@ onMounted(() => {
           <thead>
             <tr>
               <th>Tiêu đề</th>
-              <th>Nội dung</th>
-              <th>Loại</th>
+              <th>Gửi tới</th>
               <th>Thời gian phát</th>
+              <th><span class="sr-only">Thao tác</span></th>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="item in history" :key="item.id">
-              <td><strong>{{ item.data?.title || 'Thông báo hệ thống' }}</strong></td>
-              <td class="text-muted desc-text">{{ item.data?.body || '—' }}</td>
-              <td>
-                <span class="type-pill">{{ item.data?.broadcast_type || 'announcement' }}</span>
-              </td>
+            <tr v-for="item in history" :key="item.id" class="history-row" @click="selected = item">
+              <td><strong>{{ item.title }}</strong></td>
+              <td>{{ audienceLabel(item.target_audience) }} ({{ item.recipients_count }} người)</td>
               <td class="text-muted">{{ formatDate(item.created_at) }}</td>
+              <td><button type="button" class="btn-detail" @click.stop="selected = item">Xem chi tiết</button></td>
             </tr>
           </tbody>
         </table>
 
         <div v-else class="empty-state">
-          <span class="empty-icon">📭</span>
+          <span class="empty-icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
           <h3>Chưa có thông báo hệ thống nào</h3>
           <p>Lịch sử các lần phát sóng sẽ được lưu vết tại đây.</p>
+        </div>
+      </div>
+    </div>
+
+    <div v-if="selected" class="detail-overlay" @click.self="selected = null" @keydown.esc="selected = null">
+      <div class="detail-card" role="dialog" aria-modal="true" aria-label="Chi tiết thông báo">
+        <h2 class="card-title">{{ selected.title }}</h2>
+        <p class="detail-body">{{ selected.body }}</p>
+        <dl class="detail-list">
+          <dt>Loại</dt>
+          <dd>{{ typeLabel(selected.broadcast_type) }}</dd>
+          <dt>Gửi tới</dt>
+          <dd>{{ audienceLabel(selected.target_audience) }}</dd>
+          <dt>Số người nhận</dt>
+          <dd>{{ selected.recipients_count }} (đã đọc {{ selected.read_count }})</dd>
+          <dt>Người gửi</dt>
+          <dd>{{ selected.sender_name || '—' }}</dd>
+          <dt>Đường dẫn khi bấm</dt>
+          <dd>{{ selected.action_url }}</dd>
+          <dt>Thời gian phát</dt>
+          <dd>{{ formatDate(selected.created_at) }}</dd>
+        </dl>
+        <div class="form-actions">
+          <button type="button" class="btn btn-primary" autofocus @click="selected = null">Đóng</button>
         </div>
       </div>
     </div>
@@ -449,6 +486,78 @@ onMounted(() => {
   padding: 3px 8px;
   border-radius: 4px;
   font-size: 12px;
+}
+
+.history-row {
+  cursor: pointer;
+}
+
+.history-row:hover {
+  background: #273449;
+}
+
+.btn-detail {
+  background: none;
+  border: 1px solid #334155;
+  color: #38bdf8;
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.detail-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 1000;
+}
+
+.detail-card {
+  background: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 24px;
+  width: min(520px, 100%);
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.detail-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #0f172a;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  font-size: 14px;
+}
+
+.detail-list dt {
+  color: #94a3b8;
+}
+
+.detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .toast-wrapper {
