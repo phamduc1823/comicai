@@ -10,6 +10,8 @@ class AiProviderManager
 {
     public const SUPPORTED_FEATURES = [
         'search',
+        'chatbot',
+        'post_generator',
     ];
 
     public function __construct(
@@ -43,11 +45,9 @@ class AiProviderManager
             return false;
         }
 
-        if (! (bool) config("ai.features.{$feature}", false)) {
-            return false;
-        }
-
-        $settingEnabled = SystemSetting::get("ai.features.{$feature}.enabled", true);
+        // The admin switch wins; the .env flag is only the default until it is first saved.
+        $settingEnabled = SystemSetting::get("ai.features.{$feature}.enabled")
+            ?? config("ai.features.{$feature}", false);
 
         return filter_var($settingEnabled, FILTER_VALIDATE_BOOLEAN);
     }

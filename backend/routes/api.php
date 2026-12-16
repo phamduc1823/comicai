@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountProfileController;
 use App\Http\Controllers\Api\AdminBannerController;
+use App\Http\Controllers\Api\AdminAiSettingController;
 use App\Http\Controllers\Api\AdminBroadcastNotificationController;
 use App\Http\Controllers\Api\AdminChapterCatalogController;
 use App\Http\Controllers\Api\AdminChapterModerationController;
@@ -23,6 +24,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BannerController;
 use App\Http\Controllers\Api\ChapterController;
 use App\Http\Controllers\Api\ChapterUnlockController;
+use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\Api\ChatShareController;
 use App\Http\Controllers\Api\CoinPaymentOrderController;
 use App\Http\Controllers\Api\ComicController;
@@ -41,6 +43,7 @@ use App\Http\Controllers\Api\ErrorFeedbackController;
 use App\Http\Controllers\Api\GenreController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PostAssistantController;
 use App\Http\Controllers\Api\PostController;
 use App\Http\Controllers\Api\ReadingHistoryController;
 use App\Http\Controllers\Api\ReportController;
@@ -74,6 +77,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:30,1'])->post('/comics/{s
 Route::get('/comics/{slug}/chapters', [ChapterController::class, 'index']);
 Route::get('/comics/{slug}/chapters/{chapterNumber}', [ChapterController::class, 'show']);
 Route::get('/ai-search', [AiSearchController::class, 'search'])->middleware('throttle:ai-search');
+Route::get('/ai-search/status', [AiSearchController::class, 'status'])->middleware('throttle:60,1');
 
 // Community Public endpoints (no authentication required)
 Route::get('/community/rankings/top-liked', [CommunityRankingController::class, 'topLiked']);
@@ -177,6 +181,22 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/unread-count', [NotificationController::class, 'unreadCount'])->name('unread-count');
         Route::match(['post', 'patch'], '/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all')->middleware('throttle:60,1');
         Route::match(['post', 'patch'], '/{id}/read', [NotificationController::class, 'markAsRead'])->name('read')->middleware('throttle:60,1');
+    });
+
+    // Community post writer (CAI-AI-POST-P1): drafts only, never posts.
+    Route::prefix('ai/post-assistant')->name('ai.post-assistant.')->group(function () {
+        Route::get('/status', [PostAssistantController::class, 'status'])->name('status')->middleware('throttle:60,1,post-ai-read');
+        Route::post('/generate', [PostAssistantController::class, 'generate'])->name('generate')->middleware('throttle:6,1,post-ai-generate');
+    });
+
+    // Chatbot Assistant (CAI-CHATBOT-P1). Throttle prefixes keep these counters separate.
+    Route::prefix('chatbot')->name('chatbot.')->group(function () {
+        Route::get('/bootstrap', [ChatbotController::class, 'bootstrap'])->name('bootstrap')->middleware('throttle:60,1,chatbot-read');
+        Route::get('/system-assistant', [ChatbotController::class, 'systemAssistant'])->name('system')->middleware('throttle:60,1,chatbot-read');
+        Route::post('/system-assistant/query', [ChatbotController::class, 'query'])->name('system.query')->middleware('throttle:30,1,chatbot-query');
+        Route::get('/conversation', [ChatbotController::class, 'conversation'])->name('conversation')->middleware('throttle:60,1,chatbot-read');
+        Route::post('/message', [ChatbotController::class, 'message'])->name('message')->middleware('throttle:10,1,chatbot-message');
+        Route::delete('/conversation', [ChatbotController::class, 'destroyConversation'])->name('conversation.clear')->middleware('throttle:10,1,chatbot-clear');
     });
 
     // Coin Wallet & VIP Comic Purchase (Phase 5)
@@ -415,6 +435,12 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/coin-
     Route::get('/{id}', [AdminCoinPaymentOrderController::class, 'show']);
     Route::post('/{id}/confirm', [AdminCoinPaymentOrderController::class, 'confirm']);
     Route::post('/{id}/reject', [AdminCoinPaymentOrderController::class, 'reject']);
+});
+
+// Admin AI feature settings (strictly admin only)
+Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/settings/ai')->group(function () {
+    Route::get('/', [AdminAiSettingController::class, 'show']);
+    Route::put('/', [AdminAiSettingController::class, 'update']);
 });
 
 // Admin Payment Settings (strictly admin only)

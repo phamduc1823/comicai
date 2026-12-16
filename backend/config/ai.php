@@ -23,6 +23,8 @@ return [
 
     'features' => [
         'search' => (bool) env('AI_SEARCH_ENABLED', false),
+        'chatbot' => (bool) env('AI_CHATBOT_ENABLED', false),
+        'post_generator' => (bool) env('AI_POST_GENERATOR_ENABLED', false),
     ],
 
     'gemini' => [
@@ -50,7 +52,11 @@ return [
         // Explicit operation allowlist (only approved models may be invoked per purpose)
         'allowed_models' => [
             'generateContent' => [
+                'gemini-2.5-flash-lite',
+                'gemini-3.1-flash-lite',
                 'gemini-3.5-flash-lite',
+                'gemini-3-flash-preview',
+                'gemini-3.6-flash',
                 'gemini-3.8-flash',
                 'gemini-4-hydrogen',
             ],
@@ -114,18 +120,28 @@ return [
     'quota' => [
         'timezone' => env('AI_QUOTA_TIMEZONE', 'Asia/Ho_Chi_Minh'),
         'global_rpm' => [
+            'gemini-2.5-flash-lite' => 8,
+            'gemini-3.1-flash-lite' => 10,
+            'gemini-3-flash-preview' => 4,
+            'gemini-3.6-flash' => 4,
+            'gemini-4-hydrogen' => 4,
             'gemini-3.5-flash-lite' => 10,
             'gemini-3.8-flash' => 3,
             'gemini-embedding-001' => 40,
         ],
         'global_daily_cap' => [
+            'gemini-2.5-flash-lite' => 18,
+            'gemini-3.1-flash-lite' => 350,
+            'gemini-3-flash-preview' => 18,
+            'gemini-3.6-flash' => 18,
+            'gemini-4-hydrogen' => 18,
             'gemini-3.5-flash-lite' => 350,
             'gemini-3.8-flash' => 12,
             'gemini-embedding-001' => 700,
         ],
         'features' => [
             'search' => [
-                'free_daily_limit' => (int) env('AI_SEARCH_FREE_DAILY_LIMIT', 2),
+                'free_daily_limit' => (int) env('AI_SEARCH_FREE_DAILY_LIMIT', 1),
                 'rpm_limit' => (int) env('AI_SEARCH_USER_RPM', 3),
                 'ip_throttle_per_minute' => (int) env('AI_SEARCH_IP_THROTTLE', 20),
             ],
@@ -137,11 +153,89 @@ return [
     | AI Coin Billing Configuration (Phase 0 Skeleton — Unconfigured by Default)
     |--------------------------------------------------------------------------
     |
-    | Coin prices remain empty until explicitly approved by the project owner.
+    | Only owner-approved prices belong here. Chatbot: 2 Coin per paid message
+    | after the single free message of the day (CAI-CHATBOT-P1). Search: 5 Coin
+    | per AI search after the free one (CAI-AI-ADMIN-P1). Post writer:
+    | 5 Coin per generation after the free one of the day (CAI-AI-POST-P1).
     |
     */
     'billing' => [
-        'coin_prices' => [],
+        'coin_prices' => [
+            'search' => 5,
+            'chatbot' => 2,
+            'post_generator' => 5,
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Chatbot Assistant (CAI-CHATBOT-P1)
+    |--------------------------------------------------------------------------
+    */
+    'chatbot' => [
+        // Fallback chain, weakest first: when a model fails or is out of quota the next one is tried.
+        // The experimental model is skipped unless GEMINI_EXPERIMENTAL_ENABLED is true.
+        'models' => [
+            'gemini-2.5-flash-lite',
+            'gemini-3.1-flash-lite',
+            'gemini-3.5-flash-lite',
+            'gemini-3-flash-preview',
+            'gemini-3.6-flash',
+            'gemini-3.8-flash',
+            'gemini-4-hydrogen',
+        ],
+        // Seconds for one model, and for the whole chain (kept under PHP's 30s limit).
+        'timeout' => (int) env('AI_CHATBOT_TIMEOUT', 10),
+        'fallback_budget_seconds' => 25,
+        'max_message_length' => 500,
+        'max_output_tokens' => 1024,
+        // Model calls per user per day that end up not billed (off-topic / no data).
+        'max_unbilled_per_day' => 10,
+        // A request still "processing" after this long is considered dead and refunded.
+        'stale_after_seconds' => 180,
+        // Minimum number of ratings before a comic enters the average-rating ranking.
+        'min_ratings' => 3,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Community Post Writer (CAI-AI-POST-P1)
+    |--------------------------------------------------------------------------
+    */
+    'post_generator' => [
+        // Flash Lite only, tried in order when one fails or is out of quota.
+        'models' => ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'],
+        // Seconds for one model, and for the whole chain (kept under PHP's 30s limit).
+        'timeout' => (int) env('AI_POST_GENERATOR_TIMEOUT', 15),
+        'fallback_budget_seconds' => 25,
+        'max_topic_length' => 500,
+        // Allowed writing styles. Only these server-side instructions reach the system prompt.
+        'styles' => [
+            'natural' => ['label' => 'Tự nhiên, gần gũi', 'instruction' => 'Giọng văn tự nhiên, gần gũi như trò chuyện với bạn đọc.'],
+            'friendly' => ['label' => 'Thân thiện, vui vẻ', 'instruction' => 'Giọng văn thân thiện, vui vẻ, cởi mở.'],
+            'humorous' => ['label' => 'Hài hước, dí dỏm', 'instruction' => 'Giọng văn hài hước, dí dỏm, không chế giễu ai.'],
+            'professional' => ['label' => 'Chuyên nghiệp', 'instruction' => 'Giọng văn chuyên nghiệp, rõ ràng, mạch lạc.'],
+            'emotional' => ['label' => 'Cảm xúc, truyền cảm hứng', 'instruction' => 'Giọng văn giàu cảm xúc, truyền cảm hứng.'],
+            'review' => ['label' => 'Review, chia sẻ trải nghiệm', 'instruction' => 'Viết như bài review, chia sẻ cảm nhận; không khẳng định tình tiết không được cung cấp.'],
+            'promotion' => ['label' => 'Quảng bá, giới thiệu truyện', 'instruction' => 'Viết như bài giới thiệu truyện, mời mọi người đọc thử, không phóng đại.'],
+        ],
+        // Word limits (a Vietnamese word = one space-separated syllable).
+        // Accepted margin around them: 0.1 = 10%. Set 0 to enforce the limits exactly.
+        'length_tolerance' => 0.1,
+        'lengths' => [
+            'short' => ['label' => 'Ngắn (50–150 từ)', 'min' => 50, 'max' => 150, 'max_output_tokens' => 768],
+            'medium' => ['label' => 'Vừa (150–300 từ)', 'min' => 150, 'max' => 300, 'max_output_tokens' => 1280],
+            'long' => ['label' => 'Dài (300–600 từ)', 'min' => 300, 'max' => 600, 'max_output_tokens' => 2304],
+        ],
+        'ideas_max_output_tokens' => 1280,
+        // Refusals that cost nothing (off-topic) per user per day.
+        'max_unbilled_per_day' => 10,
+        // A request still "processing" after this long is considered dead and refunded.
+        'stale_after_seconds' => 180,
+        // A generated draft is kept (encrypted) only this long, to replay a retried request.
+        'result_ttl_minutes' => 60,
+        // Request rows (quota and billing state, no text) are deleted after this many days.
+        'request_retention_days' => 7,
     ],
 
     /*

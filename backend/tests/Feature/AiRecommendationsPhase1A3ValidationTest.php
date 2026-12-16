@@ -122,7 +122,7 @@ class AiRecommendationsPhase1A3ValidationTest extends TestCase
         $this->assertFalse($providerManager->isFeatureEnabled('recommendations'));
 
         $promptManager = app(PromptManager::class);
-        $this->assertSame(['query_understanding' => 'v1'], $promptManager->registeredTasks());
+        $this->assertSame(['query_understanding' => 'v1', 'comic_chat' => 'v1', 'post_writer' => 'v1'], $promptManager->registeredTasks());
 
         try {
             $promptManager->build('recommendations', ['comic_id' => 1]);
@@ -337,6 +337,7 @@ class AiRecommendationsPhase1A3ValidationTest extends TestCase
         $this->assertSame('AI_DISABLED', $directReserve['reason']);
 
         // 3. Verify the Search free quota remains completely untouched (2)
+        Config::set('ai.quota.features.search.free_daily_limit', 2);
         $this->assertSame(2, $quotaManager->getRemainingFreeDailyQuota('search', $this->readerA, '127.0.0.10'));
         $this->assertSame(0, AiUsageLog::count());
         $this->assertSame(0, Wallet::count());

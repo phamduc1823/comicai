@@ -437,6 +437,7 @@ class AiSearchPhase1A2ValidationTest extends TestCase
             Config::set('ai.quota.features.search.rpm_limit', 20);
 
             // Search Turn #3 exhausted (no approved coin pricing) -> HTTP 200 fallback, 0 extra Gemini calls
+            Config::set('ai.billing.coin_prices.search', null);
             $sentBeforeExhausted = count(Http::recorded());
             $this->actingAs($this->reader)
                 ->getJson('/api/ai-search?q=' . urlencode('Võ Thần') . '&mode=ai', [

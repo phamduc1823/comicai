@@ -34,6 +34,8 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="AI_ENABLED" value="false"/>
         <env name="AI_SEARCH_ENABLED" value="false"/>
+        <env name="AI_CHATBOT_ENABLED" value="false"/>
+        <env name="AI_POST_GENERATOR_ENABLED" value="false"/>
         <env name="AI_PROVIDER" value="gemini"/>
         <env name="GEMINI_API_KEY" value=""/>
         <env name="GEMINI_MODEL" value="gemini-3.5-flash-lite"/>

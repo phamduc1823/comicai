@@ -83,13 +83,13 @@ class AiFoundationPhase0Test extends TestCase
         $this->assertFalse($manager->isGloballyEnabled());
         $this->assertFalse($manager->isFeatureEnabled('search'));
 
-        // Search is the only supported feature
+        // Search and chatbot are the only supported features (CAI-CHATBOT-P1)
         Config::set('ai.enabled', true);
         Config::set('ai.features.search', false);
-        Config::set('ai.features.chatbot', true); // unsupported names stay disabled even when configured
+        Config::set('ai.features.ocr', true); // unsupported names stay disabled even when configured
         $this->assertTrue($manager->isGloballyEnabled());
         $this->assertFalse($manager->isFeatureEnabled('search'));
-        foreach (['chatbot', 'ocr', 'moderation', 'writer', 'summary'] as $removedFeature) {
+        foreach (['ocr', 'moderation', 'writer', 'summary'] as $removedFeature) {
             $this->assertFalse($manager->isFeatureEnabled($removedFeature));
         }
 

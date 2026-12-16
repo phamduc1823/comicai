@@ -162,13 +162,16 @@ class AiQuotaManager
                 return $this->deny('AI_QUOTA_POLICY_UNCONFIGURED', $feature, $actorHash, 403, false);
             }
 
-            $userDailyKey = "ai:daily:actor:{$feature}:{$actorHash}:{$today}";
+            [$userDailyKey, $userExpiresAt] = $this->freeCounter($feature, $actorHash);
             $userUsed = (int) Cache::get($userDailyKey, 0);
 
             if ($userUsed < $freeDailyLimit) {
                 $reservationId = (string) Str::uuid();
 
-                Cache::put($userDailyKey, $userUsed + 1, $expiresAt);
+                Cache::put($userDailyKey, $userUsed + 1, $userExpiresAt);
+                if ($userUsed === 0) {
+                    Cache::put("{$userDailyKey}:until", $userExpiresAt->toIso8601String(), $userExpiresAt);
+                }
                 Cache::put($globalDailyKey, $globalUsed + 1, $expiresAt);
                 Cache::put($this->reservationKey($reservationId), [
                     'state' => 'reserved',
@@ -177,6 +180,7 @@ class AiQuotaManager
                     'model' => $model,
                     'actor_hash' => $actorHash,
                     'user_daily_key' => $userDailyKey,
+                    'user_expires_at' => $userExpiresAt->toIso8601String(),
                     'global_daily_key' => $globalDailyKey,
                     'idem_cache_key' => $idemCacheKey,
                     'expires_at' => $expiresAt->toIso8601String(),
@@ -405,7 +409,7 @@ class AiQuotaManager
                 if (($record['mode'] ?? null) === 'free' && ! empty($record['user_daily_key'])) {
                     $currentUserUsed = (int) Cache::get($record['user_daily_key'], 0);
                     if ($currentUserUsed > 0) {
-                        Cache::put($record['user_daily_key'], $currentUserUsed - 1, $ttlTarget);
+                        Cache::put($record['user_daily_key'], $currentUserUsed - 1, CarbonImmutable::parse($record['user_expires_at'] ?? $ttlTarget));
                     }
                 }
 
@@ -442,10 +446,28 @@ class AiQuotaManager
         }
 
         $actorHash = $this->buildActorKeyHash($user, $ipAddress);
-        $today = $this->quotaDateString();
-        $used = (int) Cache::get("ai:daily:actor:{$feature}:{$actorHash}:{$today}", 0);
+        [$key] = $this->freeCounter($feature, $actorHash);
 
-        return max(0, $limit - $used);
+        return max(0, $limit - (int) Cache::get($key, 0));
+    }
+
+    /**
+     * Cache key of an actor's used free turns and when it expires: end of day, or a window of
+     * free_reset_hours starting at the first use.
+     *
+     * @return array{0:string,1:CarbonImmutable}
+     */
+    protected function freeCounter(string $feature, string $actorHash): array
+    {
+        $hours = max(0, (int) SystemSetting::get("ai.quota.features.{$feature}.free_reset_hours", 0));
+        if ($hours === 0) {
+            return ["ai:daily:actor:{$feature}:{$actorHash}:{$this->quotaDateString()}", $this->quotaEndOfDay()];
+        }
+
+        $key = "ai:window:actor:{$feature}:{$actorHash}";
+        $until = Cache::get("{$key}:until");
+
+        return [$key, $until ? CarbonImmutable::parse($until) : $this->quotaNow()->addHours($hours)];
     }
 
     public function getFeatureFreeDailyLimit(string $feature): ?int

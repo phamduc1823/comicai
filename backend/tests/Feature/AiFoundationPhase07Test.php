@@ -152,6 +152,7 @@ class AiFoundationPhase07Test extends TestCase
         $this->assertSame(0, $res1['remaining_free_today']);
 
         // 2. Free quota exhausted & no approved Coin price -> denied cleanly
+        Config::set('ai.billing.coin_prices.search', null);
         $resDenied = $coordinator->execute(
             feature: 'search',
             modelRole: 'default_text',

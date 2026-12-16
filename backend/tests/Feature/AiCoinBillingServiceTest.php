@@ -34,6 +34,7 @@ class AiCoinBillingServiceTest extends TestCase
             'withdrawable_balance' => 0,
         ]);
 
+        \Illuminate\Support\Facades\Config::set('ai.billing.coin_prices.search', null);
         $billing = app(AiCoinBillingServiceInterface::class);
         $this->assertNull($billing->getApprovedPrice('search'));
         $this->assertFalse($billing->hasSufficientCoins($user, 'search'));

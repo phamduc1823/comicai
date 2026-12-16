@@ -6,6 +6,7 @@ use App\Services\AI\Contracts\AiClientInterface;
 use App\Services\AI\DTO\AiRequestOptions;
 use App\Services\AI\DTO\AiResponse;
 use App\Services\AI\Exceptions\AiNonRetryableException;
+use App\Services\AI\Exceptions\AiProviderReasonException;
 use App\Services\AI\Exceptions\AiTransientException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
@@ -101,7 +102,8 @@ class GeminiClient implements AiClientInterface
                             $telemetryContext
                         );
 
-                        throw new AiNonRetryableException(
+                        throw new AiProviderReasonException(
+                            $promptBlockReason,
                             "Gemini chặn prompt đầu vào ({$promptBlockReason}).",
                             422,
                             'AI_SAFETY_BLOCKED'
@@ -137,7 +139,8 @@ class GeminiClient implements AiClientInterface
                             $telemetryContext
                         );
 
-                        throw new AiNonRetryableException(
+                        throw new AiProviderReasonException(
+                            $finishReason,
                             "Gemini chặn phản hồi đầu ra ({$finishReason}).",
                             422,
                             'AI_SAFETY_BLOCKED'
@@ -517,7 +520,9 @@ class GeminiClient implements AiClientInterface
             'error_code' => $errorCode,
         ]);
 
-        throw new AiNonRetryableException(
+        // Google's machine-readable error reason, e.g. API_KEY_INVALID (sent with HTTP 400).
+        throw new AiProviderReasonException(
+            (string) collect((array) $response->json('error.details'))->pluck('reason')->first(fn ($reason) => is_string($reason)),
             "Gemini API client error (HTTP {$status}).",
             $status,
             $errorCode
