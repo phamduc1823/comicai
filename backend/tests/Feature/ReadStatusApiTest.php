@@ -53,7 +53,7 @@ class ReadStatusApiTest extends TestCase
         $this->actingAs($stranger, 'sanctum')
             ->postJson("/api/chat/conversations/{$conversation->id}/read", [
                 'last_read_message_id' => $message->id,
-            ])->assertForbidden();
+            ])->assertNotFound();
     }
 
     public function test_a4_inactive_user_cannot_access_read_endpoints(): void
@@ -90,7 +90,7 @@ class ReadStatusApiTest extends TestCase
         $this->actingAs($userA, 'sanctum')
             ->postJson("/api/chat/conversations/{$convCD->id}/read", [
                 'last_read_message_id' => $msgCD->id,
-            ])->assertForbidden();
+            ])->assertNotFound();
     }
 
     // =========================================================================

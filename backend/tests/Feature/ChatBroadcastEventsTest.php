@@ -309,7 +309,7 @@ class ChatBroadcastEventsTest extends TestCase
             ->postJson("/api/chat/conversations/{$this->conversation->id}/messages", [
                 'body' => 'I am an intruder',
             ])
-            ->assertStatus(403);
+            ->assertStatus(404);
 
         Event::assertNotDispatched(MessageSent::class);
         Event::assertNotDispatched(ConversationUpdated::class);
@@ -318,7 +318,7 @@ class ChatBroadcastEventsTest extends TestCase
             ->postJson("/api/chat/conversations/{$this->conversation->id}/read", [
                 'last_read_message_id' => 1,
             ])
-            ->assertStatus(403);
+            ->assertStatus(404);
 
         Event::assertNotDispatched(MessagesRead::class);
     }

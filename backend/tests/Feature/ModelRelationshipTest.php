@@ -363,10 +363,7 @@ class ModelRelationshipTest extends TestCase
         $this->assertEquals(0, $chapter->views_count);
     }
 
-    /**
-     * Test Chapter chapter_number preserves exact decimal(6,2) format without precision loss.
-     */
-    public function test_decimal_chapter_number_exact_precision(): void
+    public function test_chapter_number_is_stored_as_integer(): void
     {
         $comic = Comic::create([
             'title' => 'Truyện Số Thập Phân',
@@ -375,7 +372,7 @@ class ModelRelationshipTest extends TestCase
             'cover_path' => 'comics/covers/g.webp',
         ]);
 
-        $testNumbers = ['1.00', '2.50', '10.25', '100.05', '999.99'];
+        $testNumbers = [1, 2, 10, 100, 999];
 
         foreach ($testNumbers as $index => $num) {
             $chapter = Chapter::create([
@@ -386,9 +383,9 @@ class ModelRelationshipTest extends TestCase
 
             $chapter->refresh();
 
-            // Must preserve exactly 2 decimal places and not truncate trailing zeroes
+            // Số chương là số nguyên do hệ thống tự đánh
             $this->assertSame($num, $chapter->chapter_number);
-            $this->assertIsString($chapter->chapter_number);
+            $this->assertIsInt($chapter->chapter_number);
         }
     }
 

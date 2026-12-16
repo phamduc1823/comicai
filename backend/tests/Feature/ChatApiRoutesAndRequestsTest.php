@@ -193,7 +193,7 @@ class ChatApiRoutesAndRequestsTest extends TestCase
 
         $validator = Validator::make([
             'body' => 'Hello',
-            'type' => 'image', // Not allowed in MVP
+            'type' => 'video', // Không nằm trong danh sách cho phép
         ], $request->rules(), $request->messages());
 
         $this->assertTrue($validator->fails());

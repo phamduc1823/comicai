@@ -428,7 +428,9 @@ class CreatorManagementPhase1Test extends TestCase
     public function test_migration_rollback_runs_cleanly(): void
     {
         $exitCode = \Illuminate\Support\Facades\Artisan::call('migrate:rollback', [
-            '--step' => 1,
+            '--path' => 'database/migrations/2026_11_25_000002_create_creator_management_tables.php',
+            // Lấy mọi batch: test chat chạy trước có thể đã migrate lại thành batch mới
+            '--step' => 1000,
         ]);
 
         $this->assertEquals(0, $exitCode);
