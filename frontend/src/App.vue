@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import FloatingChatbot from '@/components/chatbot/FloatingChatbot.vue'
 import DefaultLayout from '@/layouts/DefaultLayout.vue'
 </script>
 
@@ -6,4 +7,5 @@ import DefaultLayout from '@/layouts/DefaultLayout.vue'
   <DefaultLayout>
     <RouterView />
   </DefaultLayout>
+  <FloatingChatbot />
 </template>
