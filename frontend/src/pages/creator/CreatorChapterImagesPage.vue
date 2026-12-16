@@ -21,8 +21,8 @@ const chapterId = computed(() => {
   return Array.isArray(param) ? param[0] : param
 })
 
-// Runtime environment limits (PHP ini defaults: upload_max_filesize=2M, post_max_size=8M)
-const RUNTIME_MAX_FILE_SIZE = 2 * 1024 * 1024 // 2MB
+// Matches UploadChapterImagesRequest (max:10240); PHP needs upload_max_filesize >= 10M, post_max_size >= 32M
+const MAX_FILE_SIZE = 10 * 1024 * 1024 // 10MB
 const BATCH_UPLOAD_SIZE = 3 // 3 files per request batch
 
 // Component state
@@ -206,7 +206,7 @@ function handleFileInputChange(e: Event) {
 }
 
 /**
- * Validate files against supported types and the PHP runtime limit (2MB)
+ * Validate files against supported types and the 10MB limit
  */
 function processSelectedFiles(files: File[]) {
   if (!isEditable.value || isUploading.value) return
@@ -237,11 +237,11 @@ function processSelectedFiles(files: File[]) {
       continue
     }
 
-    // Check PHP runtime upload_max_filesize limit (2MB)
-    if (file.size > RUNTIME_MAX_FILE_SIZE) {
+    // Per-file size limit
+    if (file.size > MAX_FILE_SIZE) {
       const sizeMB = (file.size / (1024 * 1024)).toFixed(2)
       uploadErrors.value.push(
-        `Tệp "${file.name}" (${sizeMB} MB) vượt quá giới hạn 2MB của máy chủ (upload_max_filesize). Vui lòng nén ảnh hoặc chọn tệp nhỏ hơn 2MB.`
+        `Tệp "${file.name}" (${sizeMB} MB) vượt quá giới hạn 10MB. Vui lòng nén ảnh hoặc chọn tệp nhỏ hơn.`
       )
       continue
     }
@@ -255,7 +255,7 @@ function processSelectedFiles(files: File[]) {
 }
 
 /**
- * Execute sequential batch upload to prevent hitting post_max_size (8MB)
+ * Execute sequential batch upload to prevent hitting post_max_size
  * and preserve partial successes if a later batch fails.
  */
 async function executeBatchUpload(files: File[]) {
@@ -766,7 +766,7 @@ watch(
                   }}
                 </h3>
                 <p class="dropzone-sub-label">
-                  Hỗ trợ JPG, PNG, WebP • Tối đa 2MB mỗi ảnh (theo giới hạn runtime PHP) • Tải theo lô an toàn
+                  Hỗ trợ JPG, PNG, WebP • Tối đa 10MB mỗi ảnh • Tải theo lô an toàn
                 </p>
               </div>
 
