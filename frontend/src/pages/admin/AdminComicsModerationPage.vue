@@ -536,7 +536,7 @@ onUnmounted(() => {
           aria-live="polite"
         >
           <span class="toast-icon" aria-hidden="true">
-            {{ toastMessage.type === 'success' ? '✓' : '⚠️' }}
+            <i :class="toastMessage.type === 'success' ? 'fa-solid fa-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i>
           </span>
           <span class="toast-text">{{ toastMessage.text }}</span>
           <button
@@ -545,7 +545,7 @@ onUnmounted(() => {
             aria-label="Đóng thông báo"
             @click="dismissToast"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
@@ -567,7 +567,7 @@ onUnmounted(() => {
             aria-label="Tải lại danh sách"
             @click="loadModerationComics"
           >
-            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true">🔄</span>
+            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>Làm mới</span>
           </button>
         </div>
@@ -611,7 +611,7 @@ onUnmounted(() => {
 
         <!-- Search Input -->
         <div class="search-box">
-          <span class="search-icon" aria-hidden="true">🔍</span>
+          <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
           <input
             v-model="searchInput"
             type="text"
@@ -626,14 +626,14 @@ onUnmounted(() => {
             aria-label="Xóa từ khóa tìm kiếm"
             @click="clearSearch"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </div>
 
       <!-- Error State -->
       <div v-if="generalError" class="error-banner" role="alert">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="error-message">
           <p class="error-text">{{ generalError }}</p>
         </div>
@@ -656,7 +656,7 @@ onUnmounted(() => {
 
         <!-- Empty State -->
         <div v-else-if="comics.length === 0" class="empty-state">
-          <div class="empty-icon" aria-hidden="true">📚</div>
+          <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox" aria-hidden="true"></i></div>
           <h3 class="empty-title">Không có truyện nào trong hàng đợi</h3>
           <p v-if="debouncedQuery" class="empty-desc">
             Không tìm thấy truyện nào khớp với từ khóa "<strong>{{ debouncedQuery }}</strong>".
@@ -711,7 +711,7 @@ onUnmounted(() => {
                         loading="lazy"
                       />
                       <div v-else class="thumb-fallback">
-                        <span>📖</span>
+                        <span><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
                       </div>
                     </div>
                     <div class="comic-text-meta">
@@ -763,7 +763,7 @@ onUnmounted(() => {
                       v-if="item.approval_status === 'pending'"
                       class="request-pill pill-new"
                     >
-                      <span class="dot-indicator dot-pending" aria-hidden="true">●</span>
+                      <span class="dot-indicator dot-pending" aria-hidden="true"><i class="fa-solid fa-circle" aria-hidden="true"></i></span>
                       <span>Truyện mới</span>
                     </span>
 
@@ -772,7 +772,7 @@ onUnmounted(() => {
                       v-else-if="item.approval_status === 'approved' && item.has_pending_changes"
                       class="request-pill pill-changes"
                     >
-                      <span class="dot-indicator dot-changes" aria-hidden="true">●</span>
+                      <span class="dot-indicator dot-changes" aria-hidden="true"><i class="fa-solid fa-circle" aria-hidden="true"></i></span>
                       <span>Bản chỉnh sửa</span>
                     </span>
 
@@ -878,7 +878,7 @@ onUnmounted(() => {
               :disabled="paginationMeta.current_page <= 1 || isLoading"
               @click="goToPage(paginationMeta.current_page - 1)"
             >
-              ← Trước
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
             </button>
 
             <span class="current-page-badge">
@@ -891,7 +891,7 @@ onUnmounted(() => {
               :disabled="paginationMeta.current_page >= paginationMeta.last_page || isLoading"
               @click="goToPage(paginationMeta.current_page + 1)"
             >
-              Sau →
+              Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -952,19 +952,19 @@ onUnmounted(() => {
             :disabled="isApproveSubmitting"
             aria-label="Đóng modal"
             @click="handleCancelApprove"
-          >✕</button>
+          ><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
 
         <div class="modal-body-scroll-custom">
           <div v-if="isLoadingPendingChapters" class="chapters-loading-box">
-            <span class="spinner-icon">⏳</span> Đang tải danh sách chương chờ duyệt...
+            <span class="spinner-icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span> Đang tải danh sách chương chờ duyệt...
           </div>
 
           <div v-else-if="pendingChaptersForApprove.length === 0" class="empty-chapters-note">
-            <span class="note-icon">ℹ️</span>
+            <span class="note-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
             <div>
               <strong>Không có chương nào đang ở trạng thái Chờ duyệt.</strong>
-              <p>Xác nhận sẽ chuyển trạng thái bộ truyện sang Đã duyệt (Approved) để Creator có thể bắt đầu đăng chương.</p>
+              <p>Xác nhận sẽ chuyển trạng thái bộ truyện sang Đã duyệt để người sáng tác có thể bắt đầu đăng chương.</p>
             </div>
           </div>
 

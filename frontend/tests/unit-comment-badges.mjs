@@ -85,8 +85,8 @@ describe('CAI-COMMENT-01: Context-aware Role Badges in Comments Suite', () => {
     )
     assert.match(
       commentItemFile,
-      /Tác giả\s*✍️/,
-      'Badge text must remain "Tác giả ✍️"'
+      />\s*Tác giả\s*<\/span>/,
+      'Badge text must remain "Tác giả" without an icon'
     )
     assert.match(
       commentItemFile,

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel as toRoleLabel } from '@/utils/labels'
 import { ref, computed, toRef, watch, onMounted, onUnmounted } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -95,20 +96,12 @@ const userInitials = computed(() => {
   return name ? name.charAt(0).toUpperCase() : 'U'
 })
 
-const roleLabel = computed(() => {
-  switch (authStore.userRole) {
-    case 'admin':
-      return 'Quản trị viên'
-    case 'creator':
-      return 'Tác giả'
-    case 'reader':
-    default:
-      return 'Độc giả'
-  }
-})
+const roleLabel = computed(() => toRoleLabel(authStore.userRole || 'reader'))
 
 // Dropdown mouse and keyboard interactions
 function handleMouseEnter() {
+  // Màn hình cảm ứng giả lập hover trước khi bấm; nếu mở ở đây thì cú chạm sẽ đóng lại ngay.
+  if (window.matchMedia?.('(hover: none)').matches) return
   if (closeTimeout) {
     clearTimeout(closeTimeout)
     closeTimeout = null
@@ -117,6 +110,7 @@ function handleMouseEnter() {
 }
 
 function handleMouseLeave() {
+  if (window.matchMedia?.('(hover: none)').matches) return
   if (closeTimeout) {
     clearTimeout(closeTimeout)
   }
@@ -245,7 +239,7 @@ async function handleDropdownLogout() {
             aria-label="Đóng thông báo"
             @click="logoutError = null"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -277,7 +271,7 @@ async function handleDropdownLogout() {
             class="btn-wallet-badge"
             title="Ví Coin của bạn — Nhấn để xem lịch sử và nạp Coin"
           >
-            <span class="coin-icon" aria-hidden="true">🪙</span>
+            <span class="coin-icon" aria-hidden="true"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
             <span class="coin-balance">{{ walletStore.formattedBalance }}</span>
             <span class="coin-label">Coin</span>
           </RouterLink>
@@ -318,7 +312,7 @@ async function handleDropdownLogout() {
                 </span>
               </div>
               <span class="dropdown-chevron" :class="{ 'is-open': isDropdownOpen }" aria-hidden="true">
-                ▼
+                <i class="fa-solid fa-chevron-down" aria-hidden="true"></i>
               </span>
             </button>
 
@@ -367,7 +361,6 @@ async function handleDropdownLogout() {
                     role="menuitem"
                     @click="closeDropdown"
                   >
-                    <span class="item-icon" aria-hidden="true">👤</span>
                     <div class="item-info">
                       <span class="item-title">Hồ sơ cá nhân</span>
                       <span class="item-desc">Xem và chỉnh sửa tài khoản</span>
@@ -381,7 +374,6 @@ async function handleDropdownLogout() {
                     role="menuitem"
                     @click="closeDropdown"
                   >
-                    <span class="item-icon" aria-hidden="true">👥</span>
                     <div class="item-info">
                       <span class="item-title">Người dùng</span>
                       <span class="item-desc">Người theo dõi & Đang theo dõi</span>
@@ -399,10 +391,9 @@ async function handleDropdownLogout() {
                     role="menuitem"
                     @click="closeDropdown"
                   >
-                    <span class="item-icon" aria-hidden="true">✍️</span>
                     <div class="item-info">
                       <div class="item-title-row">
-                        <span class="item-title highlight">Đăng ký trở thành Creator</span>
+                        <span class="item-title highlight">Đăng ký trở thành người sáng tác</span>
                         <span class="cta-mini-pill">Mới</span>
                       </div>
                       <span class="item-desc">Đăng truyện & nhận thù lao</span>
@@ -417,11 +408,10 @@ async function handleDropdownLogout() {
                     role="menuitem"
                     @click="closeDropdown"
                   >
-                    <span class="item-icon" aria-hidden="true">⏳</span>
                     <div class="item-info">
                       <div class="item-title-row">
-                        <span class="item-title">Hồ sơ Creator: Chờ duyệt</span>
-                        <span class="status-mini-pill pending">Pending</span>
+                        <span class="item-title">Hồ sơ sáng tác: Chờ duyệt</span>
+                        <span class="status-mini-pill pending">Chờ duyệt</span>
                       </div>
                       <span class="item-desc">Mã: {{ creatorApp.application_code }}</span>
                     </div>
@@ -435,10 +425,9 @@ async function handleDropdownLogout() {
                     role="menuitem"
                     @click="closeDropdown"
                   >
-                    <span class="item-icon" aria-hidden="true">⚠️</span>
                     <div class="item-info">
                       <div class="item-title-row">
-                        <span class="item-title">Hồ sơ Creator: Từ chối</span>
+                        <span class="item-title">Hồ sơ sáng tác: Từ chối</span>
                         <span class="status-mini-pill rejected">Xem lý do</span>
                       </div>
                       <span class="item-desc">Xem lý do & gửi lại hồ sơ</span>
@@ -453,9 +442,8 @@ async function handleDropdownLogout() {
                     role="menuitem"
                     @click="closeDropdown"
                   >
-                    <span class="item-icon" aria-hidden="true">🎨</span>
                     <div class="item-info">
-                      <span class="item-title">Kênh sáng tác (Studio)</span>
+                      <span class="item-title">Kênh sáng tác</span>
                       <span class="item-desc">Quản lý truyện & chương VIP</span>
                     </div>
                   </RouterLink>
@@ -468,9 +456,8 @@ async function handleDropdownLogout() {
                     role="menuitem"
                     @click="handleAdminNavClick"
                   >
-                    <span class="item-icon" aria-hidden="true">🛡️</span>
                     <div class="item-info">
-                      <span class="item-title">Trang quản trị (Admin)</span>
+                      <span class="item-title">Trang quản trị</span>
                       <span class="item-desc">Kiểm duyệt và báo cáo</span>
                     </div>
                   </RouterLink>
@@ -485,7 +472,6 @@ async function handleDropdownLogout() {
                     :disabled="isLoggingOut"
                     @click="handleDropdownLogout"
                   >
-                    <span class="item-icon" aria-hidden="true">🚪</span>
                     <div class="item-info">
                       <span class="item-title">{{ isLoggingOut ? 'Đang đăng xuất...' : 'Đăng xuất' }}</span>
                     </div>
@@ -1295,50 +1281,6 @@ async function handleDropdownLogout() {
     font-size: 17px;
     height: 36px;
     padding: 0 12px;
-  }
-}
-
-@media (max-width: 840px) {
-  .header-container {
-    height: 62px;
-    padding-left: var(--spacing-sm);
-    padding-right: var(--spacing-sm);
-    gap: var(--spacing-sm);
-  }
-
-  .header-main-nav {
-    gap: 12px;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .brand-logo-img {
-    height: 32px;
-    max-width: 105px;
-  }
-
-  .nav-links {
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    padding-bottom: 2px;
-    gap: 6px;
-  }
-
-  .nav-links::-webkit-scrollbar {
-    display: none;
-  }
-
-  .nav-link {
-    padding: 4px 8px;
-    font-size: 15px;
-  }
-
-  .btn-auth,
-  .btn-logout {
-    font-size: 15px;
-    height: 32px;
-    padding: 0 10px;
   }
 }
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { statusLabel } from '@/utils/labels'
 import { ref, computed } from 'vue'
 import type { CreatorApplication, CreatorApplicationHistory } from '@/types/creatorApplication'
 
@@ -138,7 +139,7 @@ function formatDate(iso: string | undefined): string {
   <div class="diff-viewer">
     <div class="diff-header">
       <div class="diff-title-row">
-        <h3 class="diff-title">So sánh các phiên bản hồ sơ (Diff Viewer)</h3>
+        <h3 class="diff-title">So sánh các phiên bản hồ sơ</h3>
         <span v-if="totalChangesCount > 0" class="changes-count-badge">
           {{ totalChangesCount }} trường thay đổi
         </span>
@@ -158,7 +159,7 @@ function formatDate(iso: string | undefined): string {
           </select>
         </div>
 
-        <span class="diff-arrow" aria-hidden="true">➔</span>
+        <span class="diff-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
 
         <div class="selector-group">
           <label for="target-version-select" class="selector-label">Phiên bản so sánh (Mới):</label>
@@ -204,7 +205,7 @@ function formatDate(iso: string | undefined): string {
       <!-- 2. Bio -->
       <div class="diff-field-card" :class="{ 'is-modified': isBioChanged }">
         <div class="field-header">
-          <span class="field-name">Giới thiệu bản thân (Bio)</span>
+          <span class="field-name">Giới thiệu bản thân</span>
           <span v-if="isBioChanged" class="delta-tag tag-changed">Đã sửa đổi</span>
           <span v-else class="delta-tag tag-same">Giống nhau</span>
         </div>
@@ -227,7 +228,7 @@ function formatDate(iso: string | undefined): string {
       <!-- 3. Reason -->
       <div class="diff-field-card" :class="{ 'is-modified': isReasonChanged }">
         <div class="field-header">
-          <span class="field-name">Lý do đăng ký Creator</span>
+          <span class="field-name">Lý do đăng ký người sáng tác</span>
           <span v-if="isReasonChanged" class="delta-tag tag-changed">Đã sửa đổi</span>
           <span v-else class="delta-tag tag-same">Giống nhau</span>
         </div>
@@ -299,7 +300,7 @@ function formatDate(iso: string | undefined): string {
           <div class="diff-col col-old">
             <span class="col-version-label">v{{ baseVersion }}</span>
             <div class="diff-box">
-              <p><strong>Trạng thái:</strong> {{ baseSnapshot.status }}</p>
+              <p><strong>Trạng thái:</strong> {{ statusLabel(baseSnapshot.status) }}</p>
               <p v-if="baseSnapshot.rejection_reason" class="text-danger">
                 <strong>Lý do từ chối:</strong> {{ baseSnapshot.rejection_reason }}
               </p>
@@ -311,7 +312,7 @@ function formatDate(iso: string | undefined): string {
           <div class="diff-col col-new">
             <span class="col-version-label">v{{ targetVersion }}</span>
             <div class="diff-box">
-              <p><strong>Trạng thái:</strong> {{ targetSnapshot.status }}</p>
+              <p><strong>Trạng thái:</strong> {{ statusLabel(targetSnapshot.status) }}</p>
               <p v-if="targetSnapshot.rejection_reason" class="text-danger">
                 <strong>Lý do từ chối:</strong> {{ targetSnapshot.rejection_reason }}
               </p>

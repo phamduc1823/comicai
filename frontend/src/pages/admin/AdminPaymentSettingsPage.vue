@@ -133,15 +133,15 @@ async function handleSendTestEmail() {
 
       <!-- Feedback Messages -->
       <div v-if="successMessage" class="alert-box alert-success" role="status">
-        <span class="alert-icon">✓</span>
+        <span class="alert-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         <span>{{ successMessage }}</span>
-        <button type="button" class="btn-close-alert" @click="successMessage = null">✕</button>
+        <button type="button" class="btn-close-alert" @click="successMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <div v-if="errorMessage" class="alert-box alert-error" role="alert">
-        <span class="alert-icon">⚠️</span>
+        <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ errorMessage }}</span>
-        <button type="button" class="btn-close-alert" @click="errorMessage = null">✕</button>
+        <button type="button" class="btn-close-alert" @click="errorMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <!-- Loading skeleton -->
@@ -154,7 +154,7 @@ async function handleSendTestEmail() {
         <!-- Section 1: Tài khoản ngân hàng nhận tiền -->
         <section class="form-section-card">
           <h2 class="section-title">
-            <span class="section-icon">🏦</span>
+            <span class="section-icon"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
             <span>Tài khoản Ngân hàng nhận tiền (VietQR)</span>
           </h2>
           <p class="section-subtitle">
@@ -242,11 +242,11 @@ async function handleSendTestEmail() {
         <!-- Section 2: Email nhận thông báo đơn hàng mới -->
         <section class="form-section-card">
           <h2 class="section-title">
-            <span class="section-icon">📧</span>
+            <span class="section-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span>
             <span>Email nhận thông báo Đơn nạp Coin mới</span>
           </h2>
           <p class="section-subtitle">
-            Hệ thống gửi email tự động thông báo ngay khi có độc giả tạo đơn nạp Coin mới. Không hardcode email.
+            Hệ thống gửi email tự động thông báo ngay khi có người đọc tạo đơn nạp Coin mới. Không hardcode email.
           </p>
 
           <div class="email-config-grid">
@@ -294,17 +294,17 @@ async function handleSendTestEmail() {
           </div>
 
           <div v-if="testEmailSuccess" class="alert-box alert-success mt-sm">
-            ✓ {{ testEmailSuccess }}
+            <i class="fa-solid fa-check" aria-hidden="true"></i> {{ testEmailSuccess }}
           </div>
           <div v-if="testEmailError" class="alert-box alert-error mt-sm">
-            ⚠️ {{ testEmailError }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ testEmailError }}
           </div>
         </section>
 
         <!-- Section 3: Chính sách thanh toán bắt buộc -->
         <section class="form-section-card">
           <h2 class="section-title">
-            <span class="section-icon">📜</span>
+            <span class="section-icon"><i class="fa-solid fa-file-contract" aria-hidden="true"></i></span>
             <span>Chính sách thanh toán BlueToon</span>
           </h2>
           <p class="section-subtitle">

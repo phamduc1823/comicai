@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { auditActionLabel } from '@/utils/labels'
 import { ref, onMounted, onUnmounted } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import { CoinPaymentService } from '@/services/coinPaymentService'
@@ -309,7 +310,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
         <div class="header-left">
           <h1 class="page-title">Quản lý Đơn nạp Coin</h1>
           <p class="page-desc">
-            Theo dõi, đối chiếu số dư tài khoản ngân hàng thực tế và xác nhận cộng Coin cho độc giả.
+            Theo dõi, đối chiếu số dư tài khoản ngân hàng thực tế và xác nhận cộng Coin cho người đọc.
           </p>
         </div>
         <div class="header-actions">
@@ -319,7 +320,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
             :disabled="isLoading"
             @click="fetchOrders"
           >
-            <span class="refresh-icon" :class="{ 'is-spinning': isLoading }">🔄</span>
+            <span class="refresh-icon" :class="{ 'is-spinning': isLoading }"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>Tải lại</span>
           </button>
         </div>
@@ -327,16 +328,16 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
 
       <!-- Feedback Success Message -->
       <div v-if="successMessage" class="alert-box alert-success" role="status">
-        <span class="alert-icon">✓</span>
+        <span class="alert-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         <span>{{ successMessage }}</span>
-        <button type="button" class="btn-close-alert" @click="successMessage = null">✕</button>
+        <button type="button" class="btn-close-alert" @click="successMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <!-- Feedback Error Message -->
       <div v-if="errorMessage" class="alert-box alert-error" role="alert">
-        <span class="alert-icon">⚠️</span>
+        <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ errorMessage }}</span>
-        <button type="button" class="btn-close-alert" @click="errorMessage = null">✕</button>
+        <button type="button" class="btn-close-alert" @click="errorMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <!-- Section 11.1: Dashboard Statistics -->
@@ -373,7 +374,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
 
         <div class="stat-card">
           <span class="stat-label">Tổng Coin phát hành</span>
-          <strong class="stat-val text-coin">🪙 {{ stats.total_issued_coins.toLocaleString('vi-VN') }}</strong>
+          <strong class="stat-val text-coin"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ stats.total_issued_coins.toLocaleString('vi-VN') }}</strong>
           <span class="stat-sub">Coin thực tế</span>
         </div>
       </section>
@@ -385,7 +386,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
           <div class="filter-item search-item">
             <label class="filter-label" for="search-input">Tìm kiếm</label>
             <div class="input-with-icon">
-              <span class="input-icon" aria-hidden="true">🔍</span>
+              <span class="input-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
               <input
                 id="search-input"
                 v-model="searchQuery"
@@ -455,7 +456,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
         </div>
 
         <div v-else-if="orders.length === 0" class="table-empty">
-          <span class="empty-icon">📭</span>
+          <span class="empty-icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
           <h3>Không tìm thấy đơn nạp Coin nào</h3>
           <p>Thử thay đổi bộ lọc tìm kiếm hoặc trạng thái đơn hàng.</p>
         </div>
@@ -471,7 +472,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                 <th scope="col" class="text-right">Số tiền</th>
                 <th scope="col">Thời gian</th>
                 <th scope="col" class="text-center">Trạng thái</th>
-                <th scope="col">Admin xử lý</th>
+                <th scope="col">Quản trị viên xử lý</th>
                 <th scope="col" class="text-right">Thao tác</th>
               </tr>
             </thead>
@@ -488,7 +489,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                   </div>
                 </td>
                 <td>
-                  <span class="badge-coins">🪙 {{ order.coin_amount }} Coin</span>
+                  <span class="badge-coins"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ order.coin_amount }} Coin</span>
                 </td>
                 <td class="text-right">
                   <strong class="order-amount-text">{{ formatVND(order.payment_amount) }}</strong>
@@ -508,7 +509,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                 </td>
                 <td>
                   <span v-if="order.verifier" class="verifier-name text-muted">
-                    👤 {{ order.verifier.name }}
+                    <i class="fa-solid fa-user" aria-hidden="true"></i> {{ order.verifier.name }}
                   </span>
                   <span v-else class="text-muted">—</span>
                 </td>
@@ -598,7 +599,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
               class="modal-close-btn"
               @click="isDetailModalOpen = false"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -623,7 +624,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                 <h4 class="col-heading mt-md">Giao dịch nạp Coin</h4>
                 <div class="detail-kv">
                   <span class="k">Gói Coin:</span>
-                  <span class="v font-bold text-coin">🪙 {{ selectedOrder.coin_amount }} Coin</span>
+                  <span class="v font-bold text-coin"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ selectedOrder.coin_amount }} Coin</span>
                 </div>
                 <div class="detail-kv">
                   <span class="k">Số tiền phải thu:</span>
@@ -668,7 +669,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                   <span class="v text-success">{{ formatDate(selectedOrder.paid_at) }}</span>
                 </div>
                 <div v-if="selectedOrder.verifier" class="detail-kv">
-                  <span class="k">Admin duyệt:</span>
+                  <span class="k">Quản trị viên duyệt:</span>
                   <span class="v">{{ selectedOrder.verifier.name }}</span>
                 </div>
                 <div v-if="selectedOrder.bank_reference" class="detail-kv">
@@ -684,11 +685,11 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
 
             <!-- Audit Trail History -->
             <div v-if="selectedOrder.audits && selectedOrder.audits.length > 0" class="audits-section">
-              <h4 class="col-heading">Nhật ký xử lý (Audit Trail)</h4>
+              <h4 class="col-heading">Nhật ký xử lý</h4>
               <div class="audits-list">
                 <div v-for="audit in selectedOrder.audits" :key="audit.id" class="audit-item">
                   <span class="audit-time">{{ formatDate(audit.created_at) }}</span>
-                  <span class="audit-action-badge">{{ audit.action }}</span>
+                  <span class="audit-action-badge">{{ auditActionLabel(audit.action) }}</span>
                   <span class="audit-reason">{{ audit.reason || '—' }}</span>
                   <span v-if="audit.admin" class="audit-admin text-muted">Bởi: {{ audit.admin.name }}</span>
                 </div>
@@ -732,7 +733,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
               :disabled="isSubmittingAction"
               @click="isConfirmModalOpen = false"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -752,7 +753,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
               </div>
               <div class="summary-line">
                 <span class="label">Số Coin sẽ cộng:</span>
-                <strong class="value text-coin">🪙 {{ selectedOrder.coin_amount }} Coin</strong>
+                <strong class="value text-coin"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ selectedOrder.coin_amount }} Coin</strong>
               </div>
 
               <div class="summary-divider" role="separator"></div>
@@ -766,7 +767,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                     title="Sao chép mã giao dịch"
                     @click="copyText(selectedOrder.order_code, 'order_code')"
                   >
-                    {{ copiedField === 'order_code' ? '✓ Đã sao chép' : '📋 Sao chép' }}
+                    <template v-if="copiedField === 'order_code'"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã sao chép</template><template v-else><i class="fa-solid fa-clipboard" aria-hidden="true"></i> Sao chép</template>
                   </button>
                 </div>
                 <div class="field-value-display font-mono text-accent">
@@ -783,7 +784,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                     title="Sao chép nội dung chuyển khoản"
                     @click="copyText(selectedOrder.transfer_content, 'transfer_content')"
                   >
-                    {{ copiedField === 'transfer_content' ? '✓ Đã sao chép' : '📋 Sao chép' }}
+                    <template v-if="copiedField === 'transfer_content'"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã sao chép</template><template v-else><i class="fa-solid fa-clipboard" aria-hidden="true"></i> Sao chép</template>
                   </button>
                 </div>
                 <div class="field-value-display font-mono text-warning transfer-content-wrap">
@@ -870,7 +871,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
         <div class="modal-card modal-reject-card">
           <div class="modal-header">
             <h3 id="reject-modal-title" class="modal-title text-danger">
-              ⚠️ Từ chối đơn nạp Coin – Đơn #{{ selectedOrder.order_code }}
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Từ chối đơn nạp Coin – Đơn #{{ selectedOrder.order_code }}
             </h3>
             <button
               type="button"
@@ -878,7 +879,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
               :disabled="isSubmittingAction"
               @click="isRejectModalOpen = false"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 

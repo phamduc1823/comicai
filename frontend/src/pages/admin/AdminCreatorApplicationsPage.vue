@@ -67,7 +67,7 @@ async function fetchApplications() {
     lastPage.value = res.meta.last_page
     totalItems.value = res.meta.total
   } catch (err: unknown) {
-    errorMessage.value = getErrorMessage(err, 'Không thể tải danh sách hồ sơ Creator.')
+    errorMessage.value = getErrorMessage(err, 'Không thể tải danh sách hồ sơ người sáng tác.')
   } finally {
     isLoading.value = false
   }
@@ -206,7 +206,7 @@ function getStatusLabel(status: string): string {
     case 'canceled':
       return 'Đã hủy'
     default:
-      return status
+      return 'Khác'
   }
 }
 
@@ -217,7 +217,7 @@ watch(perPage, () => {
 })
 
 onMounted(() => {
-  document.title = 'Quản lý Hồ sơ Creator — BlueToon Admin'
+  document.title = 'Quản lý Hồ sơ người sáng tác — Quản trị BlueToon'
   fetchApplications()
 })
 </script>
@@ -228,7 +228,7 @@ onMounted(() => {
       <!-- Page Header -->
       <header class="page-header">
         <div class="header-left">
-          <h1 class="page-title">Hồ sơ Đăng ký Creator</h1>
+          <h1 class="page-title">Hồ sơ Đăng ký người sáng tác</h1>
           <p class="page-desc">Xét duyệt và quản lý các hồ sơ đăng ký trở thành tác giả truyện tranh trên ComicAI.</p>
         </div>
         <div class="header-right">
@@ -239,7 +239,7 @@ onMounted(() => {
             @click="handleExport"
           >
             <span v-if="isExporting" class="spinner-sm" aria-hidden="true"></span>
-            <span v-else class="btn-icon" aria-hidden="true">📊</span>
+            <span v-else class="btn-icon" aria-hidden="true"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
             <span>{{ isExporting ? 'Đang xuất file...' : 'Xuất Excel (.xlsx)' }}</span>
           </button>
         </div>
@@ -247,14 +247,14 @@ onMounted(() => {
 
       <!-- Toast & Error Banners -->
       <div v-if="successToast" class="alert alert-success" role="alert">
-        <span class="alert-icon">✓</span>
+        <span class="alert-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         <span>{{ successToast }}</span>
       </div>
 
       <div v-if="errorMessage" class="alert alert-danger" role="alert">
-        <span class="alert-icon">⚠️</span>
+        <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ errorMessage }}</span>
-        <button type="button" class="alert-close" aria-label="Đóng" @click="errorMessage = null">✕</button>
+        <button type="button" class="alert-close" aria-label="Đóng" @click="errorMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <!-- Stats Tabs Row -->
@@ -314,7 +314,7 @@ onMounted(() => {
       <div class="filters-bar">
         <form class="search-form" @submit.prevent="handleSearch">
           <div class="search-input-wrapper">
-            <span class="search-icon" aria-hidden="true">🔍</span>
+            <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
             <input
               v-model="searchQuery"
               type="text"
@@ -328,7 +328,7 @@ onMounted(() => {
               aria-label="Xóa tìm kiếm"
               @click="searchQuery = ''; handleSearch()"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
           <button type="submit" class="btn btn-search">Tìm kiếm</button>
@@ -352,7 +352,7 @@ onMounted(() => {
         </div>
 
         <div v-else-if="applications.length === 0" class="table-empty">
-          <span class="empty-icon">📋</span>
+          <span class="empty-icon"><i class="fa-solid fa-clipboard" aria-hidden="true"></i></span>
           <p class="empty-text">Không tìm thấy hồ sơ đăng ký nào phù hợp với bộ lọc.</p>
         </div>
 
@@ -405,7 +405,7 @@ onMounted(() => {
                     <RouterLink
                       :to="`/admin/creator-applications/${app.id}`"
                       class="btn-action btn-view"
-                      title="Xem chi tiết & So sánh Diff"
+                      title="Xem chi tiết & So sánh"
                     >
                       Chi tiết
                     </RouterLink>
@@ -449,7 +449,7 @@ onMounted(() => {
               :disabled="currentPage <= 1"
               @click="goToPage(currentPage - 1)"
             >
-              ← Trước
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
             </button>
             <span class="page-indicator">Trang {{ currentPage }} / {{ lastPage }}</span>
             <button
@@ -458,7 +458,7 @@ onMounted(() => {
               :disabled="currentPage >= lastPage"
               @click="goToPage(currentPage + 1)"
             >
-              Sau →
+              Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -475,14 +475,14 @@ onMounted(() => {
     >
       <div class="modal-card">
         <div class="modal-header">
-          <h3 id="approve-modal-title" class="modal-title">Phê duyệt hồ sơ Creator</h3>
+          <h3 id="approve-modal-title" class="modal-title">Phê duyệt hồ sơ người sáng tác</h3>
           <button
             type="button"
             class="modal-close"
             :disabled="isActionSubmitting"
             @click="showApproveModal = false"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
         <div class="modal-body">
@@ -490,7 +490,7 @@ onMounted(() => {
             Bạn có chắc chắn muốn phê duyệt hồ sơ <strong>{{ targetApplication?.application_code }}</strong> cho tác giả <strong>{{ targetApplication?.pen_name }}</strong>?
           </p>
           <div class="info-callout">
-            <p><strong>Hiệu lực:</strong> Tài khoản người dùng sẽ được nâng cấp vai trò thành <code>creator</code>, cấp mã tác giả <code>CR-xxxxxx</code> và mở khóa quyền truy cập Creator Studio.</p>
+            <p><strong>Hiệu lực:</strong> Tài khoản người dùng sẽ được nâng cấp vai trò thành <code>creator</code>, cấp mã tác giả <code>CR-xxxxxx</code> và mở khóa quyền truy cập Kênh sáng tác.</p>
           </div>
         </div>
         <div class="modal-footer">
@@ -525,14 +525,14 @@ onMounted(() => {
     >
       <div class="modal-card">
         <div class="modal-header">
-          <h3 id="reject-modal-title" class="modal-title">Từ chối hồ sơ Creator</h3>
+          <h3 id="reject-modal-title" class="modal-title">Từ chối hồ sơ người sáng tác</h3>
           <button
             type="button"
             class="modal-close"
             :disabled="isActionSubmitting"
             @click="showRejectModal = false"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
         <div class="modal-body">

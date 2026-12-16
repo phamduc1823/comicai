@@ -376,7 +376,7 @@ onUnmounted(() => {
   <div class="comic-reader-page">
     <!-- 404 Not Found State -->
     <div v-if="isNotFound" class="container reader-state-container not-found-state" role="alert">
-      <span class="state-icon" aria-hidden="true">🚫</span>
+      <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-ban" aria-hidden="true"></i></span>
       <h1 class="state-title">Chương truyện không tồn tại</h1>
       <p class="state-desc">
         {{ notFoundMessage || 'Chương truyện này không tồn tại hoặc chưa được xuất bản công khai.' }}
@@ -387,7 +387,7 @@ onUnmounted(() => {
           :to="'/comics/' + route.params.slug"
           class="btn-primary-action"
         >
-          ← Xem chi tiết truyện
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Xem chi tiết truyện
         </RouterLink>
         <RouterLink to="/comics" class="btn-secondary-action">
           Danh mục truyện
@@ -397,7 +397,7 @@ onUnmounted(() => {
 
     <!-- Generic Error State -->
     <div v-else-if="errorMessage" class="container reader-state-container error-state" role="alert">
-      <span class="state-icon" aria-hidden="true">⚠️</span>
+      <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
       <h1 class="state-title">Lỗi tải chương truyện</h1>
       <p class="state-desc">{{ errorMessage }}</p>
       <div class="state-actions">
@@ -438,7 +438,7 @@ onUnmounted(() => {
         <!-- Unlock Toast Notification -->
         <transition name="toast-fade">
           <div v-if="unlockSuccessToast" class="reader-unlock-toast" role="status">
-            <span class="toast-icon" aria-hidden="true">🎉</span>
+            <span class="toast-icon" aria-hidden="true"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
             <span class="toast-msg">{{ unlockSuccessToast }}</span>
             <button
               type="button"
@@ -446,7 +446,7 @@ onUnmounted(() => {
               aria-label="Đóng thông báo"
               @click="unlockSuccessToast = null"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
         </transition>
@@ -473,7 +473,7 @@ onUnmounted(() => {
               aria-label="Chọn chương nhanh"
               @click.stop="toggleSelector"
             >
-              <span class="selector-icon" aria-hidden="true">📖</span>
+              <span class="selector-icon" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
               <span class="selector-current-label">
                 Chương {{ formatChapterNumber(chapter.chapter_number) }}
               </span>
@@ -486,9 +486,9 @@ onUnmounted(() => {
                 :class="{ 'is-unlocked': chapter.is_unlocked }"
                 :title="chapter.is_unlocked ? 'Chương VIP (Đã mở khóa)' : `Chương VIP (${chapter.price} Coin)`"
               >
-                {{ chapter.is_unlocked ? '👑 VIP' : `👑 ${chapter.price}C` }}
+                <template v-if="chapter.is_unlocked"><i class="fa-solid fa-crown" aria-hidden="true"></i> VIP</template><template v-else><i class="fa-solid fa-crown" aria-hidden="true"></i> {{ chapter.price }}C</template>
               </span>
-              <span class="selector-chevron" aria-hidden="true">{{ isSelectorOpen ? '▲' : '▼' }}</span>
+              <span class="selector-chevron" aria-hidden="true"><i :class="isSelectorOpen ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" aria-hidden="true"></i></span>
             </button>
 
             <!-- Dropdown Popover List -->
@@ -507,13 +507,13 @@ onUnmounted(() => {
 
                 <!-- Loading State -->
                 <div v-if="isLoadingChapters" class="dropdown-state-item" role="status">
-                  <span class="dropdown-state-icon" aria-hidden="true">⏳</span>
+                  <span class="dropdown-state-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
                   <span>Đang tải danh sách chương...</span>
                 </div>
 
                 <!-- Error State -->
                 <div v-else-if="chapterListError" class="dropdown-state-item error" role="alert">
-                  <span class="dropdown-state-icon" aria-hidden="true">⚠️</span>
+                  <span class="dropdown-state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                   <span>{{ chapterListError }}</span>
                   <button
                     type="button"
@@ -526,7 +526,7 @@ onUnmounted(() => {
 
                 <!-- Empty State -->
                 <div v-else-if="sortedChapterList.length === 0" class="dropdown-state-item">
-                  <span class="dropdown-state-icon" aria-hidden="true">📭</span>
+                  <span class="dropdown-state-icon" aria-hidden="true"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
                   <span>Chưa có chương nào xuất bản.</span>
                 </div>
 
@@ -545,7 +545,7 @@ onUnmounted(() => {
                     <div class="option-left">
                       <span class="option-num">Chương {{ formatChapterNumber(chapItem.chapter_number) }}</span>
                       <span v-if="chapItem.title" class="option-title">{{ chapItem.title }}</span>
-                      <span v-if="chapItem.is_vip" class="option-vip-tag">👑 VIP</span>
+                      <span v-if="chapItem.is_vip" class="option-vip-tag"><i class="fa-solid fa-crown" aria-hidden="true"></i> VIP</span>
                     </div>
                     <span v-if="isCurrentChapter(chapItem.chapter_number)" class="option-badge">
                       Đang đọc
@@ -564,7 +564,7 @@ onUnmounted(() => {
               :to="buildChapterUrl(chapter.comic.slug, chapter.prev_chapter.chapter_number)"
               class="nav-btn btn-prev"
               :aria-label="'Chương trước: Chương ' + formatChapterNumber(chapter.prev_chapter.chapter_number)"
-              title="Chương trước (Phím mũi tên trái ←)"
+              title="Chương trước (Phím mũi tên trái )"
             >
               ‹ Trước
             </RouterLink>
@@ -578,7 +578,7 @@ onUnmounted(() => {
               :to="buildChapterUrl(chapter.comic.slug, chapter.next_chapter.chapter_number)"
               class="nav-btn btn-next active"
               :aria-label="'Chương tiếp theo: Chương ' + formatChapterNumber(chapter.next_chapter.chapter_number)"
-              title="Chương sau (Phím mũi tên phải →)"
+              title="Chương sau (Phím mũi tên phải )"
             >
               Tiếp ›
             </RouterLink>
@@ -594,7 +594,7 @@ onUnmounted(() => {
         <!-- VIP Paywall Notice (When chapter is VIP and not yet unlocked) -->
         <div v-if="chapter.is_vip && !chapter.is_unlocked" class="vip-paywall-card" role="region" aria-label="Khóa truyện VIP">
           <div class="paywall-crown-wrap" aria-hidden="true">
-            <span class="paywall-crown">👑</span>
+            <span class="paywall-crown"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
           </div>
           <h2 class="paywall-title">Truyện VIP Trọn Bộ</h2>
           <p class="paywall-subtitle">
@@ -615,7 +615,7 @@ onUnmounted(() => {
                 class="btn-unlock-large"
                 @click="isUnlockModalOpen = true"
               >
-                Mua trọn bộ ngay ({{ chapter.comic_price || chapter.price }} Coin) 👑
+                Mua trọn bộ ngay ({{ chapter.comic_price || chapter.price }} Coin) <i class="fa-solid fa-crown" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -626,7 +626,7 @@ onUnmounted(() => {
               </p>
               <div class="insufficient-actions">
                 <RouterLink to="/wallet" class="btn-goto-wallet">
-                  🪙 Đến trang Ví để nạp Coin →
+                  <i class="fa-solid fa-coins" aria-hidden="true"></i> Đến trang Ví để nạp Coin <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </RouterLink>
               </div>
             </div>
@@ -639,14 +639,14 @@ onUnmounted(() => {
               :to="'/login?redirect=' + encodeURIComponent(route.fullPath)"
               class="btn-login-to-unlock"
             >
-              Đăng nhập để mua truyện →
+              Đăng nhập để mua truyện <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </RouterLink>
           </div>
         </div>
 
         <!-- Empty Pages Notice -->
         <div v-else-if="!chapter.images || chapter.images.length === 0" class="empty-pages-notice">
-          <span class="empty-icon" aria-hidden="true">🖼️</span>
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
           <h2 class="empty-title">Chương này chưa có hình ảnh</h2>
           <p class="empty-desc">
             Nội dung hình ảnh của chương truyện đang được cập nhật. Bạn có thể chuyển sang chương tiếp theo để tiếp tục đọc nhé!
@@ -670,7 +670,7 @@ onUnmounted(() => {
             />
             <!-- Fallback when image fails to load -->
             <div v-else class="page-fallback-block" :aria-label="'Lỗi tải trang ' + img.page_number">
-              <span class="page-fallback-icon" aria-hidden="true">⚠️</span>
+              <span class="page-fallback-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
               <span class="page-fallback-title">Không thể tải trang {{ img.page_number }}</span>
               <span class="page-fallback-sub">Vui lòng kiểm tra kết nối mạng hoặc thử lại sau</span>
             </div>
@@ -682,10 +682,10 @@ onUnmounted(() => {
       <footer class="reader-bottom-bar" aria-label="Điều hướng cuối chương">
         <div class="container bottom-bar-container">
           <div class="chapter-end-card">
-            <span class="end-icon" aria-hidden="true">🎉</span>
+            <span class="end-icon" aria-hidden="true"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
             <h2 class="end-title">Bạn đã đọc hết {{ chapterDisplayTitle }}</h2>
             <p class="end-subtitle">
-              Sử dụng các phím mũi tên ← / → trên bàn phím để chuyển chương nhanh
+              Sử dụng các phím mũi tên <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> / <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> trên bàn phím để chuyển chương nhanh
             </p>
 
             <div class="bottom-actions">
@@ -705,7 +705,7 @@ onUnmounted(() => {
                 class="bottom-btn btn-catalog-return"
                 :aria-label="'Quay về mục lục truyện ' + chapter.comic.title"
               >
-                📑 Mục lục chương
+                <i class="fa-solid fa-file-lines" aria-hidden="true"></i> Mục lục chương
               </RouterLink>
 
               <!-- Next Chapter -->

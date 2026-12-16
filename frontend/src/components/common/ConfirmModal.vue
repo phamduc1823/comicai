@@ -64,9 +64,9 @@ onUnmounted(() => {
           <!-- Modal Header -->
           <div class="modal-header">
             <div class="modal-icon-badge" aria-hidden="true">
-              <span v-if="type === 'danger'">⚠️</span>
-              <span v-else-if="type === 'warning'">⚡</span>
-              <span v-else>💡</span>
+              <span v-if="type === 'danger'"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+              <span v-else-if="type === 'warning'"><i class="fa-solid fa-bolt" aria-hidden="true"></i></span>
+              <span v-else><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
             </div>
             <h3 id="modal-title" class="modal-title">{{ title }}</h3>
             <button
@@ -76,7 +76,7 @@ onUnmounted(() => {
               aria-label="Đóng cửa sổ"
               @click="emit('close')"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 

@@ -81,7 +81,7 @@ async function handleSubmit() {
         <header class="reveal-header">
           <div>
             <h3 id="reveal-modal-title" class="reveal-title">
-              🔐 Xác thực xem số tài khoản ngân hàng
+              <i class="fa-solid fa-lock" aria-hidden="true"></i> Xác thực xem số tài khoản ngân hàng
             </h3>
             <p class="reveal-subtitle">
               Yêu cầu <strong>#{{ withdrawalCode }}</strong> · {{ bankName }} ({{ maskedAccount }})
@@ -94,7 +94,7 @@ async function handleSubmit() {
             aria-label="Đóng"
             @click="emit('close')"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </header>
 
@@ -109,7 +109,7 @@ async function handleSubmit() {
           </div>
 
           <div v-if="errorMessage" class="reveal-error" role="alert">
-            ⚠️ {{ errorMessage }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}
           </div>
 
           <label class="field-label" for="reveal-reason-input">

@@ -574,7 +574,7 @@ function promptCancelReview(chapter: CreatorChapter) {
 function promptRecallChapter(chapter: CreatorChapter) {
   const numLabel = formatChapterNumberDisplay(chapter.chapter_number)
   confirmModalTitle.value = `Thu hồi ${numLabel} đã xuất bản`
-  confirmModalMessage.value = `Cảnh báo: Thu hồi chương sẽ gỡ bỏ ${numLabel} khỏi danh sách đọc của độc giả và chuyển về trạng thái "Bản nháp". Bạn có chắc chắn muốn thu hồi?`
+  confirmModalMessage.value = `Cảnh báo: Thu hồi chương sẽ gỡ bỏ ${numLabel} khỏi danh sách đọc của người đọc và chuyển về trạng thái "Bản nháp". Bạn có chắc chắn muốn thu hồi?`
   confirmModalType.value = 'danger'
   confirmModalConfirmText.value = 'Thu hồi về nháp'
 
@@ -822,7 +822,7 @@ watch(
       <!-- Breadcrumb Navigation -->
       <nav class="breadcrumb-nav" aria-label="Đường dẫn điều hướng">
         <RouterLink to="/creator/comics" class="breadcrumb-back-link">
-          <span class="back-arrow" aria-hidden="true">←</span>
+          <span class="back-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
           <span>Danh sách truyện của tôi</span>
         </RouterLink>
         <span class="breadcrumb-separator" aria-hidden="true">/</span>
@@ -832,7 +832,7 @@ watch(
       <!-- Global Feedback Banners -->
       <Transition name="fade">
         <div v-if="successFeedback" class="alert-banner alert-success" role="alert">
-          <span class="alert-icon" aria-hidden="true">✓</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
           <span class="alert-message">{{ successFeedback }}</span>
           <button
             type="button"
@@ -840,14 +840,14 @@ watch(
             aria-label="Đóng thông báo"
             @click="successFeedback = null"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
 
       <Transition name="fade">
         <div v-if="actionError" class="alert-banner alert-danger" role="alert">
-          <span class="alert-icon" aria-hidden="true">⚠️</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <span class="alert-message">{{ actionError }}</span>
           <button
             type="button"
@@ -855,7 +855,7 @@ watch(
             aria-label="Đóng thông báo lỗi"
             @click="actionError = null"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
@@ -863,7 +863,7 @@ watch(
       <!-- Access Denied (403) or Not Found (404) State -->
       <section v-if="isForbidden || isNotFound" class="error-panel" aria-live="assertive">
         <div class="error-panel-icon" aria-hidden="true">
-          {{ isForbidden ? '🔒' : '🔍' }}
+          <i :class="isForbidden ? 'fa-solid fa-lock' : 'fa-solid fa-magnifying-glass'" aria-hidden="true"></i>
         </div>
         <h2 class="error-panel-title">
           {{ isForbidden ? 'Truy cập bị từ chối' : 'Không tìm thấy bộ truyện' }}
@@ -882,7 +882,7 @@ watch(
         class="error-panel"
         aria-live="assertive"
       >
-        <div class="error-panel-icon" aria-hidden="true">⚠️</div>
+        <div class="error-panel-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
         <h2 class="error-panel-title">Đã xảy ra lỗi tải dữ liệu</h2>
         <p class="error-panel-desc">{{ comicError }}</p>
         <div class="error-panel-actions">
@@ -920,7 +920,7 @@ watch(
                 @error="handleCoverError"
               />
               <div v-else class="comic-cover-placeholder" aria-hidden="true">
-                <span class="cover-icon">📖</span>
+                <span class="cover-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
                 <span class="cover-text">BlueToon</span>
               </div>
             </div>
@@ -933,7 +933,7 @@ watch(
                   class="btn-edit-comic"
                   title="Chỉnh sửa thông tin tác phẩm"
                 >
-                  <span aria-hidden="true">✏️</span> Sửa thông tin truyện
+                  <span aria-hidden="true"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span> Sửa thông tin truyện
                 </RouterLink>
               </div>
 
@@ -973,7 +973,7 @@ watch(
                 title="Gửi duyệt nhiều chương cùng lúc"
                 @click="openBulkSubmitModal"
               >
-                <span class="btn-icon" aria-hidden="true">🚀</span>
+                <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
                 <span>Gửi duyệt hàng loạt</span>
                 <span v-if="selectedChapterIds.length > 0" class="btn-count-pill">{{ selectedChapterIds.length }}</span>
               </button>
@@ -1022,7 +1022,7 @@ watch(
               title="Tải lại danh sách"
               @click="loadChapters(currentPage)"
             >
-              <span class="refresh-icon" :class="{ spinning: isLoadingChapters }">↻</span>
+              <span class="refresh-icon" :class="{ spinning: isLoadingChapters }"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
               <span class="refresh-label">Làm mới</span>
             </button>
           </div>
@@ -1032,7 +1032,7 @@ watch(
         <section class="chapters-table-section">
           <!-- Chapters Load Error -->
           <div v-if="chaptersError" class="chapters-error-box" role="alert">
-            <span class="error-icon" aria-hidden="true">⚠️</span>
+            <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
             <div class="error-content">
               <p class="error-text">{{ chaptersError }}</p>
               <button
@@ -1061,7 +1061,7 @@ watch(
             v-else-if="chapters.length === 0"
             class="chapters-empty-state"
           >
-            <div class="empty-icon" aria-hidden="true">📚</div>
+            <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></div>
             <h3 class="empty-title">
               {{
                 selectedStatus
@@ -1073,7 +1073,7 @@ watch(
               {{
                 selectedStatus
                   ? 'Không có chương nào thuộc trạng thái đã chọn. Hãy thử chọn bộ lọc khác hoặc xem toàn bộ danh sách.'
-                  : 'Hãy tạo chương đầu tiên để bắt đầu đăng tải nội dung trang truyện Webtoon của bạn!'
+                  : 'Hãy tạo chương đầu tiên để bắt đầu đăng tải nội dung trang truyện của bạn!'
               }}
             </p>
             <div class="empty-actions">
@@ -1147,7 +1147,7 @@ watch(
                       title="Chương chưa có ảnh, cần tải lên ít nhất 1 ảnh để gửi duyệt"
                       aria-hidden="true"
                     >
-                      ⚠️
+                      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
                     </span>
                     <span v-else class="checkbox-disabled-placeholder" aria-hidden="true">—</span>
                   </td>
@@ -1159,7 +1159,7 @@ watch(
                         {{ formatChapterNumberDisplay(chap.chapter_number) }}
                       </span>
                       <span v-if="comic?.is_vip" class="table-vip-pill" title="Thuộc truyện VIP">
-                        👑 VIP
+                        <i class="fa-solid fa-crown" aria-hidden="true"></i> VIP
                       </span>
                     </div>
                   </td>
@@ -1173,7 +1173,7 @@ watch(
                   <!-- Images Count -->
                   <td class="td-images">
                     <span class="images-counter" :class="{ 'zero-images': chap.images_count === 0 }">
-                      <span class="img-icon" aria-hidden="true">🖼️</span>
+                      <span class="img-icon" aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
                       <span>{{ chap.images_count }} trang</span>
                     </span>
                   </td>
@@ -1207,7 +1207,7 @@ watch(
                           title="Quản lý và tải lên ảnh trang truyện"
                           @click="navigateToImages(chap.id)"
                         >
-                          <span aria-hidden="true">🖼️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
                           <span class="btn-text">Ảnh trang</span>
                         </button>
 
@@ -1218,7 +1218,7 @@ watch(
                           title="Sửa số chương và tiêu đề"
                           @click="openEditModal(chap)"
                         >
-                          <span aria-hidden="true">✏️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span>
                           <span class="btn-text">Sửa</span>
                         </button>
 
@@ -1234,7 +1234,7 @@ watch(
                           "
                           @click="promptSubmitReview(chap)"
                         >
-                          <span aria-hidden="true">🚀</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
                           <span class="btn-text">Gửi duyệt</span>
                         </button>
                       </template>
@@ -1248,7 +1248,7 @@ watch(
                           title="Xem danh sách ảnh (Chế độ chỉ đọc)"
                           @click="navigateToImages(chap.id)"
                         >
-                          <span aria-hidden="true">👁️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
                           <span class="btn-text">Xem ảnh</span>
                         </button>
 
@@ -1259,7 +1259,7 @@ watch(
                           title="Rút lại yêu cầu duyệt để tiếp tục chỉnh sửa"
                           @click="promptCancelReview(chap)"
                         >
-                          <span aria-hidden="true">↩️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></span>
                           <span class="btn-text">Rút duyệt</span>
                         </button>
                       </template>
@@ -1273,7 +1273,7 @@ watch(
                           title="Xem danh sách ảnh (Chế độ chỉ đọc)"
                           @click="navigateToImages(chap.id)"
                         >
-                          <span aria-hidden="true">👁️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
                           <span class="btn-text">Xem ảnh</span>
                         </button>
 
@@ -1283,9 +1283,9 @@ watch(
                           :to="`/comics/${comic.slug}/chapters/${getCleanChapterNumber(chap.chapter_number)}`"
                           target="_blank"
                           class="action-btn btn-read-public"
-                          title="Mở trang đọc trực tiếp của độc giả (Tab mới)"
+                          title="Mở trang đọc trực tiếp của người đọc (Tab mới)"
                         >
-                          <span aria-hidden="true">📖</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
                           <span class="btn-text">Đọc</span>
                         </RouterLink>
 
@@ -1293,10 +1293,10 @@ watch(
                         <button
                           type="button"
                           class="action-btn btn-recall"
-                          title="Thu hồi chương về bản nháp (sẽ ẩn khỏi độc giả)"
+                          title="Thu hồi chương về bản nháp (sẽ ẩn khỏi người đọc)"
                           @click="promptRecallChapter(chap)"
                         >
-                          <span aria-hidden="true">📥</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-download" aria-hidden="true"></i></span>
                           <span class="btn-text">Thu hồi</span>
                         </button>
                       </template>
@@ -1310,7 +1310,7 @@ watch(
                           title="Xem nhận xét từ Quản trị viên"
                           @click="openRejectionModal(chap)"
                         >
-                          <span aria-hidden="true">⚠️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                           <span class="btn-text">Lý do từ chối</span>
                         </button>
 
@@ -1321,7 +1321,7 @@ watch(
                           title="Quản lý và tải lên lại ảnh"
                           @click="navigateToImages(chap.id)"
                         >
-                          <span aria-hidden="true">🖼️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
                           <span class="btn-text">Ảnh trang</span>
                         </button>
 
@@ -1332,7 +1332,7 @@ watch(
                           title="Chỉnh sửa thông tin chương"
                           @click="openEditModal(chap)"
                         >
-                          <span aria-hidden="true">✏️</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></span>
                           <span class="btn-text">Sửa</span>
                         </button>
 
@@ -1348,7 +1348,7 @@ watch(
                           "
                           @click="promptSubmitReview(chap)"
                         >
-                          <span aria-hidden="true">🚀</span>
+                          <span aria-hidden="true"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
                           <span class="btn-text">Gửi lại</span>
                         </button>
                       </template>
@@ -1412,7 +1412,7 @@ watch(
               <!-- Header -->
               <div class="modal-header">
                 <div class="modal-header-icon" aria-hidden="true">
-                  {{ formModalMode === 'create' ? '✨' : '✏️' }}
+                  <i :class="formModalMode === 'create' ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-pen-to-square'" aria-hidden="true"></i>
                 </div>
                 <div class="modal-header-text">
                   <h3 id="chapter-form-title" class="modal-title">
@@ -1433,7 +1433,7 @@ watch(
                   aria-label="Đóng cửa sổ"
                   @click="closeFormModal"
                 >
-                  ✕
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
               </div>
 
@@ -1442,7 +1442,7 @@ watch(
                 <div class="modal-body">
                   <!-- General Error Banner -->
                   <div v-if="formSubmitError" class="modal-alert-danger" role="alert">
-                    <span class="alert-icon" aria-hidden="true">⚠️</span>
+                    <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                     <span class="alert-text">{{ formSubmitError }}</span>
                   </div>
 
@@ -1475,7 +1475,7 @@ watch(
                     <!-- CREATE MODE: Auto-number display or gap selection -->
                     <template v-if="formModalMode === 'create'">
                       <div v-if="isLoadingNextNumber" class="chapter-number-loading">
-                        <span class="btn-spinner">⌛</span>
+                        <span class="btn-spinner"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
                         <span>Đang tính toán số chương tiếp theo...</span>
                       </div>
 
@@ -1500,7 +1500,7 @@ watch(
                             </option>
                           </select>
                           <p class="field-subtext field-gap-alert">
-                            ℹ️ Hệ thống phát hiện có số chương bị thiếu trong danh sách. Bạn có thể chọn số chương còn trống hoặc đăng chương tiếp theo bình thường.
+                            <i class="fa-solid fa-circle-info" aria-hidden="true"></i> Hệ thống phát hiện có số chương bị thiếu trong danh sách. Bạn có thể chọn số chương còn trống hoặc đăng chương tiếp theo bình thường.
                           </p>
                         </div>
 
@@ -1570,9 +1570,9 @@ watch(
 
                   <!-- Comic VIP Notice (Chapters automatically follow comic VIP policy) -->
                   <div v-if="comic?.is_vip" class="comic-vip-chapter-notice">
-                    <span class="notice-icon" aria-hidden="true">💎</span>
+                    <span class="notice-icon" aria-hidden="true"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
                     <p class="notice-text">
-                      Bộ truyện này là <strong>Truyện VIP ({{ comic.price }} Coin)</strong>. Độc giả mua trọn bộ sẽ tự động được đọc tất cả các chương bao gồm chương này mà không cần cài đặt riêng lẻ.
+                      Bộ truyện này là <strong>Truyện VIP ({{ comic.price }} Coin)</strong>. Người đọc mua trọn bộ sẽ tự động được đọc tất cả các chương bao gồm chương này mà không cần cài đặt riêng lẻ.
                     </p>
                   </div>
                 </div>
@@ -1673,20 +1673,20 @@ watch(
                   :disabled="isBulkSubmitting"
                   aria-label="Đóng modal"
                   @click="closeBulkSubmitModal"
-                >✕</button>
+                ><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
               </div>
 
               <div v-if="bulkSubmitError" class="modal-alert-error" role="alert">
-                ⚠️ {{ bulkSubmitError }}
+                <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ bulkSubmitError }}
               </div>
 
               <div class="modal-body-scroll">
                 <div v-if="isLoadingBulkChapters" class="chapters-loading-box">
-                  <span class="spinner-icon">⏳</span> Đang tải danh sách chương đủ điều kiện...
+                  <span class="spinner-icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span> Đang tải danh sách chương đủ điều kiện...
                 </div>
 
                 <div v-else-if="bulkReviewableChapters.length === 0" class="empty-chapters-note">
-                  <span class="note-icon">ℹ️</span>
+                  <span class="note-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
                   <div>
                     <strong>Không có chương nào ở trạng thái Bản nháp hoặc Bị từ chối.</strong>
                     <p>Tất cả các chương của bộ truyện đã được gửi duyệt hoặc xuất bản.</p>

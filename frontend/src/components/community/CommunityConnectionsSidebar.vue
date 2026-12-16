@@ -139,8 +139,8 @@ onMounted(() => {
   <div class="community-connections-sidebar" aria-label="Kết nối cộng đồng">
     <!-- Case 2: Guest / Unauthenticated State -->
     <section v-if="!isAuthenticated" class="connection-card guest-cta-card" aria-label="Đăng nhập để kết nối">
-      <div class="guest-cta-icon" aria-hidden="true">🤝</div>
-      <h2 class="guest-cta-title">Kết nối cùng độc giả</h2>
+      <div class="guest-cta-icon" aria-hidden="true"><i class="fa-solid fa-handshake" aria-hidden="true"></i></div>
+      <h2 class="guest-cta-title">Kết nối cùng người đọc</h2>
       <p class="guest-cta-desc">
         Đăng nhập vào ComicAI để theo dõi tác giả, kết nối với cộng đồng và gửi nhận tin nhắn trực tiếp.
       </p>
@@ -155,14 +155,13 @@ onMounted(() => {
       <section class="connection-card" aria-labelledby="suggested-users-heading">
         <div class="card-header">
           <div class="card-title-group">
-            <span class="card-icon" aria-hidden="true">✨</span>
             <h2 id="suggested-users-heading" class="card-title">Gợi ý theo dõi</h2>
           </div>
         </div>
 
         <!-- Search User Box (CAI-USER-02) -->
         <div class="sidebar-search-box">
-          <span class="search-box-icon" aria-hidden="true">🔍</span>
+          <span class="search-box-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
           <input
             v-model="userSearchQuery"
             type="text"
@@ -179,7 +178,7 @@ onMounted(() => {
             aria-label="Xóa tìm kiếm"
             @click="clearUserSearch"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -304,7 +303,7 @@ onMounted(() => {
       <section class="connection-card" aria-labelledby="following-users-heading">
         <div class="card-header">
           <div class="card-title-group">
-            <span class="card-icon" aria-hidden="true">👥</span>
+            <span class="card-icon" aria-hidden="true"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
             <h2 id="following-users-heading" class="card-title">Đang theo dõi</h2>
           </div>
           <span v-if="followingUsers.length > 0" class="following-count-badge">

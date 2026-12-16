@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel } from '@/utils/labels'
 import { ref, computed, watch, onMounted } from 'vue'
 import type { ShareRecipient } from '@/types/chat'
 import { ChatService } from '@/services/chatService'
@@ -141,9 +142,9 @@ async function handleShare() {
     <div class="share-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
       <header class="share-modal-header">
         <h3 id="share-modal-title" class="share-title">
-          <span>📤 Chia sẻ qua tin nhắn</span>
+          <span><i class="fa-solid fa-share-from-square" aria-hidden="true"></i> Chia sẻ qua tin nhắn</span>
         </h3>
-        <button type="button" class="btn-close" aria-label="Đóng" @click="emit('close')">✕</button>
+        <button type="button" class="btn-close" aria-label="Đóng" @click="emit('close')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </header>
 
       <!-- Preview Item Card -->
@@ -151,7 +152,7 @@ async function handleShare() {
         <div v-if="comic" class="preview-card preview-comic">
           <div class="preview-thumb">
             <img v-if="comic.cover_url" :src="comic.cover_url" :alt="comic.title" class="preview-img" />
-            <span v-else class="preview-icon">📖</span>
+            <span v-else class="preview-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           </div>
           <div class="preview-info">
             <span class="preview-badge">Truyện tranh</span>
@@ -184,13 +185,13 @@ async function handleShare() {
               :aria-label="'Bỏ chọn ' + user.name"
               @click.stop="removeRecipient(user.id)"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </span>
         </div>
 
         <div class="search-input-wrapper">
-          <span class="search-icon" aria-hidden="true">🔍</span>
+          <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
           <input
             v-model="searchQuery"
             type="text"
@@ -235,7 +236,7 @@ async function handleShare() {
           </div>
           <div class="recipient-name-col">
             <span class="recipient-name">{{ r.name }}</span>
-            <span class="recipient-role-label">{{ r.role === 'creator' ? 'Tác giả' : r.role === 'admin' ? 'Admin' : 'Độc giả' }}</span>
+            <span class="recipient-role-label">{{ roleLabel(r.role) }}</span>
           </div>
         </label>
       </div>

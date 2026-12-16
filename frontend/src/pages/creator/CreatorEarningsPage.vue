@@ -301,7 +301,7 @@ function formatDate(dateStr?: string | null): string {
             title="Làm mới dữ liệu"
             @click="refreshAll"
           >
-            <span class="refresh-icon" :class="{ spinning: isSummaryLoading }">🔄</span>
+            <span class="refresh-icon" :class="{ spinning: isSummaryLoading }"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>Làm mới</span>
           </button>
         </div>
@@ -385,14 +385,14 @@ function formatDate(dateStr?: string | null): string {
 
       <!-- Error State for Summary -->
       <div v-if="summaryError" class="alert-box alert-error" role="alert">
-        <span class="alert-icon">⚠️</span>
+        <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span class="alert-text">{{ summaryError }}</span>
         <button type="button" class="retry-btn" @click="loadSummary">Thử lại</button>
       </div>
 
       <!-- Inconsistency Alert if Net Revenue is Negative -->
       <div v-if="summary?.has_data_inconsistency || (summary?.net_creator_revenue ?? 0) < 0" class="alert-box alert-warning" role="alert">
-        <span class="alert-icon">⚠️</span>
+        <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span class="alert-text">
           Lưu ý: Doanh thu thực nhận ròng trong kỳ này đang âm ({{ formatCoin(summary?.net_creator_revenue) }} Coin) do số tiền thu hồi/hoàn tiền vượt quá doanh thu phát sinh trong khoảng thời gian đã chọn.
         </span>
@@ -402,20 +402,20 @@ function formatDate(dateStr?: string | null): string {
       <section class="overview-metrics-grid" aria-label="Chỉ số tài chính tổng quan">
         <!-- 1. Gross Revenue -->
         <div class="metric-card gross-card">
-          <div class="metric-icon-wrap">🪙</div>
+          <div class="metric-icon-wrap"><i class="fa-solid fa-coins" aria-hidden="true"></i></div>
           <div class="metric-content">
-            <span class="metric-title">Doanh thu Creator gộp</span>
+            <span class="metric-title">Doanh thu người sáng tác gộp</span>
             <div class="metric-value-wrap">
               <span class="metric-value">{{ formatCoin(summary?.gross_creator_revenue) }}</span>
               <span class="metric-unit">Coin</span>
             </div>
-            <p class="metric-hint">Tổng Creator share được phân bổ từ độc giả mua VIP</p>
+            <p class="metric-hint">Tổng phần chia cho người sáng tác từ người đọc mua VIP</p>
           </div>
         </div>
 
         <!-- 2. Clawback / Reversal -->
         <div class="metric-card clawback-card">
-          <div class="metric-icon-wrap">↩️</div>
+          <div class="metric-icon-wrap"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></div>
           <div class="metric-content">
             <span class="metric-title">Doanh thu đã thu hồi</span>
             <div class="metric-value-wrap text-danger">
@@ -430,20 +430,20 @@ function formatDate(dateStr?: string | null): string {
 
         <!-- 3. Net Revenue -->
         <div class="metric-card net-card" :class="{ 'has-negative-net': (summary?.net_creator_revenue ?? 0) < 0 }">
-          <div class="metric-icon-wrap">💎</div>
+          <div class="metric-icon-wrap"><i class="fa-solid fa-crown" aria-hidden="true"></i></div>
           <div class="metric-content">
             <span class="metric-title">Doanh thu thực nhận ròng</span>
             <div class="metric-value-wrap" :class="(summary?.net_creator_revenue ?? 0) < 0 ? 'text-danger' : 'text-success'">
               <span class="metric-value">{{ formatCoin(summary?.net_creator_revenue) }}</span>
               <span class="metric-unit">Coin</span>
             </div>
-            <p class="metric-hint">Doanh thu Creator sau khi trừ các khoản đã thu hồi</p>
+            <p class="metric-hint">Doanh thu người sáng tác sau khi trừ các khoản đã thu hồi</p>
           </div>
         </div>
 
         <!-- 4. Available Wallet Balance -->
         <div class="metric-card wallet-card">
-          <div class="metric-icon-wrap">👛</div>
+          <div class="metric-icon-wrap"><i class="fa-solid fa-wallet" aria-hidden="true"></i></div>
           <div class="metric-content">
             <span class="metric-title">Coin khả dụng trong ví</span>
             <div class="metric-value-wrap text-primary">
@@ -452,7 +452,7 @@ function formatDate(dateStr?: string | null): string {
             </div>
             <p class="metric-hint">
               Số dư ví hiện tại ·
-              <RouterLink to="/wallet" class="wallet-nav-link">Đi đến Ví Coin →</RouterLink>
+              <RouterLink to="/wallet" class="wallet-nav-link">Đi đến Ví Coin <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></RouterLink>
             </p>
           </div>
         </div>
@@ -462,9 +462,9 @@ function formatDate(dateStr?: string | null): string {
           class="metric-card debt-card"
           :class="{ 'has-debt': (summary?.current_debt ?? 0) > 0 }"
         >
-          <div class="metric-icon-wrap">⚠️</div>
+          <div class="metric-icon-wrap"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
           <div class="metric-content">
-            <span class="metric-title">Nợ Creator hiện tại</span>
+            <span class="metric-title">Nợ của người sáng tác hiện tại</span>
             <div class="metric-value-wrap" :class="(summary?.current_debt ?? 0) > 0 ? 'text-warning' : ''">
               <span class="metric-value">{{ formatCoin(summary?.current_debt) }}</span>
               <span class="metric-unit">Coin</span>
@@ -475,7 +475,7 @@ function formatDate(dateStr?: string | null): string {
 
         <!-- 6. Debt Recovered -->
         <div class="metric-card recovered-card">
-          <div class="metric-icon-wrap">✅</div>
+          <div class="metric-icon-wrap"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
           <div class="metric-content">
             <span class="metric-title">Nợ đã được thu hồi</span>
             <div class="metric-value-wrap text-info">
@@ -500,7 +500,7 @@ function formatDate(dateStr?: string | null): string {
               :aria-selected="activeTab === 'sales'"
               @click="activeTab = 'sales'"
             >
-              <span class="tab-icon">🛒</span>
+              <span class="tab-icon"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></span>
               <span>Lịch sử bán truyện VIP</span>
               <span v-if="salesMeta?.total" class="tab-badge">{{ salesMeta.total }}</span>
             </button>
@@ -513,7 +513,7 @@ function formatDate(dateStr?: string | null): string {
               :aria-selected="activeTab === 'transactions'"
               @click="activeTab = 'transactions'"
             >
-              <span class="tab-icon">🪙</span>
+              <span class="tab-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
               <span>Lịch sử biến động doanh thu</span>
               <span v-if="transactionsMeta?.total" class="tab-badge">{{ transactionsMeta.total }}</span>
             </button>
@@ -526,7 +526,7 @@ function formatDate(dateStr?: string | null): string {
               :aria-selected="activeTab === 'debts'"
               @click="activeTab = 'debts'"
             >
-              <span class="tab-icon">📋</span>
+              <span class="tab-icon"><i class="fa-solid fa-clipboard" aria-hidden="true"></i></span>
               <span>Sổ nợ tài chính</span>
               <span v-if="debtsMeta?.total" class="tab-badge">{{ debtsMeta.total }}</span>
             </button>
@@ -542,7 +542,7 @@ function formatDate(dateStr?: string | null): string {
               <select id="sales-status-select" v-model="salesStatusFilter" class="select-control">
                 <option value="all">Tất cả trạng thái</option>
                 <option value="settled">Hoạt động (Đã ghi nhận)</option>
-                <option value="refunded">Đã hoàn tiền (Refunded)</option>
+                <option value="refunded">Đã hoàn tiền</option>
               </select>
             </div>
             <div v-if="salesMeta" class="records-count">
@@ -569,10 +569,10 @@ function formatDate(dateStr?: string | null): string {
                 <tr>
                   <th>Thời gian</th>
                   <th>Truyện VIP</th>
-                  <th>Độc giả</th>
-                  <th class="text-right">Giá độc giả trả</th>
-                  <th class="text-center">Tỷ lệ Creator</th>
-                  <th class="text-right">Doanh thu Creator</th>
+                  <th>Người đọc</th>
+                  <th class="text-right">Giá người đọc trả</th>
+                  <th class="text-center">Tỷ lệ người sáng tác</th>
+                  <th class="text-right">Doanh thu người sáng tác</th>
                   <th class="text-center">Trạng thái</th>
                 </tr>
               </thead>
@@ -589,7 +589,7 @@ function formatDate(dateStr?: string | null): string {
                         loading="lazy"
                         @error="handleSaleCoverError(item.id)"
                       />
-                      <div v-else class="comic-thumb-fallback" aria-hidden="true">📖</div>
+                      <div v-else class="comic-thumb-fallback" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></div>
                       <RouterLink
                         v-if="item.comic"
                         :to="`/comics/${item.comic.slug}`"
@@ -602,7 +602,7 @@ function formatDate(dateStr?: string | null): string {
                   </td>
                   <td>
                     <span v-if="item.reader" class="reader-cell">
-                      👤 {{ item.reader.name }}
+                      <i class="fa-solid fa-user" aria-hidden="true"></i> {{ item.reader.name }}
                     </span>
                     <span v-else class="text-muted">—</span>
                   </td>
@@ -620,7 +620,7 @@ function formatDate(dateStr?: string | null): string {
                       class="status-pill"
                       :class="item.status === 'settled' ? 'pill-success' : 'pill-danger'"
                     >
-                      {{ item.status === 'settled' ? 'Hoạt động' : 'Đã hoàn tiền' }}
+                      {{ item.status === 'settled' ? 'Thành công' : 'Đã hoàn tiền' }}
                     </span>
                   </td>
                 </tr>
@@ -630,10 +630,10 @@ function formatDate(dateStr?: string | null): string {
 
           <!-- Empty State -->
           <div v-else class="empty-state">
-            <div class="empty-icon">🛒</div>
+            <div class="empty-icon"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i></div>
             <h3 class="empty-title">Chưa có lượt mua truyện VIP nào</h3>
             <p class="empty-desc">
-              Khi độc giả mở khóa các bộ truyện VIP của bạn, doanh thu phân bổ sẽ hiển thị chi tiết tại đây.
+              Khi người đọc mở khóa các bộ truyện VIP của bạn, doanh thu phân bổ sẽ hiển thị chi tiết tại đây.
             </p>
           </div>
 
@@ -645,7 +645,7 @@ function formatDate(dateStr?: string | null): string {
               :disabled="salesPage <= 1"
               @click="loadSales(salesPage - 1)"
             >
-              ← Trước
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
             </button>
             <span class="page-indicator">
               Trang {{ salesMeta.current_page }} / {{ salesMeta.last_page }}
@@ -656,7 +656,7 @@ function formatDate(dateStr?: string | null): string {
               :disabled="salesPage >= salesMeta.last_page"
               @click="loadSales(salesPage + 1)"
             >
-              Sau →
+              Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -699,7 +699,7 @@ function formatDate(dateStr?: string | null): string {
                   <th>Loại biến động</th>
                   <th>Truyện liên quan</th>
                   <th class="text-right">Số Coin</th>
-                  <th class="text-right">Số dư trước → sau</th>
+                  <th class="text-right">Số dư trước <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> sau</th>
                   <th>Mô tả chi tiết</th>
                 </tr>
               </thead>
@@ -731,7 +731,7 @@ function formatDate(dateStr?: string | null): string {
                     {{ item.type === 'creator_revenue' ? '+' : '-' }}{{ formatCoin(item.amount) }} Coin
                   </td>
                   <td class="text-right font-mono text-muted">
-                    {{ formatCoin(item.balance_before) }} → {{ formatCoin(item.balance_after) }}
+                    {{ formatCoin(item.balance_before) }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> {{ formatCoin(item.balance_after) }}
                   </td>
                   <td class="desc-cell">{{ item.description }}</td>
                 </tr>
@@ -741,7 +741,7 @@ function formatDate(dateStr?: string | null): string {
 
           <!-- Empty State -->
           <div v-else class="empty-state">
-            <div class="empty-icon">🪙</div>
+            <div class="empty-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></div>
             <h3 class="empty-title">Chưa có giao dịch doanh thu nào</h3>
             <p class="empty-desc">
               Các giao dịch ghi nhận doanh thu và thu hồi (clawback) từ ví sẽ được lưu trữ bất biến tại đây.
@@ -756,7 +756,7 @@ function formatDate(dateStr?: string | null): string {
               :disabled="transactionsPage <= 1"
               @click="loadTransactions(transactionsPage - 1)"
             >
-              ← Trước
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
             </button>
             <span class="page-indicator">
               Trang {{ transactionsMeta.current_page }} / {{ transactionsMeta.last_page }}
@@ -767,7 +767,7 @@ function formatDate(dateStr?: string | null): string {
               :disabled="transactionsPage >= transactionsMeta.last_page"
               @click="loadTransactions(transactionsPage + 1)"
             >
-              Sau →
+              Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -810,7 +810,7 @@ function formatDate(dateStr?: string | null): string {
                   <th>Phân loại nợ</th>
                   <th>Truyện liên quan</th>
                   <th class="text-right">Biến động nợ</th>
-                  <th class="text-right">Số nợ trước → sau</th>
+                  <th class="text-right">Số nợ trước <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> sau</th>
                   <th>Mô tả chi tiết</th>
                 </tr>
               </thead>
@@ -842,7 +842,7 @@ function formatDate(dateStr?: string | null): string {
                     {{ item.type === 'debt_incurred' ? '+' : '-' }}{{ formatCoin(item.amount) }} Coin
                   </td>
                   <td class="text-right font-mono text-muted">
-                    {{ formatCoin(item.debt_before) }} → {{ formatCoin(item.debt_after) }}
+                    {{ formatCoin(item.debt_before) }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> {{ formatCoin(item.debt_after) }}
                   </td>
                   <td class="desc-cell">{{ item.description }}</td>
                 </tr>
@@ -852,7 +852,7 @@ function formatDate(dateStr?: string | null): string {
 
           <!-- Empty State -->
           <div v-else class="empty-state">
-            <div class="empty-icon">🎉</div>
+            <div class="empty-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
             <h3 class="empty-title">Không có ghi nhận nợ tài chính nào</h3>
             <p class="empty-desc">
               Tác giả không có khoản nợ nào cần thu hồi. Trạng thái tài chính hoàn toàn an toàn và lành mạnh!
@@ -867,7 +867,7 @@ function formatDate(dateStr?: string | null): string {
               :disabled="debtsPage <= 1"
               @click="loadDebts(debtsPage - 1)"
             >
-              ← Trước
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
             </button>
             <span class="page-indicator">
               Trang {{ debtsMeta.current_page }} / {{ debtsMeta.last_page }}
@@ -878,7 +878,7 @@ function formatDate(dateStr?: string | null): string {
               :disabled="debtsPage >= debtsMeta.last_page"
               @click="loadDebts(debtsPage + 1)"
             >
-              Sau →
+              Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>

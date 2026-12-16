@@ -285,13 +285,13 @@ onUnmounted(() => {
       <!-- Back Navigation Link -->
       <nav class="back-nav" aria-label="Điều hướng quay lại">
         <button type="button" class="btn-back" @click="router.back()">
-          ← Quay lại
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại
         </button>
       </nav>
 
       <!-- 404 Not Found State -->
       <div v-if="isNotFound" class="state-container not-found-state" role="alert">
-        <span class="state-icon" aria-hidden="true">👤</span>
+        <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
         <h1 class="state-title">Không tìm thấy người dùng</h1>
         <p class="state-desc">
           Người dùng bạn đang tìm kiếm không tồn tại hoặc tài khoản đã bị vô hiệu hóa.
@@ -308,7 +308,7 @@ onUnmounted(() => {
 
       <!-- General Error State -->
       <div v-else-if="profileError" class="state-container error-state" role="alert">
-        <span class="state-icon" aria-hidden="true">⚠️</span>
+        <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <h1 class="state-title">Đã xảy ra lỗi khi tải hồ sơ</h1>
         <p class="state-desc">{{ profileError }}</p>
         <button type="button" class="btn-action-primary" @click="loadProfileData">
@@ -360,28 +360,28 @@ onUnmounted(() => {
                 class="role-badge role-badge--admin"
                 title="Quản trị viên hệ thống"
               >
-                Admin 🛡️
+                Quản trị viên <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
               </span>
               <span
                 v-else-if="profile.role === 'creator'"
                 class="role-badge role-badge--creator"
                 title="Tác giả sáng tạo"
               >
-                Tác giả ✍️
+                Tác giả <i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
               </span>
               <span
                 v-else
                 class="role-badge role-badge--reader"
-                title="Độc giả BlueToon"
+                title="Người đọc BlueToon"
               >
-                Độc giả 📖
+                Người đọc <i class="fa-solid fa-book-open" aria-hidden="true"></i>
               </span>
             </div>
 
             <!-- Metadata info -->
             <div class="profile-meta-row">
               <span v-if="formattedJoinDate" class="meta-item">
-                <span class="meta-icon" aria-hidden="true">📅</span>
+                <span class="meta-icon" aria-hidden="true"><i class="fa-solid fa-calendar" aria-hidden="true"></i></span>
                 <span>Tham gia ngày {{ formattedJoinDate }}</span>
               </span>
             </div>
@@ -413,9 +413,9 @@ onUnmounted(() => {
               :aria-label="isFollowingUser ? 'Bỏ theo dõi người dùng này' : 'Theo dõi người dùng này'"
               @click="handleToggleFollowUser"
             >
-              <span v-if="isFollowActionLoading" class="btn-spinner" aria-hidden="true">⏳</span>
+              <span v-if="isFollowActionLoading" class="btn-spinner" aria-hidden="true"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
               <template v-else>
-                <span class="btn-icon" aria-hidden="true">{{ isFollowingUser ? '✓' : '+' }}</span>
+                <span class="btn-icon" aria-hidden="true"><template v-if="isFollowingUser"><i class="fa-solid fa-check" aria-hidden="true"></i></template><template v-else>+</template></span>
                 <span class="btn-text">
                   <span class="btn-text-default">{{ isFollowingUser ? 'Đang theo dõi' : 'Theo dõi' }}</span>
                   <span v-if="isFollowingUser" class="btn-text-hover">Bỏ theo dõi</span>
@@ -429,7 +429,7 @@ onUnmounted(() => {
               aria-label="Nhắn tin với người dùng này"
               @click="handleStartMessage"
             >
-              <span class="btn-icon" aria-hidden="true">💬</span>
+              <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
               <span>Nhắn tin</span>
             </button>
           </div>
@@ -441,7 +441,7 @@ onUnmounted(() => {
               class="btn-edit-profile"
               title="Quản lý và chỉnh sửa thông tin cá nhân"
             >
-              <span class="btn-icon" aria-hidden="true">⚙️</span>
+              <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-gear" aria-hidden="true"></i></span>
               <span>Quản lý tài khoản</span>
             </RouterLink>
             <RouterLink
@@ -450,7 +450,7 @@ onUnmounted(() => {
               class="btn-creator-register"
               title="Đăng ký hoặc theo dõi hồ sơ tác giả"
             >
-              <span class="btn-icon" aria-hidden="true">✍️</span>
+              <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
               <span>Đăng ký Tác giả</span>
             </RouterLink>
           </div>
@@ -466,7 +466,7 @@ onUnmounted(() => {
             :aria-selected="activeTab === 'comics'"
             @click="handleTabChange('comics')"
           >
-            <span class="tab-icon" aria-hidden="true">📚</span>
+            <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
             <span>Truyện đã đăng</span>
             <span class="tab-count">({{ profile.stats.comics_count }})</span>
           </button>
@@ -478,7 +478,7 @@ onUnmounted(() => {
             :aria-selected="activeTab === 'posts'"
             @click="handleTabChange('posts')"
           >
-            <span class="tab-icon" aria-hidden="true">📝</span>
+            <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
             <span>Bài viết cộng đồng</span>
             <span class="tab-count">({{ profile.stats.posts_count }})</span>
           </button>
@@ -500,7 +500,7 @@ onUnmounted(() => {
 
           <!-- Empty Comics State -->
           <div v-else-if="comics.length === 0" class="panel-empty-state">
-            <span class="empty-icon" aria-hidden="true">📚</span>
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
             <h3 class="empty-title">Chưa có bộ truyện nào</h3>
             <p class="empty-desc">
               Tác giả chưa có bộ truyện nào được xuất bản công khai.
@@ -560,7 +560,7 @@ onUnmounted(() => {
 
           <!-- Empty Posts State -->
           <div v-else-if="posts.length === 0" class="panel-empty-state">
-            <span class="empty-icon" aria-hidden="true">💬</span>
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
             <h3 class="empty-title">Chưa có bài viết nào</h3>
             <p class="empty-desc">
               Người dùng chưa có bài viết nào trong cộng đồng.

@@ -381,7 +381,7 @@ export class CreatorService {
   // -------------------------------------------------------------
 
   /**
-   * Upload one or multiple Webtoon page images to a draft or rejected chapter.
+   * Upload one or multiple page images to a draft or rejected chapter.
    * Uses multipart/form-data with 'images[]'.
    * POST /api/creator/chapters/{id}/images
    */

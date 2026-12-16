@@ -110,7 +110,7 @@ onUnmounted(() => {
     <!-- Error State -->
     <div v-else-if="errorMessage" class="slider-error" role="alert">
       <div class="error-content">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <p class="error-text">{{ errorMessage }}</p>
         <button
           type="button"
@@ -126,7 +126,7 @@ onUnmounted(() => {
     <!-- Empty State -->
     <div v-else-if="banners.length === 0" class="slider-empty">
       <div class="empty-content">
-        <span class="empty-icon" aria-hidden="true">✨</span>
+        <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
         <h2 class="empty-title">Khám phá thế giới truyện tranh BlueToon</h2>
         <p class="empty-desc">
           Hàng ngàn bộ truyện đặc sắc đang chờ bạn khám phá. Cập nhật liên tục mỗi ngày với hình ảnh sắc nét.
@@ -160,7 +160,7 @@ onUnmounted(() => {
           </picture>
           <div v-else class="slide-img-fallback">
             <div class="fallback-pattern" aria-hidden="true"></div>
-            <span class="fallback-icon" aria-hidden="true">📖</span>
+            <span class="fallback-icon" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           </div>
           <div class="slide-overlay" aria-hidden="true"></div>
         </div>
@@ -182,7 +182,7 @@ onUnmounted(() => {
                 :aria-label="'Đọc truyện ' + (banner.title_override || banner.comic.title)"
               >
                 <span>Đọc ngay</span>
-                <span class="btn-arrow" aria-hidden="true">→</span>
+                <span class="btn-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
               </RouterLink>
             </div>
           </div>
@@ -194,7 +194,7 @@ onUnmounted(() => {
         <button
           type="button"
           class="slider-arrow slider-arrow-prev"
-          aria-label="Banner trước"
+          aria-label="Ảnh trước"
           @click="prevSlide"
         >
           ‹
@@ -202,7 +202,7 @@ onUnmounted(() => {
         <button
           type="button"
           class="slider-arrow slider-arrow-next"
-          aria-label="Banner tiếp theo"
+          aria-label="Ảnh tiếp theo"
           @click="nextSlide"
         >
           ›

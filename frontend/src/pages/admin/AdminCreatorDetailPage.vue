@@ -59,7 +59,7 @@ async function fetchCreatorDetail() {
     auditLogs.value = res.audit_logs || []
     document.title = `${res.data.creator_code} (${res.data.pen_name}) — Chi tiết Creator`
   } catch (err: unknown) {
-    errorMessage.value = getErrorMessage(err, 'Không thể tải thông tin Creator.')
+    errorMessage.value = getErrorMessage(err, 'Không thể tải thông tin người sáng tác.')
   } finally {
     isLoading.value = false
   }
@@ -105,7 +105,7 @@ async function confirmRevoke() {
     if (isAxiosError<{ message?: string }>(err) && err.response?.data?.message) {
       actionError.value = err.response.data.message
     } else {
-      actionError.value = getErrorMessage(err, 'Không thể thu hồi quyền Creator.')
+      actionError.value = getErrorMessage(err, 'Không thể thu hồi quyền người sáng tác.')
     }
   } finally {
     isSubmittingAction.value = false
@@ -184,23 +184,23 @@ function formatDate(iso: string | null | undefined): string {
 function getEventBadgeInfo(eventType: string) {
   switch (eventType) {
     case 'approved':
-      return { label: 'Phê duyệt trở thành Creator', badgeClass: 'ev-approved', icon: '🎉' }
+      return { label: 'Phê duyệt trở thành người sáng tác', badgeClass: 'ev-approved', icon: 'fa-solid fa-circle-check' }
     case 'application_rejected':
-      return { label: 'Từ chối hồ sơ', badgeClass: 'ev-rejected', icon: '❌' }
+      return { label: 'Từ chối hồ sơ', badgeClass: 'ev-rejected', icon: 'fa-solid fa-circle-xmark' }
     case 'pen_name_changed':
-      return { label: 'Đổi bút danh', badgeClass: 'ev-pen-name', icon: '✍️' }
+      return { label: 'Đổi bút danh', badgeClass: 'ev-pen-name', icon: 'fa-solid fa-pen-nib' }
     case 'revoked':
-      return { label: 'Thu hồi quyền Creator', badgeClass: 'ev-revoked', icon: '🚫' }
+      return { label: 'Thu hồi quyền người sáng tác', badgeClass: 'ev-revoked', icon: 'fa-solid fa-ban' }
     case 'reapply_granted':
-      return { label: 'Cấp phép nộp lại hồ sơ', badgeClass: 'ev-reapply-granted', icon: '🔓' }
+      return { label: 'Cấp phép nộp lại hồ sơ', badgeClass: 'ev-reapply-granted', icon: 'fa-solid fa-lock-open' }
     case 'reapplied':
-      return { label: 'Nộp lại hồ sơ mới', badgeClass: 'ev-reapplied', icon: '📨' }
+      return { label: 'Nộp lại hồ sơ mới', badgeClass: 'ev-reapplied', icon: 'fa-solid fa-envelope' }
     case 'reapply_rejected':
-      return { label: 'Từ chối hồ sơ nộp lại', badgeClass: 'ev-reapply-rejected', icon: '⛔' }
+      return { label: 'Từ chối hồ sơ nộp lại', badgeClass: 'ev-reapply-rejected', icon: 'fa-solid fa-ban' }
     case 'reapply_revoked':
-      return { label: 'Hủy quyền nộp lại hồ sơ', badgeClass: 'ev-reapply-revoked', icon: '🔒' }
+      return { label: 'Hủy quyền nộp lại hồ sơ', badgeClass: 'ev-reapply-revoked', icon: 'fa-solid fa-lock' }
     default:
-      return { label: eventType, badgeClass: 'ev-default', icon: '📌' }
+      return { label: eventType, badgeClass: 'ev-default', icon: 'fa-solid fa-thumbtack' }
   }
 }
 
@@ -228,21 +228,21 @@ onMounted(() => {
       <!-- Toast Notification -->
       <Transition name="fade">
         <div v-if="successToast" class="admin-toast success" role="status">
-          <span class="toast-icon">✓</span>
+          <span class="toast-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
           <span>{{ successToast }}</span>
         </div>
       </Transition>
 
       <!-- Breadcrumbs -->
       <nav class="breadcrumb-nav" aria-label="Đường dẫn điều hướng">
-        <RouterLink to="/admin/creators" class="breadcrumb-link">&larr; Danh sách Creator</RouterLink>
+        <RouterLink to="/admin/creators" class="breadcrumb-link">&larr; Danh sách người sáng tác</RouterLink>
         <span class="breadcrumb-sep">/</span>
-        <span class="breadcrumb-current">{{ creator?.creator_code || 'Chi tiết Creator' }}</span>
+        <span class="breadcrumb-current">{{ creator?.creator_code || 'Chi tiết người sáng tác' }}</span>
       </nav>
 
       <!-- Error State -->
       <div v-if="errorMessage" class="error-banner" role="alert">
-        <span class="error-icon">⚠️</span>
+        <span class="error-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="error-content">
           <div class="error-text">{{ errorMessage }}</div>
           <button type="button" class="btn-retry" @click="fetchCreatorDetail">Thử lại</button>
@@ -252,7 +252,7 @@ onMounted(() => {
       <!-- Loading State -->
       <div v-if="isLoading" class="loading-state">
         <div class="spinner"></div>
-        <p>Đang tải chi tiết Creator...</p>
+        <p>Đang tải chi tiết người sáng tác...</p>
       </div>
 
       <!-- Main Content -->
@@ -303,8 +303,8 @@ onMounted(() => {
                 class="btn-revoke"
                 @click="openRevokeModal"
               >
-                <span class="btn-icon">🚫</span>
-                <span>Thu hồi quyền Creator</span>
+                <span class="btn-icon"><i class="fa-solid fa-ban" aria-hidden="true"></i></span>
+                <span>Thu hồi quyền người sáng tác</span>
               </button>
 
               <!-- Revoked Creator: Grant / Revoke Reapply Buttons -->
@@ -315,7 +315,7 @@ onMounted(() => {
                   class="btn-grant-reapply"
                   @click="openGrantReapplyModal"
                 >
-                  <span class="btn-icon">🔓</span>
+                  <span class="btn-icon"><i class="fa-solid fa-lock-open" aria-hidden="true"></i></span>
                   <span>Cấp quyền đăng ký lại</span>
                 </button>
                 <button
@@ -325,7 +325,7 @@ onMounted(() => {
                   @click="openRevokeReapplyModal"
                   title="Hủy quyền đăng ký lại trước khi tác giả gửi hồ sơ"
                 >
-                  <span class="btn-icon">🔒</span>
+                  <span class="btn-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
                   <span>Hủy quyền đăng ký lại</span>
                 </button>
               </template>
@@ -335,15 +335,15 @@ onMounted(() => {
           <!-- Revoked Banner / Reapply Notice -->
           <div v-if="creator.status === 'revoked'" class="revoked-info-banner">
             <div class="banner-title">
-              <span class="banner-icon">⚠️</span>
-              <strong>Tài khoản Creator đã bị thu hồi quyền vào ngày {{ formatDate(creator.revoked_at) }}</strong>
+              <span class="banner-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
+              <strong>Tài khoản người sáng tác đã bị thu hồi quyền vào ngày {{ formatDate(creator.revoked_at) }}</strong>
             </div>
             <div class="banner-desc">
               <span v-if="creator.can_reapply" class="reapply-status-text allowed">
-                ✓ Đã được cấp quyền nộp lại hồ sơ (Lý do: <em>"{{ creator.reapply_grant_reason }}"</em> vào {{ formatDate(creator.reapply_granted_at) }}). Chờ tác giả nộp hồ sơ mới.
+                <i class="fa-solid fa-check" aria-hidden="true"></i> Đã được cấp quyền nộp lại hồ sơ (Lý do: <em>"{{ creator.reapply_grant_reason }}"</em> vào {{ formatDate(creator.reapply_granted_at) }}). Chờ tác giả nộp hồ sơ mới.
               </span>
               <span v-else class="reapply-status-text blocked">
-                ✕ Hiện chưa được phép nộp lại hồ sơ đăng ký Creator. Bạn có thể nhấn <strong>"Cấp quyền đăng ký lại"</strong> ở trên nếu muốn cho phép tác giả gửi lại đơn xét duyệt.
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Hiện chưa được phép nộp lại hồ sơ đăng ký người sáng tác. Bạn có thể nhấn <strong>"Cấp quyền đăng ký lại"</strong> ở trên nếu muốn cho phép tác giả gửi lại đơn xét duyệt.
               </span>
             </div>
           </div>
@@ -359,7 +359,7 @@ onMounted(() => {
             :aria-selected="activeTab === 'overview'"
             @click="activeTab = 'overview'"
           >
-            📋 Thông tin & Thống kê
+            <i class="fa-solid fa-clipboard" aria-hidden="true"></i> Thông tin & Thống kê
           </button>
           <button
             type="button"
@@ -369,7 +369,7 @@ onMounted(() => {
             :aria-selected="activeTab === 'comics'"
             @click="activeTab = 'comics'"
           >
-            📚 Danh sách truyện ({{ comics.length }})
+            <i class="fa-solid fa-book" aria-hidden="true"></i> Danh sách truyện ({{ comics.length }})
           </button>
           <button
             type="button"
@@ -379,7 +379,7 @@ onMounted(() => {
             :aria-selected="activeTab === 'pen_names'"
             @click="activeTab = 'pen_names'"
           >
-            ✍️ Lịch sử bút danh ({{ penNameHistory.length }})
+            <i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Lịch sử bút danh ({{ penNameHistory.length }})
           </button>
           <button
             type="button"
@@ -389,7 +389,7 @@ onMounted(() => {
             :aria-selected="activeTab === 'audit'"
             @click="activeTab = 'audit'"
           >
-            🕒 Timeline Audit ({{ auditLogs.length }})
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Nhật ký ({{ auditLogs.length }})
           </button>
         </div>
 
@@ -398,10 +398,10 @@ onMounted(() => {
           <div class="overview-grid">
             <!-- Left: Profile Details -->
             <div class="detail-card">
-              <h2 class="card-title">Thông tin Creator</h2>
+              <h2 class="card-title">Thông tin người sáng tác</h2>
               <dl class="meta-list">
                 <div class="meta-item">
-                  <dt class="meta-label">Mã Creator:</dt>
+                  <dt class="meta-label">Mã người sáng tác:</dt>
                   <dd class="meta-value font-mono font-bold">{{ creator.creator_code }}</dd>
                 </div>
                 <div class="meta-item">
@@ -417,7 +417,7 @@ onMounted(() => {
                   <dd class="meta-value">{{ creator.user?.email || '—' }}</dd>
                 </div>
                 <div class="meta-item">
-                  <dt class="meta-label">Giới thiệu (Bio):</dt>
+                  <dt class="meta-label">Giới thiệu:</dt>
                   <dd class="meta-value bio-text">{{ creator.bio || '(Chưa cập nhật tiểu sử)' }}</dd>
                 </div>
                 <div class="meta-item">
@@ -465,11 +465,11 @@ onMounted(() => {
 
               <!-- Quick Guidelines -->
               <div class="guidelines-card">
-                <h3 class="guideline-title">📌 Quy định quản lý Creator</h3>
+                <h3 class="guideline-title"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> Quy định quản lý người sáng tác</h3>
                 <ul class="guideline-list">
-                  <li><strong>Thu hồi quyền:</strong> Đưa role tài khoản về <code>reader</code> và vô hiệu hóa quyền truy cập Creator Studio. Các truyện đã xuất bản vẫn được bảo lưu.</li>
-                  <li><strong>Cấp phép đăng ký lại:</strong> Cho phép Creator bị thu hồi quyền được gửi đơn đăng ký mới <em>1 lần duy nhất</em>. Không tự động cấp lại role.</li>
-                  <li><strong>Hủy quyền đăng ký lại:</strong> Admin có thể hủy quyền nộp lại trước khi tác giả gửi hồ sơ mới nếu phát hiện thông tin không chính xác.</li>
+                  <li><strong>Thu hồi quyền:</strong> Đưa role tài khoản về <code>reader</code> và vô hiệu hóa quyền truy cập Kênh sáng tác. Các truyện đã xuất bản vẫn được bảo lưu.</li>
+                  <li><strong>Cấp phép đăng ký lại:</strong> Cho phép người sáng tác bị thu hồi quyền được gửi đơn đăng ký mới <em>1 lần duy nhất</em>. Không tự động cấp lại role.</li>
+                  <li><strong>Hủy quyền đăng ký lại:</strong> quản trị viên có thể hủy quyền nộp lại trước khi tác giả gửi hồ sơ mới nếu phát hiện thông tin không chính xác.</li>
                 </ul>
               </div>
             </div>
@@ -480,16 +480,16 @@ onMounted(() => {
         <div v-else-if="activeTab === 'comics'" class="tab-pane-content">
           <div class="table-card">
             <div v-if="comics.length === 0" class="empty-tab-state">
-              <span class="empty-tab-icon">📚</span>
+              <span class="empty-tab-icon"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
               <p>Tác giả này chưa đăng truyện nào trên hệ thống.</p>
             </div>
             <div v-else class="table-responsive">
-              <table class="data-table" aria-label="Danh sách truyện của Creator">
+              <table class="data-table" aria-label="Danh sách truyện của người sáng tác">
                 <thead>
                   <tr>
                     <th scope="col" style="width: 80px;">ID</th>
                     <th scope="col">Tên truyện</th>
-                    <th scope="col">Đường dẫn (Slug)</th>
+                    <th scope="col">Đường dẫn</th>
                     <th scope="col">Trạng thái duyệt</th>
                     <th scope="col">Ngày tạo</th>
                   </tr>
@@ -521,7 +521,7 @@ onMounted(() => {
         <div v-else-if="activeTab === 'pen_names'" class="tab-pane-content">
           <div class="table-card">
             <div v-if="penNameHistory.length === 0" class="empty-tab-state">
-              <span class="empty-tab-icon">✍️</span>
+              <span class="empty-tab-icon"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
               <p>Tác giả chưa thay đổi bút danh lần nào. Bút danh ban đầu vẫn là <strong>{{ creator.pen_name }}</strong>.</p>
             </div>
             <div v-else class="table-responsive">
@@ -551,7 +551,7 @@ onMounted(() => {
         <div v-else-if="activeTab === 'audit'" class="tab-pane-content">
           <div class="audit-timeline-container">
             <div v-if="auditLogs.length === 0" class="empty-tab-state">
-              <span class="empty-tab-icon">🕒</span>
+              <span class="empty-tab-icon"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
               <p>Chưa có sự kiện audit nào được ghi nhận cho tác giả này.</p>
             </div>
             <div v-else class="timeline-list">
@@ -562,7 +562,7 @@ onMounted(() => {
               >
                 <!-- Icon marker -->
                 <div class="timeline-marker">
-                  <span class="marker-icon">{{ getEventBadgeInfo(log.event_type).icon }}</span>
+                  <span class="marker-icon"><i :class="getEventBadgeInfo(log.event_type).icon" aria-hidden="true"></i></span>
                   <div class="marker-line"></div>
                 </div>
 
@@ -634,21 +634,21 @@ onMounted(() => {
       >
         <div class="modal-card modal-danger">
           <div class="modal-header">
-            <h3 id="revoke-modal-title" class="modal-title">Thu hồi quyền Creator</h3>
+            <h3 id="revoke-modal-title" class="modal-title">Thu hồi quyền người sáng tác</h3>
             <button
               type="button"
               class="modal-close"
               aria-label="Đóng"
               @click="showRevokeModal = false"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
           <div class="modal-body">
             <p class="modal-warning-text">
-              Bạn đang chuẩn bị thu hồi quyền Creator của <strong>{{ creator?.pen_name }}</strong> (Mã: <code>{{ creator?.creator_code }}</code>).
-              Tài khoản người dùng sẽ chuyển về vai trò <code>reader</code> và bị khóa quyền truy cập Creator Studio.
+              Bạn đang chuẩn bị thu hồi quyền người sáng tác của <strong>{{ creator?.pen_name }}</strong> (Mã: <code>{{ creator?.creator_code }}</code>).
+              Tài khoản người dùng sẽ chuyển về vai trò <code>reader</code> và bị khóa quyền truy cập Kênh sáng tác.
             </p>
 
             <div class="form-group">
@@ -698,21 +698,21 @@ onMounted(() => {
       >
         <div class="modal-card">
           <div class="modal-header">
-            <h3 id="grant-reapply-title" class="modal-title">Cấp quyền đăng ký lại Creator</h3>
+            <h3 id="grant-reapply-title" class="modal-title">Cấp quyền đăng ký lại quyền người sáng tác</h3>
             <button
               type="button"
               class="modal-close"
               aria-label="Đóng"
               @click="showGrantReapplyModal = false"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
           <div class="modal-body">
             <p class="modal-info-text">
-              Thao tác này cho phép tác giả <strong>{{ creator?.pen_name }}</strong> được nộp lại hồ sơ xét duyệt Creator <strong>1 lần duy nhất</strong>.
-              Thao tác này <em>không tự động khôi phục quyền Creator</em> mà chỉ mở khóa form nộp hồ sơ.
+              Thao tác này cho phép tác giả <strong>{{ creator?.pen_name }}</strong> được nộp lại hồ sơ xét duyệt người sáng tác <strong>1 lần duy nhất</strong>.
+              Thao tác này <em>không tự động khôi phục quyền người sáng tác</em> mà chỉ mở khóa form nộp hồ sơ.
             </p>
 
             <div class="form-group">
@@ -762,21 +762,21 @@ onMounted(() => {
       >
         <div class="modal-card modal-warning">
           <div class="modal-header">
-            <h3 id="revoke-reapply-title" class="modal-title">Hủy quyền đăng ký lại Creator</h3>
+            <h3 id="revoke-reapply-title" class="modal-title">Hủy quyền đăng ký lại quyền người sáng tác</h3>
             <button
               type="button"
               class="modal-close"
               aria-label="Đóng"
               @click="showRevokeReapplyModal = false"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
           <div class="modal-body">
             <p class="modal-warning-text">
               Bạn đang chuẩn bị hủy quyền đăng ký lại của tác giả <strong>{{ creator?.pen_name }}</strong> trước khi họ gửi hồ sơ.
-              Sau khi hủy, tác giả sẽ không thể truy cập form đăng ký lại trừ khi Admin cấp phép lần tiếp theo.
+              Sau khi hủy, tác giả sẽ không thể truy cập form đăng ký lại trừ khi quản trị viên cấp phép lần tiếp theo.
             </p>
 
             <div class="form-group">

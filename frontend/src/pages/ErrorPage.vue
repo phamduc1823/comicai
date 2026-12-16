@@ -273,7 +273,7 @@ onMounted(() => {
               :aria-label="'Sao chép mã tham chiếu ' + errorReference"
               @click="handleCopyReference"
             >
-              <span v-if="isCopied" class="copy-feedback">✓ Đã chép</span>
+              <span v-if="isCopied" class="copy-feedback"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã chép</span>
               <span v-else>Sao chép</span>
             </button>
           </div>
@@ -290,7 +290,7 @@ onMounted(() => {
             aria-label="Quay lại trang trước"
             @click="handleGoBack"
           >
-            <span class="btn-icon">←</span> Quay lại
+            <span class="btn-icon"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span> Quay lại
           </button>
 
           <button
@@ -299,7 +299,7 @@ onMounted(() => {
             aria-label="Về trang chủ BlueToon"
             @click="handleGoHome"
           >
-            <span class="btn-icon">🏠</span> Về trang chủ
+            <span class="btn-icon"><i class="fa-solid fa-house" aria-hidden="true"></i></span> Về trang chủ
           </button>
 
           <button
@@ -309,7 +309,7 @@ onMounted(() => {
             aria-label="Thử lại thao tác trước"
             @click="handleRetry"
           >
-            <span class="btn-icon">🔄</span> Thử lại
+            <span class="btn-icon"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></span> Thử lại
           </button>
 
           <button
@@ -318,7 +318,7 @@ onMounted(() => {
             aria-label="Gửi phản hồi sự cố cho ban quản trị"
             @click="openFeedbackModal"
           >
-            <span class="btn-icon">✉️</span> Báo lỗi
+            <span class="btn-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></span> Báo lỗi
           </button>
         </div>
       </div>
@@ -337,7 +337,7 @@ onMounted(() => {
         <!-- Modal Header -->
         <div class="modal-header">
           <div class="modal-title-group">
-            <span class="modal-icon" aria-hidden="true">🛠️</span>
+            <span class="modal-icon" aria-hidden="true"><i class="fa-solid fa-screwdriver-wrench" aria-hidden="true"></i></span>
             <h3 id="feedback-dialog-title" class="modal-title">Gửi phản hồi sự cố</h3>
           </div>
           <button
@@ -347,13 +347,13 @@ onMounted(() => {
             :disabled="isSubmittingFeedback"
             @click="closeFeedbackModal"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
 
         <!-- Success Alert State -->
         <div v-if="feedbackSuccess" class="modal-body success-state">
-          <div class="success-icon" aria-hidden="true">🎉</div>
+          <div class="success-icon" aria-hidden="true"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
           <h4 class="success-title">Đã gửi phản hồi thành công!</h4>
           <p class="success-text">
             Cảm ơn bạn đã đóng góp giúp hệ thống ComicAI (BlueToon) ngày một hoàn thiện hơn. Đội ngũ kỹ thuật sẽ sớm kiểm tra và khắc phục sự cố này.

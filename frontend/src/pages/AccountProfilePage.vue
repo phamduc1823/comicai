@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel as toRoleLabel } from '@/utils/labels'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -108,17 +109,7 @@ const isEmailVerified = computed(() => {
   return Boolean(authStore.user?.email_verified_at)
 })
 
-const roleLabel = computed(() => {
-  switch (authStore.userRole) {
-    case 'admin':
-      return 'Quản trị viên 🛡️'
-    case 'creator':
-      return 'Tác giả ✍️'
-    case 'reader':
-    default:
-      return 'Độc giả 📖'
-  }
-})
+const roleLabel = computed(() => toRoleLabel(authStore.userRole || 'reader'))
 
 const formattedJoinDate = computed(() => {
   if (!authStore.user?.created_at) return ''
@@ -399,7 +390,7 @@ onMounted(() => {
               aria-label="Đổi ảnh đại diện"
               @click="triggerAvatarFileSelect"
             >
-              📷
+              <i class="fa-solid fa-camera" aria-hidden="true"></i>
             </button>
             <input
               ref="avatarFileInput"
@@ -424,7 +415,7 @@ onMounted(() => {
                 class="hero-verify-badge"
                 :class="isEmailVerified ? 'verified' : 'unverified'"
               >
-                {{ isEmailVerified ? 'Đã xác minh ✅' : 'Chưa xác minh ⚠️' }}
+                <template v-if="isEmailVerified">Đã xác minh <i class="fa-solid fa-circle-check" aria-hidden="true"></i></template><template v-else>Chưa xác minh <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></template>
               </span>
               <span v-if="formattedJoinDate" class="hero-join-date">
                 Tham gia: {{ formattedJoinDate }}
@@ -438,7 +429,7 @@ onMounted(() => {
               :to="'/users/' + authStore.user.id"
               class="btn-public-profile-link"
             >
-              <span>Xem hồ sơ công khai ↗</span>
+              <span>Xem hồ sơ công khai <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></span>
             </RouterLink>
           </div>
         </div>
@@ -488,7 +479,7 @@ onMounted(() => {
           :aria-selected="activeTab === 'profile'"
           @click="setTab('profile')"
         >
-          <span class="tab-icon" aria-hidden="true">👤</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-user" aria-hidden="true"></i></span>
           <span>Thông tin cá nhân</span>
         </button>
 
@@ -500,7 +491,7 @@ onMounted(() => {
           :aria-selected="activeTab === 'password'"
           @click="setTab('password')"
         >
-          <span class="tab-icon" aria-hidden="true">🔒</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
           <span>Đổi mật khẩu</span>
         </button>
 
@@ -512,7 +503,7 @@ onMounted(() => {
           :aria-selected="activeTab === 'creator'"
           @click="setTab('creator')"
         >
-          <span class="tab-icon" aria-hidden="true">✍️</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
           <span>Hồ sơ Tác giả</span>
           <span
             v-if="creatorApplication?.status === 'pending'"
@@ -579,7 +570,7 @@ onMounted(() => {
                       @click="handleSaveAvatar"
                     >
                       <span v-if="isUploadingAvatar" class="btn-spinner" aria-hidden="true"></span>
-                      <span>{{ isUploadingAvatar ? 'Đang lưu...' : 'Lưu ảnh ngay 💾' }}</span>
+                      <span><template v-if="isUploadingAvatar">Đang lưu...</template><template v-else>Lưu ảnh ngay <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i></template></span>
                     </button>
                     <button
                       v-if="selectedAvatarFile"
@@ -641,7 +632,7 @@ onMounted(() => {
                   class="email-status-pill"
                   :class="isEmailVerified ? 'verified' : 'unverified'"
                 >
-                  {{ isEmailVerified ? 'Đã xác minh (Đã khóa) 🔒' : 'Chưa xác minh' }}
+                  <template v-if="isEmailVerified">Đã xác minh (Đã khóa) <i class="fa-solid fa-lock" aria-hidden="true"></i></template><template v-else>Chưa xác minh</template>
                 </span>
               </div>
               <input
@@ -659,7 +650,7 @@ onMounted(() => {
                 {{ profileFieldErrors.email[0] }}
               </span>
               <p v-if="isEmailVerified" class="field-helper-text verified-locked-hint">
-                🔒 Địa chỉ email đã được xác minh thành công và được khóa cố định để đảm bảo an toàn tài khoản.
+                <i class="fa-solid fa-lock" aria-hidden="true"></i> Địa chỉ email đã được xác minh thành công và được khóa cố định để đảm bảo an toàn tài khoản.
               </p>
               <p v-else class="field-helper-text">
                 Lưu ý: Nếu thay đổi địa chỉ email, bạn sẽ cần xác minh lại email mới trước khi sử dụng các tính năng nâng cao.
@@ -677,7 +668,7 @@ onMounted(() => {
                   @click="handleResendVerification"
                 >
                   <span v-if="isResendingVerification" class="btn-spinner" aria-hidden="true"></span>
-                  <span>{{ isResendingVerification ? 'Đang gửi...' : 'Gửi lại email xác minh ✉️' }}</span>
+                  <span><template v-if="isResendingVerification">Đang gửi...</template><template v-else>Gửi lại email xác minh <i class="fa-solid fa-envelope" aria-hidden="true"></i></template></span>
                 </button>
                 <span v-if="verificationSentMessage" class="resend-success-text">
                   {{ verificationSentMessage }}
@@ -753,7 +744,7 @@ onMounted(() => {
                   :aria-label="showCurrentPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
                   @click="showCurrentPassword = !showCurrentPassword"
                 >
-                  {{ showCurrentPassword ? '🙈' : '👁️' }}
+                  <i :class="showCurrentPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" aria-hidden="true"></i>
                 </button>
               </div>
               <span v-if="passwordFieldErrors.current_password" class="field-error-text">
@@ -783,7 +774,7 @@ onMounted(() => {
                   :aria-label="showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
                   @click="showNewPassword = !showNewPassword"
                 >
-                  {{ showNewPassword ? '🙈' : '👁️' }}
+                  <i :class="showNewPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" aria-hidden="true"></i>
                 </button>
               </div>
               <span v-if="passwordFieldErrors.password" class="field-error-text">
@@ -812,7 +803,7 @@ onMounted(() => {
                   :aria-label="showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
                   @click="showConfirmPassword = !showConfirmPassword"
                 >
-                  {{ showConfirmPassword ? '🙈' : '👁️' }}
+                  <i :class="showConfirmPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -834,7 +825,7 @@ onMounted(() => {
         <!-- TAB 3: Creator Status -->
         <div v-else-if="activeTab === 'creator'" class="tab-pane" role="tabpanel">
           <div class="panel-section-header">
-            <h2 class="panel-section-title">Trạng thái và Quyền Tác giả (Creator)</h2>
+            <h2 class="panel-section-title">Trạng thái và Quyền Tác giả</h2>
             <p class="panel-section-desc">
               Theo dõi hồ sơ đăng ký trở thành người đăng truyện hoặc truy cập Kênh sáng tác của bạn.
             </p>
@@ -843,7 +834,7 @@ onMounted(() => {
           <!-- Creator Status Cards -->
           <div v-if="isLoadingCreatorStatus" class="creator-loading-card">
             <div class="btn-spinner"></div>
-            <p>Đang tải thông tin trạng thái Creator...</p>
+            <p>Đang tải thông tin trạng thái người sáng tác...</p>
           </div>
 
           <!-- Case 1: Already Creator -->
@@ -851,11 +842,11 @@ onMounted(() => {
             v-else-if="authStore.isCreator || authStore.isAdmin"
             class="creator-status-card approved-card"
           >
-            <div class="card-icon" aria-hidden="true">🎉</div>
+            <div class="card-icon" aria-hidden="true"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
             <div class="card-content">
               <h3 class="card-title">Bạn đã là Người đăng truyện chính thức!</h3>
               <p class="card-desc">
-                Tài khoản của bạn đã được cấp quyền Tác giả. Bạn có thể tạo truyện mới, tải lên các chương truyện và quản lý truyện tranh trong Kênh sáng tác Studio.
+                Tài khoản của bạn đã được cấp quyền người sáng tác. Bạn có thể tạo truyện mới, tải lên các chương truyện và quản lý truyện tranh trong Kênh sáng tác Studio.
               </p>
               <div v-if="creatorProfile" class="creator-profile-snippet">
                 <span class="snippet-item">Bút danh: <strong>{{ creatorProfile.pen_name }}</strong></span>
@@ -863,7 +854,7 @@ onMounted(() => {
               </div>
               <div class="card-actions">
                 <RouterLink to="/creator/comics" class="btn-card-primary">
-                  Truy cập Creator Studio ✍️
+                  Truy cập Kênh sáng tác <i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
                 </RouterLink>
                 <RouterLink to="/creator/comics/create" class="btn-card-secondary">
                   + Tạo truyện mới
@@ -877,7 +868,7 @@ onMounted(() => {
             v-else-if="creatorApplication?.status === 'pending'"
             class="creator-status-card pending-card"
           >
-            <div class="card-icon" aria-hidden="true">⏳</div>
+            <div class="card-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></div>
             <div class="card-content">
               <div class="badge-status-row">
                 <span class="status-badge pending">Đang chờ xét duyệt</span>
@@ -889,7 +880,7 @@ onMounted(() => {
               </p>
               <div class="card-actions">
                 <RouterLink to="/become-creator" class="btn-card-primary">
-                  Xem chi tiết hồ sơ ↗
+                  Xem chi tiết hồ sơ <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                 </RouterLink>
               </div>
             </div>
@@ -900,13 +891,13 @@ onMounted(() => {
             v-else-if="creatorApplication?.status === 'rejected'"
             class="creator-status-card rejected-card"
           >
-            <div class="card-icon" aria-hidden="true">⚠️</div>
+            <div class="card-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
             <div class="card-content">
               <div class="badge-status-row">
                 <span class="status-badge rejected">Hồ sơ bị từ chối</span>
                 <span class="app-code">Mã: {{ creatorApplication.application_code }}</span>
               </div>
-              <h3 class="card-title">Hồ sơ đăng ký Creator chưa đạt yêu cầu</h3>
+              <h3 class="card-title">Hồ sơ đăng ký người sáng tác chưa đạt yêu cầu</h3>
               <div v-if="creatorApplication.rejection_reason" class="rejection-reason-box">
                 <span class="reason-label">Lý do từ chối từ Ban Quản Trị:</span>
                 <p class="reason-text">{{ creatorApplication.rejection_reason }}</p>
@@ -916,7 +907,7 @@ onMounted(() => {
               </p>
               <div class="card-actions">
                 <RouterLink to="/become-creator" class="btn-card-primary">
-                  Chỉnh sửa & Gửi lại hồ sơ ✍️
+                  Chỉnh sửa & Gửi lại hồ sơ <i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
                 </RouterLink>
               </div>
             </div>
@@ -924,20 +915,20 @@ onMounted(() => {
 
           <!-- Case 4: Reader not registered yet -->
           <div v-else class="creator-status-card reader-cta-card">
-            <div class="card-icon" aria-hidden="true">✨</div>
+            <div class="card-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></div>
             <div class="card-content">
               <h3 class="card-title">Trở thành Tác giả trên BlueToon</h3>
               <p class="card-desc">
-                Chia sẻ câu chuyện và tác phẩm truyện tranh của bạn với hàng ngàn độc giả. Nhận đặc quyền phát hành truyện, mở khóa chương VIP và tương tác với cộng đồng.
+                Chia sẻ câu chuyện và tác phẩm truyện tranh của bạn với hàng ngàn người đọc. Nhận đặc quyền phát hành truyện, mở khóa chương VIP và tương tác với cộng đồng.
               </p>
               <ul class="creator-benefits-list">
-                <li>✍️ Tự do xuất bản truyện tranh và các chương mới</li>
-                <li>👑 Kiếm Coin thông qua tính năng mở khóa chương VIP</li>
-                <li>💬 Trực tiếp trả lời bình luận và kết nối cùng người hâm mộ</li>
+                <li><i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Tự do xuất bản truyện tranh và các chương mới</li>
+                <li><i class="fa-solid fa-crown" aria-hidden="true"></i> Kiếm Coin thông qua tính năng mở khóa chương VIP</li>
+                <li><i class="fa-solid fa-comment" aria-hidden="true"></i> Trực tiếp trả lời bình luận và kết nối cùng người hâm mộ</li>
               </ul>
               <div class="card-actions">
                 <RouterLink to="/become-creator" class="btn-card-cta">
-                  Đăng ký trở thành Creator ngay ✍️
+                  Đăng ký trở thành người sáng tác ngay <i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
                 </RouterLink>
               </div>
             </div>

@@ -120,7 +120,7 @@ onMounted(() => {
     <div class="admin-vip-purchases-page">
     <!-- Toast -->
     <div v-if="toastMessage" class="toast-wrapper" :class="toastMessage.type" role="status">
-      <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
       <span class="toast-text">{{ toastMessage.text }}</span>
     </div>
 
@@ -142,22 +142,22 @@ onMounted(() => {
           placeholder="Tìm theo tên truyện hoặc tên người mua..."
           @keyup.enter="handleSearch"
         />
-        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch">🔍 Tìm</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm</button>
       </div>
 
       <div class="filter-group">
         <label class="filter-label">Trạng thái quyền đọc:</label>
         <select v-model="statusFilter" class="filter-select" @change="handleSearch">
           <option value="all">Tất cả</option>
-          <option value="active">Đang hiệu lực (Active)</option>
-          <option value="revoked">Đã hoàn tiền / Thu hồi (Revoked)</option>
+          <option value="active">Thành công</option>
+          <option value="revoked">Đã hoàn tiền / Thu hồi</option>
         </select>
       </div>
     </div>
 
     <!-- Error Alert -->
     <div v-if="errorMessage" class="alert-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="btn btn-sm btn-outline" @click="fetchPurchases">Thử lại</button>
     </div>
 
@@ -197,11 +197,11 @@ onMounted(() => {
               </div>
             </td>
             <td>
-              <span class="coin-badge">💰 {{ p.price_paid }} Coin</span>
+              <span class="coin-badge"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> {{ p.price_paid }} Coin</span>
             </td>
             <td>
               <span class="status-badge" :class="p.status">
-                {{ p.status === 'active' ? 'Đang hiệu lực' : (p.status === 'refunded' ? 'Đã hoàn tiền' : 'Đã thu hồi') }}
+                {{ p.status === 'active' ? 'Thành công' : (p.status === 'refunded' ? 'Đã hoàn tiền' : 'Đã thu hồi') }}
               </span>
             </td>
             <td>
@@ -216,7 +216,7 @@ onMounted(() => {
                 title="Hoàn tiền và thu hồi quyền đọc"
                 @click="openRefundModal(p)"
               >
-                💸 Hoàn tiền
+                <i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i> Hoàn tiền
               </button>
               <span v-else class="text-muted text-xs">Đã thu hồi lúc {{ formatDate(p.revoked_at) }}</span>
             </td>
@@ -225,9 +225,9 @@ onMounted(() => {
       </table>
 
       <div v-else class="empty-state">
-        <span class="empty-icon">💎</span>
+        <span class="empty-icon"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
         <h3>Không tìm thấy giao dịch mua VIP nào</h3>
-        <p>Chưa có độc giả nào mua truyện VIP hoặc không khớp với bộ lọc.</p>
+        <p>Chưa có người đọc nào mua truyện VIP hoặc không khớp với bộ lọc.</p>
       </div>
 
       <!-- Pagination -->
@@ -240,7 +240,7 @@ onMounted(() => {
             :disabled="currentPage <= 1"
             @click="handlePageChange(currentPage - 1)"
           >
-            ← Trước
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
           </button>
           <button
             type="button"
@@ -248,7 +248,7 @@ onMounted(() => {
             :disabled="currentPage >= totalPages"
             @click="handlePageChange(currentPage + 1)"
           >
-            Sau →
+            Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -259,7 +259,7 @@ onMounted(() => {
       <div class="modal-box">
         <div class="modal-header">
           <h3>Xác nhận hoàn tiền mua VIP</h3>
-          <button type="button" class="btn-close" @click="isRefundModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isRefundModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <form @submit.prevent="handleConfirmRefund">
           <div class="modal-body">
@@ -269,14 +269,14 @@ onMounted(() => {
 
             <div class="refund-info-box">
               <p><strong>Truyện:</strong> {{ selectedPurchase?.comic?.title }}</p>
-              <p><strong>Độc giả:</strong> {{ selectedPurchase?.user?.name }} ({{ selectedPurchase?.user?.email }})</p>
-              <p><strong>Số Coin hoàn trả:</strong> <span class="text-amber">💰 {{ selectedPurchase?.price_paid }} Coin</span></p>
+              <p><strong>Người đọc:</strong> {{ selectedPurchase?.user?.name }} ({{ selectedPurchase?.user?.email }})</p>
+              <p><strong>Số Coin hoàn trả:</strong> <span class="text-amber"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> {{ selectedPurchase?.price_paid }} Coin</span></p>
             </div>
 
             <p class="refund-warning">
-              ⚠️ <strong>Lưu ý:</strong> Sau khi hoàn tiền, hệ thống sẽ:
-              <br />1. Cộng lại <strong>{{ selectedPurchase?.price_paid }} Coin</strong> vào ví của độc giả.
-              <br />2. Thu hồi quyền đọc VIP vĩnh viễn (độc giả sẽ bị chặn truy cập các chương VIP).
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> <strong>Lưu ý:</strong> Sau khi hoàn tiền, hệ thống sẽ:
+              <br />1. Cộng lại <strong>{{ selectedPurchase?.price_paid }} Coin</strong> vào ví của người đọc.
+              <br />2. Thu hồi quyền đọc VIP vĩnh viễn (người đọc sẽ bị chặn truy cập các chương VIP).
               <br />3. Ghi vết giao dịch hoàn tiền trên sổ cái CoinTransaction.
             </p>
 
@@ -286,7 +286,7 @@ onMounted(() => {
                 v-model="refundReason"
                 class="form-textarea"
                 rows="3"
-                placeholder="Ví dụ: Độc giả khiếu nại chất lượng chương hoặc truyện bị gỡ bỏ bản quyền..."
+                placeholder="Ví dụ: Người đọc khiếu nại chất lượng chương hoặc truyện bị gỡ bỏ bản quyền..."
                 required
               ></textarea>
             </div>

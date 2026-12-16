@@ -142,13 +142,13 @@ console.log('--- RUNNING CAI-CREATOR-01 PHASE 3 FRONTEND READER FLOW UNIT TESTS 
 
   // Revoked guard without reapply
   assert.ok(
-    pageContent.includes('guard-revoked') && pageContent.includes('Quyền Creator Đã Bị Thu Hồi'),
+    pageContent.includes('guard-revoked') && pageContent.includes('Quyền người sáng tác Đã Bị Thu Hồi'),
     'Must have revoked creator warning'
   )
 
   // Revoked WITH reapply grant notice
   assert.ok(
-    pageContent.includes('reapply-notice-banner') && pageContent.includes('Admin đã cấp phép cho bạn đăng ký lại Creator'),
+    pageContent.includes('reapply-notice-banner') && pageContent.includes('Quản trị viên đã cấp phép cho bạn đăng ký lại quyền người sáng tác'),
     'Must have reapply granted notice banner'
   )
   console.log('✓ [TEST 4] PASS: Eligibility guards verified')
@@ -201,8 +201,8 @@ console.log('--- RUNNING CAI-CREATOR-01 PHASE 3 FRONTEND READER FLOW UNIT TESTS 
 
   // Approved view
   assert.ok(
-    pageContent.includes('info-approved') && pageContent.includes('Đến Creator Studio'),
-    'Approved view must have shortcut to Creator Studio'
+    pageContent.includes('info-approved') && pageContent.includes('Đến Kênh sáng tác'),
+    'Approved view must have shortcut to Kênh sáng tác'
   )
 
   // Histories timeline

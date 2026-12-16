@@ -228,7 +228,7 @@ function startAnotherRequest() {
             aria-label="Đóng"
             @click="emit('close')"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </header>
 
@@ -242,7 +242,7 @@ function startAnotherRequest() {
           </div>
 
           <div v-if="apiError" class="alert-error" role="alert">
-            ⚠️ {{ apiError }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ apiError }}
           </div>
 
           <!-- Quick amounts -->
@@ -356,7 +356,7 @@ function startAnotherRequest() {
               :disabled="Boolean(clientValidationError)"
               @click="proceedToConfirm"
             >
-              Tiếp tục xác nhận →
+              Tiếp tục xác nhận <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </footer>
         </div>
@@ -368,7 +368,7 @@ function startAnotherRequest() {
           </p>
 
           <div v-if="apiError" class="alert-error" role="alert">
-            ⚠️ {{ apiError }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ apiError }}
           </div>
 
           <div class="confirm-summary-card">
@@ -414,7 +414,7 @@ function startAnotherRequest() {
               :disabled="isSubmitting"
               @click="step = 'form'"
             >
-              ← Quay lại chỉnh sửa
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại chỉnh sửa
             </button>
             <button
               type="button"
@@ -429,7 +429,7 @@ function startAnotherRequest() {
 
         <!-- STEP 3: SUCCESS -->
         <div v-else-if="step === 'success' && createdWithdrawal" class="modal-body success-body">
-          <div class="success-icon" aria-hidden="true">✓</div>
+          <div class="success-icon" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></div>
           <h4 class="success-title">Gửi yêu cầu rút tiền thành công!</h4>
           <p class="success-desc">
             Yêu cầu của bạn đã được tạo và số Coin tương ứng đã được giữ chỗ an toàn. Quản trị viên sẽ tiếp nhận và xử lý chuyển khoản.

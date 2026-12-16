@@ -135,7 +135,7 @@ async function handleStarClick(star: number) {
             class="user-rated-badge"
             :title="'Bạn đã đánh giá ' + userRating + ' sao'"
           >
-            ★ {{ userRating }}/5
+            <i class="fa-solid fa-star" aria-hidden="true"></i> {{ userRating }}/5
           </span>
         </div>
 
@@ -183,10 +183,10 @@ async function handleStarClick(star: number) {
     <!-- Feedback Message Alert -->
     <transition name="fade">
       <div v-if="successFeedback" class="rating-feedback-alert success" role="status">
-        ✓ {{ successFeedback }}
+        <i class="fa-solid fa-check" aria-hidden="true"></i> {{ successFeedback }}
       </div>
       <div v-else-if="errorFeedback" class="rating-feedback-alert error" role="alert">
-        ⚠️ {{ errorFeedback }}
+        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorFeedback }}
       </div>
     </transition>
   </section>

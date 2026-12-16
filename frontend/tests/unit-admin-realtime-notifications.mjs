@@ -231,11 +231,11 @@ test('5. NotificationBell resolveNotificationRoute resolves exact admin routes f
 test('6. NotificationBell getItemIcon assigns distinct icons for admin notifications', () => {
   const bellSrc = fs.readFileSync(path.join(projectRoot, 'src/components/NotificationBell.vue'), 'utf8')
 
-  assert.ok(bellSrc.includes("case 'report_submitted':\n      return '🚩'"))
-  assert.ok(bellSrc.includes("case 'comic_submitted_for_review':\n    case 'comic_changes_submitted':\n      return '📚'"))
-  assert.ok(bellSrc.includes("case 'chapter_submitted_for_review':\n      return '📑'"))
-  assert.ok(bellSrc.includes("case 'error_feedback_submitted':\n      return '⚠️'"))
-  assert.ok(bellSrc.includes("case 'creator_application_submitted':\n      return '📝'"))
+  assert.ok(bellSrc.includes("case 'report_submitted':\n      return 'fa-solid fa-flag'"))
+  assert.ok(bellSrc.includes("case 'comic_submitted_for_review':\n    case 'comic_changes_submitted':\n      return 'fa-solid fa-book'"))
+  assert.ok(bellSrc.includes("case 'chapter_submitted_for_review':\n      return 'fa-solid fa-file-lines'"))
+  assert.ok(bellSrc.includes("case 'error_feedback_submitted':\n      return 'fa-solid fa-triangle-exclamation'"))
+  assert.ok(bellSrc.includes("case 'creator_application_submitted':\n      return 'fa-solid fa-pen'"))
 })
 
 // -------------------------------------------------------------------------

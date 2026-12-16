@@ -60,7 +60,7 @@ const STATUS_FILTERS: Array<{ value: WithdrawalStatus | 'all'; label: string }> 
 
     <!-- Error state -->
     <div v-if="error" class="alert-error" role="alert">
-      <span>⚠️ {{ error }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ error }}</span>
       <button type="button" class="btn-retry" @click="emit('retry')">Thử lại</button>
     </div>
 
@@ -71,7 +71,7 @@ const STATUS_FILTERS: Array<{ value: WithdrawalStatus | 'all'; label: string }> 
 
     <!-- Empty state -->
     <div v-else-if="!error && items.length === 0" class="empty-box">
-      <div class="empty-icon" aria-hidden="true">📄</div>
+      <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></div>
       <p class="empty-title">Chưa có yêu cầu rút tiền nào</p>
       <p class="empty-desc">
         <template v-if="activeStatus === 'all'">
@@ -179,7 +179,7 @@ const STATUS_FILTERS: Array<{ value: WithdrawalStatus | 'all'; label: string }> 
           :disabled="meta.current_page <= 1 || isLoading"
           @click="emit('change-page', meta.current_page - 1)"
         >
-          ← Trước
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
         </button>
         <button
           type="button"
@@ -187,7 +187,7 @@ const STATUS_FILTERS: Array<{ value: WithdrawalStatus | 'all'; label: string }> 
           :disabled="meta.current_page >= meta.last_page || isLoading"
           @click="emit('change-page', meta.current_page + 1)"
         >
-          Sau →
+          Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
         </button>
       </div>
     </div>

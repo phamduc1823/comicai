@@ -587,7 +587,7 @@ onUnmounted(() => {
       <!-- Page Navigation Header -->
       <div class="form-page-header">
         <RouterLink to="/creator/comics" class="btn-back">
-          ← Quay lại danh sách
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại danh sách
         </RouterLink>
         <h1 class="page-title">
           {{ isEditMode ? `Chỉnh sửa: ${comic?.title || 'Bộ truyện'}` : 'Đăng bộ truyện mới' }}
@@ -601,12 +601,12 @@ onUnmounted(() => {
 
       <!-- Feedback notifications -->
       <div v-if="successMessage" class="feedback-banner banner-success" role="status">
-        <span class="banner-icon" aria-hidden="true">✓</span>
+        <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         <span>{{ successMessage }}</span>
       </div>
 
       <div v-if="generalError" class="feedback-banner banner-error" role="alert">
-        <span class="banner-icon" aria-hidden="true">⚠️</span>
+        <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ generalError }}</span>
       </div>
 
@@ -616,7 +616,7 @@ onUnmounted(() => {
         class="feedback-banner banner-warning-pending"
         role="alert"
       >
-        <span class="banner-icon" aria-hidden="true">🔒</span>
+        <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
         <div class="banner-text">
           <strong>Bộ truyện đang có bản chỉnh sửa chờ Quản trị viên duyệt</strong>
           <p>
@@ -632,12 +632,12 @@ onUnmounted(() => {
         class="feedback-banner banner-info-staged"
         role="note"
       >
-        <span class="banner-icon" aria-hidden="true">ℹ️</span>
+        <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
         <div class="banner-text">
           <strong>Bộ truyện đang xuất bản công khai</strong>
           <p>
             Mọi thay đổi về Tiêu đề, Tác giả, Ảnh bìa, Nhãn độ tuổi, Mô tả và Tags sẽ được lưu vào hàng đợi chờ duyệt lại.
-            Độc giả trên website vẫn theo dõi phiên bản hiện tại cho đến khi bản sửa đổi được phê duyệt.
+            Người đọc trên website vẫn theo dõi phiên bản hiện tại cho đến khi bản sửa đổi được phê duyệt.
           </p>
         </div>
       </div>
@@ -736,7 +736,7 @@ onUnmounted(() => {
                   :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                   @change="clearFieldError('age_rating')"
                 >
-                  <option value="all">Mọi lứa tuổi (All ages)</option>
+                  <option value="all">Mọi lứa tuổi</option>
                   <option value="13+">13+ (Thiếu niên)</option>
                   <option value="16+">16+ (Trưởng thành)</option>
                   <option value="18+">18+ (Dành cho người lớn)</option>
@@ -757,8 +757,8 @@ onUnmounted(() => {
                   :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                   @change="clearFieldError('status')"
                 >
-                  <option value="ongoing">Đang tiến hành (Ongoing)</option>
-                  <option value="completed">Đã hoàn thành (Completed)</option>
+                  <option value="ongoing">Đang tiến hành</option>
+                  <option value="completed">Đã hoàn thành</option>
                 </select>
                 <span v-if="fieldErrors.status" class="field-error" role="alert">
                   {{ fieldErrors.status[0] }}
@@ -777,10 +777,10 @@ onUnmounted(() => {
                     class="form-checkbox"
                     :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                   />
-                  <span class="checkbox-text font-bold text-yellow-500">👑 Đặt làm Truyện VIP (Thu phí bằng Coin)</span>
+                  <span class="checkbox-text font-bold text-yellow-500"><i class="fa-solid fa-crown" aria-hidden="true"></i> Đặt làm Truyện VIP (Thu phí bằng Coin)</span>
                 </label>
                 <p class="field-hint">
-                  Khi bật VIP, độc giả sẽ cần trả Coin một lần để mở khóa toàn bộ các chương hiện tại và tương lai của truyện này.
+                  Khi bật VIP, người đọc sẽ cần trả Coin một lần để mở khóa toàn bộ các chương hiện tại và tương lai của truyện này.
                 </p>
               </div>
 
@@ -816,7 +816,7 @@ onUnmounted(() => {
                 class="form-textarea"
                 rows="6"
                 maxlength="5000"
-                placeholder="Tóm tắt nội dung hấp dẫn để độc giả dễ dàng tiếp cận..."
+                placeholder="Tóm tắt nội dung hấp dẫn để người đọc dễ dàng tiếp cận..."
                 :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting"
                 @input="clearFieldError('description')"
               ></textarea>
@@ -860,9 +860,9 @@ onUnmounted(() => {
                     aria-label="Xóa tìm kiếm thể loại"
                     @click="clearGenreSearch"
                   >
-                    ✕
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                   </button>
-                  <span v-else class="genre-search-icon" aria-hidden="true">🔍</span>
+                  <span v-else class="genre-search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
                 </div>
               </div>
 
@@ -878,7 +878,7 @@ onUnmounted(() => {
                   @click="toggleGenre(genre.id)"
                 >
                   <span class="chip-check" aria-hidden="true">
-                    {{ selectedGenres.includes(genre.id) ? '✓' : '+' }}
+                    <template v-if="selectedGenres.includes(genre.id)"><i class="fa-solid fa-check" aria-hidden="true"></i></template><template v-else>+</template>
                   </span>
                   <span>{{ genre.name }}</span>
                 </button>
@@ -899,7 +899,7 @@ onUnmounted(() => {
                   class="genre-toggle-btn"
                   @click="toggleExpandGenres"
                 >
-                  <span>{{ isGenreListExpanded ? '▲ Thu gọn bớt' : '▼ Xem thêm thể loại' }}</span>
+                  <span><template v-if="isGenreListExpanded"><i class="fa-solid fa-chevron-up" aria-hidden="true"></i> Thu gọn bớt</template><template v-else><i class="fa-solid fa-chevron-down" aria-hidden="true"></i> Xem thêm thể loại</template></span>
                 </button>
               </div>
 
@@ -912,7 +912,7 @@ onUnmounted(() => {
             <div class="form-group" :class="{ 'has-error': fieldErrors.tags }">
               <div class="tags-header">
                 <label for="comic-tag-input" class="form-label">
-                  Tag
+                  Thẻ
                 </label>
                 <span class="tags-counter" :class="{ 'counter-max': isTagLimitReached }">
                   Đã chọn: {{ selectedTags.length }} / {{ MAX_TAGS }} tags
@@ -927,7 +927,7 @@ onUnmounted(() => {
                     v-model="tagInputText"
                     type="text"
                     class="form-input tag-input-field"
-                    placeholder="Nhập Tag..."
+                    placeholder="Nhập thẻ..."
                     maxlength="50"
                     :disabled="isApprovedWithPendingChanges || isComicPendingReview || isSubmitting || isTagLimitReached"
                     @input="handleTagInput"
@@ -1025,7 +1025,7 @@ onUnmounted(() => {
                   @click="toggleTag(tag.id)"
                 >
                   <span class="chip-check" aria-hidden="true">
-                    {{ selectedTags.includes(tag.id) ? '✓' : '#' }}
+                    <template v-if="selectedTags.includes(tag.id)"><i class="fa-solid fa-check" aria-hidden="true"></i></template><template v-else>#</template>
                   </span>
                   <span>{{ tag.name }}</span>
                 </button>
@@ -1071,7 +1071,7 @@ onUnmounted(() => {
 
                 <!-- Empty Placeholder -->
                 <div v-else class="dropzone-placeholder">
-                  <span class="placeholder-icon" aria-hidden="true">🖼️</span>
+                  <span class="placeholder-icon" aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
                   <span class="placeholder-text">Kéo thả ảnh vào đây</span>
                   <span class="placeholder-sub">hoặc bấm nút bên dưới</span>
                 </div>

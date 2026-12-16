@@ -264,7 +264,7 @@ onMounted(() => {
           :disabled="isBalanceLoading || isHistoryLoading"
           @click="refreshAll"
         >
-          <span :class="{ spinning: isBalanceLoading || isHistoryLoading }">🔄</span>
+          <span :class="{ spinning: isBalanceLoading || isHistoryLoading }"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
           <span>Làm mới</span>
         </button>
       </header>
@@ -276,8 +276,8 @@ onMounted(() => {
         :class="feedbackType === 'error' ? 'banner-error' : 'banner-success'"
         role="status"
       >
-        <span>{{ feedbackType === 'error' ? '⚠️' : '✓' }} {{ feedbackMessage }}</span>
-        <button type="button" class="btn-dismiss" @click="feedbackMessage = null">✕</button>
+        <span><i :class="feedbackType === 'error' ? 'fa-solid fa-triangle-exclamation' : 'fa-solid fa-check'" aria-hidden="true"></i> {{ feedbackMessage }}</span>
+        <button type="button" class="btn-dismiss" @click="feedbackMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <!-- 1. Wallet Summary -->

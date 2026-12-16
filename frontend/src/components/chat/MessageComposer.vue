@@ -155,7 +155,7 @@ defineExpose({
     <div v-if="localError || error" class="composer-error" role="alert">
       <span>{{ localError || error }}</span>
       <button type="button" class="error-close" aria-label="Đóng thông báo" @click="localError = null">
-        ✕
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
 
@@ -185,7 +185,7 @@ defineExpose({
           aria-label="Xóa ảnh này"
           @click="removeImage(index)"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -193,7 +193,7 @@ defineExpose({
       <div v-if="selectedComic" class="preview-comic-chip">
         <div class="comic-chip-cover">
           <img v-if="selectedComic.cover_url" :src="selectedComic.cover_url" :alt="selectedComic.title" class="chip-img" />
-          <span v-else>📖</span>
+          <span v-else><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
         </div>
         <div class="comic-chip-info">
           <span class="chip-badge">Truyện đính kèm</span>
@@ -206,7 +206,7 @@ defineExpose({
           aria-label="Bỏ đính kèm truyện"
           @click="removeComic"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
     </div>
@@ -222,7 +222,7 @@ defineExpose({
           :disabled="selectedImages.length >= 5"
           @click="triggerImagePicker"
         >
-          📷
+          <i class="fa-solid fa-camera" aria-hidden="true"></i>
         </button>
 
         <button
@@ -233,7 +233,7 @@ defineExpose({
           :disabled="selectedComic !== null"
           @click="openComicPicker"
         >
-          📖
+          <i class="fa-solid fa-book-open" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -264,7 +264,7 @@ defineExpose({
           @click="submitMessage"
         >
           <span v-if="isSending" class="send-spinner" aria-hidden="true"></span>
-          <span v-else class="send-icon" aria-hidden="true">➤</span>
+          <span v-else class="send-icon" aria-hidden="true"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i></span>
         </button>
       </div>
     </div>

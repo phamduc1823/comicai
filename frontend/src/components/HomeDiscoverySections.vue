@@ -148,7 +148,7 @@ onMounted(() => {
     <div class="container discovery-container">
       <!-- Error notification if discovery fails -->
       <div v-if="loadError" class="discovery-error-banner" role="alert">
-        <span>⚠️ {{ loadError }}</span>
+        <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ loadError }}</span>
         <button type="button" class="btn-retry-discovery" @click="loadDiscoverySections">
           Thử lại
         </button>
@@ -177,14 +177,14 @@ onMounted(() => {
         <section class="discovery-section section-weekly-top" aria-labelledby="heading-weekly-top">
           <div class="section-header">
             <div class="section-title-wrap">
-              <span class="section-icon" aria-hidden="true">🔥</span>
+              <span class="section-icon" aria-hidden="true"><i class="fa-solid fa-fire" aria-hidden="true"></i></span>
               <h2 id="heading-weekly-top" class="section-title">
                 Top truyện tuần
               </h2>
             </div>
             <RouterLink to="/comics?sort=views" class="btn-view-all">
               <span>Xem tất cả</span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </RouterLink>
           </div>
 
@@ -202,7 +202,7 @@ onMounted(() => {
             >
               <div class="rank-badge" :class="`badge-top-${index + 1}`">
                 <span class="rank-number">{{ index + 1 }}</span>
-                <span v-if="index === 0" class="rank-crown" aria-hidden="true">👑</span>
+                <span v-if="index === 0" class="rank-crown" aria-hidden="true"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
               </div>
               <div class="weekly-card-content">
                 <ComicCard :comic="comic" @share="handleShareComic" />
@@ -217,14 +217,14 @@ onMounted(() => {
         <section class="discovery-section section-vip-comics" aria-labelledby="heading-vip-comics">
           <div class="section-header">
             <div class="section-title-wrap">
-              <span class="section-icon" aria-hidden="true">👑</span>
+              <span class="section-icon" aria-hidden="true"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
               <h2 id="heading-vip-comics" class="section-title">
                 Truyện VIP
               </h2>
             </div>
             <RouterLink to="/comics?vip=1" class="btn-view-all">
               <span>Xem tất cả</span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </RouterLink>
           </div>
 
@@ -249,14 +249,14 @@ onMounted(() => {
         <section class="discovery-section section-featured-comics" aria-labelledby="heading-featured">
           <div class="section-header">
             <div class="section-title-wrap">
-              <span class="section-icon" aria-hidden="true">⭐</span>
+              <span class="section-icon" aria-hidden="true"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
               <h2 id="heading-featured" class="section-title">
                 Truyện nổi bật
               </h2>
             </div>
             <RouterLink to="/comics?featured=1" class="btn-view-all">
               <span>Xem tất cả</span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </RouterLink>
           </div>
 
@@ -284,14 +284,14 @@ onMounted(() => {
         <section class="discovery-section section-latest-updated" aria-labelledby="heading-latest-updated">
           <div class="section-header">
             <div class="section-title-wrap">
-              <span class="section-icon" aria-hidden="true">🔄</span>
+              <span class="section-icon" aria-hidden="true"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></span>
               <h2 id="heading-latest-updated" class="section-title">
                 Truyện mới cập nhật
               </h2>
             </div>
             <RouterLink to="/comics?sort=updated" class="btn-view-all">
               <span>Xem tất cả</span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </RouterLink>
           </div>
 
@@ -317,14 +317,14 @@ onMounted(() => {
         <section class="discovery-section section-completed" aria-labelledby="heading-completed">
           <div class="section-header">
             <div class="section-title-wrap">
-              <span class="section-icon" aria-hidden="true">🏆</span>
+              <span class="section-icon" aria-hidden="true"><i class="fa-solid fa-trophy" aria-hidden="true"></i></span>
               <h2 id="heading-completed" class="section-title">
                 Truyện hoàn thành
               </h2>
             </div>
             <RouterLink to="/comics?status=completed" class="btn-view-all">
               <span>Xem tất cả</span>
-              <span aria-hidden="true">→</span>
+              <span aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
             </RouterLink>
           </div>
 

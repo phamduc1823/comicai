@@ -121,7 +121,7 @@ function getRecipientInitials(conv: Conversation): string {
       </div>
 
       <div class="search-box">
-        <span class="search-icon" aria-hidden="true">🔍</span>
+        <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
         <input
           v-model="searchQuery"
           type="search"
@@ -136,7 +136,7 @@ function getRecipientInitials(conv: Conversation): string {
           aria-label="Xóa tìm kiếm"
           @click="searchQuery = ''"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -194,7 +194,7 @@ function getRecipientInitials(conv: Conversation): string {
 
     <!-- Empty State -->
     <div v-else-if="filteredConversations.length === 0" class="sidebar-empty">
-      <div class="empty-icon" aria-hidden="true">{{ activeTab === 'requests' ? '📬' : '💬' }}</div>
+      <div class="empty-icon" aria-hidden="true"><i :class="activeTab === 'requests' ? 'fa-solid fa-inbox' : 'fa-solid fa-comment'" aria-hidden="true"></i></div>
       <p class="empty-text">
         {{
           searchQuery

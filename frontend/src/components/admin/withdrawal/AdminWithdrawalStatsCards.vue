@@ -14,10 +14,10 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <section class="admin-withdrawal-stats-section" aria-label="Thống kê yêu cầu rút tiền Creator">
+  <section class="admin-withdrawal-stats-section" aria-label="Thống kê yêu cầu rút tiền người sáng tác">
     <div v-if="error" class="stats-error-banner" role="alert">
       <div class="error-left">
-        <span aria-hidden="true">⚠️</span>
+        <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ error }}</span>
       </div>
       <button type="button" class="btn-retry" @click="emit('retry')">Thử lại</button>
@@ -37,41 +37,41 @@ const emit = defineEmits<{
         <span class="stat-label">Tổng số yêu cầu</span>
         <strong class="stat-value text-light">{{ stats.total_requests.toLocaleString('vi-VN') }}</strong>
         <span class="stat-sub">
-          Đã hủy bởi Creator: {{ stats.cancelled_count.toLocaleString('vi-VN') }}
+          Đã hủy bởi người sáng tác: {{ stats.cancelled_count.toLocaleString('vi-VN') }}
         </span>
       </article>
 
       <!-- 2. Chờ tiếp nhận (pending) -->
       <article class="stat-card highlight-amber">
-        <span class="stat-label">Chờ tiếp nhận (Pending)</span>
+        <span class="stat-label">Chờ tiếp nhận</span>
         <strong class="stat-value text-amber">{{ stats.pending_count.toLocaleString('vi-VN') }}</strong>
         <span class="stat-sub">{{ formatVnd(stats.pending_amount_vnd) }} đang chờ duyệt</span>
       </article>
 
       <!-- 3. Đang xử lý (processing) -->
       <article class="stat-card">
-        <span class="stat-label">Đang xử lý (Processing)</span>
+        <span class="stat-label">Đang xử lý</span>
         <strong class="stat-value text-primary">{{ stats.processing_count.toLocaleString('vi-VN') }}</strong>
         <span class="stat-sub">{{ formatVnd(stats.processing_amount_vnd) }} đang chuyển khoản</span>
       </article>
 
       <!-- 4. Đã thanh toán (paid) -->
       <article class="stat-card">
-        <span class="stat-label">Đã thanh toán (Paid)</span>
+        <span class="stat-label">Đã thanh toán</span>
         <strong class="stat-value text-success">{{ stats.paid_count.toLocaleString('vi-VN') }}</strong>
         <span class="stat-sub">Đã xác nhận tất toán</span>
       </article>
 
       <!-- 5. Bị từ chối (rejected) -->
       <article class="stat-card">
-        <span class="stat-label">Bị từ chối (Rejected)</span>
+        <span class="stat-label">Bị từ chối</span>
         <strong class="stat-value text-danger">{{ stats.rejected_count.toLocaleString('vi-VN') }}</strong>
         <span class="stat-sub">Đã hoàn trả Coin giữ chỗ</span>
       </article>
 
       <!-- 6. Thất bại (failed) -->
       <article class="stat-card">
-        <span class="stat-label">Thất bại (Failed)</span>
+        <span class="stat-label">Thất bại</span>
         <strong class="stat-value text-danger">{{ stats.failed_count.toLocaleString('vi-VN') }}</strong>
         <span class="stat-sub">Lỗi giao dịch NH · đã hoàn Coin</span>
       </article>
@@ -87,7 +87,7 @@ const emit = defineEmits<{
       <article class="stat-card highlight-paid">
         <span class="stat-label">Tổng tiền đã thanh toán</span>
         <strong class="stat-value text-success">{{ formatVnd(stats.paid_amount_vnd) }}</strong>
-        <span class="stat-sub">Thực chi thành công cho Creator</span>
+        <span class="stat-sub">Thực chi thành công cho người sáng tác</span>
       </article>
     </div>
   </section>

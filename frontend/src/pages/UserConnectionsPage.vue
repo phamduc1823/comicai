@@ -154,7 +154,7 @@ onMounted(() => {
       <!-- Breadcrumb / Back Link -->
       <nav class="connections-breadcrumb" aria-label="Đường dẫn điều hướng">
         <RouterLink to="/profile" class="breadcrumb-link">
-          ← Quay lại Hồ sơ cá nhân
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại Hồ sơ cá nhân
         </RouterLink>
       </nav>
 
@@ -179,7 +179,7 @@ onMounted(() => {
           aria-controls="tab-pane-followers"
           @click="setTab('followers')"
         >
-          <span class="tab-icon" aria-hidden="true">👥</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
           <span>Người theo dõi</span>
           <span v-if="followersTotalCount > 0" class="tab-badge">
             {{ followersTotalCount }}
@@ -195,7 +195,7 @@ onMounted(() => {
           aria-controls="tab-pane-following"
           @click="setTab('following')"
         >
-          <span class="tab-icon" aria-hidden="true">✨</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
           <span>Đang theo dõi</span>
           <span v-if="followingTotalCount > 0" class="tab-badge">
             {{ followingTotalCount }}
@@ -216,7 +216,7 @@ onMounted(() => {
           <div class="panel-header-row">
             <div>
               <h2 class="section-title">Danh sách người theo dõi bạn</h2>
-              <p class="section-desc">Những độc giả hoặc tác giả đang theo dõi các hoạt động và bài viết của bạn.</p>
+              <p class="section-desc">Những người đọc hoặc tác giả đang theo dõi các hoạt động và bài viết của bạn.</p>
             </div>
             <span v-if="followersTotalCount > 0" class="total-pill">
               {{ followersTotalCount }} người
@@ -225,7 +225,7 @@ onMounted(() => {
 
           <!-- Search Bar in Followers List -->
           <div class="search-bar-wrap">
-            <span class="search-icon" aria-hidden="true">🔍</span>
+            <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
             <input
               v-model="followersSearchQuery"
               type="text"
@@ -241,7 +241,7 @@ onMounted(() => {
               aria-label="Xóa tìm kiếm"
               @click="followersSearchQuery = ''"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -253,7 +253,7 @@ onMounted(() => {
 
           <!-- Empty State: 0 followers -->
           <div v-else-if="followersList.length === 0" class="empty-box">
-            <div class="empty-icon" aria-hidden="true">👥</div>
+            <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-users" aria-hidden="true"></i></div>
             <h3 class="empty-title">Chưa có người theo dõi nào</h3>
             <p class="empty-desc">
               Khi có người dùng theo dõi tài khoản của bạn, danh sách tài khoản sẽ xuất hiện tại đây.
@@ -265,7 +265,7 @@ onMounted(() => {
 
           <!-- Empty State: Search yields 0 results -->
           <div v-else-if="filteredFollowersList.length === 0" class="empty-box">
-            <div class="empty-icon" aria-hidden="true">🔎</div>
+            <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></div>
             <h3 class="empty-title">Không tìm thấy người dùng phù hợp</h3>
             <p class="empty-desc">
               Không có người theo dõi nào khớp với từ khóa "<strong>{{ followersSearchQuery }}</strong>".
@@ -314,7 +314,7 @@ onMounted(() => {
           <div class="panel-header-row">
             <div>
               <h2 class="section-title">Danh sách người bạn đang theo dõi</h2>
-              <p class="section-desc">Những tác giả và độc giả mà bạn đang theo dõi để cập nhật truyện và bài viết mới nhất.</p>
+              <p class="section-desc">Những tác giả và người đọc mà bạn đang theo dõi để cập nhật truyện và bài viết mới nhất.</p>
             </div>
             <span v-if="followingTotalCount > 0" class="total-pill">
               {{ followingTotalCount }} người
@@ -323,7 +323,7 @@ onMounted(() => {
 
           <!-- Search Bar in Following List -->
           <div class="search-bar-wrap">
-            <span class="search-icon" aria-hidden="true">🔍</span>
+            <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
             <input
               v-model="followingSearchQuery"
               type="text"
@@ -339,7 +339,7 @@ onMounted(() => {
               aria-label="Xóa tìm kiếm"
               @click="followingSearchQuery = ''"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -359,7 +359,7 @@ onMounted(() => {
 
           <!-- Empty: Not following anyone -->
           <div v-else-if="followingList.length === 0" class="empty-box">
-            <div class="empty-icon" aria-hidden="true">✨</div>
+            <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></div>
             <h3 class="empty-title">Bạn chưa theo dõi người dùng nào</h3>
             <p class="empty-desc">
               Khám phá các tác giả nổi bật trong Cộng đồng để cập nhật bài viết và hoạt động mới nhất.
@@ -371,7 +371,7 @@ onMounted(() => {
 
           <!-- Empty: Search yields 0 results -->
           <div v-else-if="filteredFollowingList.length === 0" class="empty-box">
-            <div class="empty-icon" aria-hidden="true">🔎</div>
+            <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></div>
             <h3 class="empty-title">Không tìm thấy người dùng phù hợp</h3>
             <p class="empty-desc">
               Không có người dùng nào khớp với từ khóa "<strong>{{ followingSearchQuery }}</strong>".

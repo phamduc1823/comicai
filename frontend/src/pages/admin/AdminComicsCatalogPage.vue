@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { statusLabel } from '@/utils/labels'
 import { ref, onMounted } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import { AdminService } from '@/services/adminService'
@@ -182,14 +183,14 @@ onMounted(() => {
     <div class="admin-comics-catalog-page">
     <!-- Toast -->
     <div v-if="toastMessage" class="toast-wrapper" :class="toastMessage.type" role="status">
-      <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
       <span class="toast-text">{{ toastMessage.text }}</span>
     </div>
 
     <!-- Header -->
     <header class="page-header">
       <div>
-        <h1 class="page-title">Quản lý truyện (Comics Management)</h1>
+        <h1 class="page-title">Quản lý truyện</h1>
         <p class="page-subtitle">Quản lý toàn bộ danh mục tác phẩm, xem chi tiết, điều chỉnh VIP & giá Coin, và quản lý chương thuộc từng truyện ({{ totalComics }} bộ truyện).</p>
       </div>
     </header>
@@ -208,10 +209,10 @@ onMounted(() => {
           v-model="creatorQuery"
           type="text"
           class="search-input creator-input"
-          placeholder="Lọc theo Creator (tên, email)..."
+          placeholder="Lọc theo người sáng tác (tên, email)..."
           @keyup.enter="handleSearch"
         />
-        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch">🔍 Tìm</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm</button>
       </div>
 
       <div class="filters-row">
@@ -219,10 +220,10 @@ onMounted(() => {
           <label class="filter-label">Duyệt:</label>
           <select v-model="approvalStatusFilter" class="filter-select" @change="handleSearch">
             <option value="all">Tất cả duyệt</option>
-            <option value="approved">Đã duyệt (Approved)</option>
-            <option value="pending">Chờ duyệt (Pending)</option>
-            <option value="draft">Bản nháp (Draft)</option>
-            <option value="rejected">Bị từ chối (Rejected)</option>
+            <option value="approved">Đã duyệt</option>
+            <option value="pending">Chờ duyệt</option>
+            <option value="draft">Bản nháp</option>
+            <option value="rejected">Bị từ chối</option>
           </select>
         </div>
 
@@ -258,7 +259,7 @@ onMounted(() => {
 
     <!-- Error Alert -->
     <div v-if="errorMessage" class="alert-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="btn btn-sm btn-outline" @click="fetchComics">Thử lại</button>
     </div>
 
@@ -290,7 +291,7 @@ onMounted(() => {
               <div class="comic-cell">
                 <div class="comic-title">
                   <strong>{{ c.title }}</strong>
-                  <span v-if="c.is_featured" class="badge-featured" title="Đang nổi bật">⭐ Nổi bật</span>
+                  <span v-if="c.is_featured" class="badge-featured" title="Đang nổi bật"><i class="fa-solid fa-star" aria-hidden="true"></i> Nổi bật</span>
                 </div>
                 <div class="comic-slug">{{ c.slug }}</div>
               </div>
@@ -307,11 +308,11 @@ onMounted(() => {
               </span>
             </td>
             <td>
-              <span class="status-pill-text">{{ c.status }}</span>
+              <span class="status-pill-text">{{ statusLabel(c.status) }}</span>
             </td>
             <td>
               <span v-if="c.is_vip" class="vip-badge">
-                💎 VIP ({{ c.price }} Coin)
+                <i class="fa-solid fa-crown" aria-hidden="true"></i> VIP ({{ c.price }} Coin)
               </span>
               <span v-else class="free-badge">Miễn phí</span>
             </td>
@@ -328,7 +329,7 @@ onMounted(() => {
                   class="btn btn-sm btn-primary action-btn-link"
                   title="Chi tiết truyện & Quản lý chương"
                 >
-                  📖 Chi tiết
+                  <i class="fa-solid fa-book-open" aria-hidden="true"></i> Chi tiết
                 </RouterLink>
                 <button
                   type="button"
@@ -338,8 +339,8 @@ onMounted(() => {
                   :title="c.is_featured ? 'Bỏ đánh dấu nổi bật' : 'Đánh dấu truyện nổi bật'"
                   @click="handleToggleFeatured(c)"
                 >
-                  <span v-if="updatingFeaturedId === c.id" class="btn-spinner">⌛</span>
-                  <span v-else>{{ c.is_featured ? '⭐' : '☆' }}</span>
+                  <span v-if="updatingFeaturedId === c.id" class="btn-spinner"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+                  <span v-else><i :class="c.is_featured ? 'fa-solid fa-star' : 'fa-regular fa-star'" aria-hidden="true"></i></span>
                 </button>
                 <button
                   type="button"
@@ -347,7 +348,7 @@ onMounted(() => {
                   title="Cài đặt VIP & Giá Coin"
                   @click="openVipModal(c)"
                 >
-                  💎
+                  <i class="fa-solid fa-crown" aria-hidden="true"></i>
                 </button>
                 <button
                   type="button"
@@ -355,7 +356,7 @@ onMounted(() => {
                   title="Thay đổi trạng thái & duyệt"
                   @click="openStatusModal(c)"
                 >
-                  ⚙️
+                  <i class="fa-solid fa-gear" aria-hidden="true"></i>
                 </button>
               </div>
             </td>
@@ -364,7 +365,7 @@ onMounted(() => {
       </table>
 
       <div v-else class="empty-state">
-        <span class="empty-icon">📚</span>
+        <span class="empty-icon"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
         <h3>Không tìm thấy truyện tranh</h3>
         <p>Thử điều chỉnh từ khóa tìm kiếm hoặc các tiêu chí bộ lọc.</p>
       </div>
@@ -379,7 +380,7 @@ onMounted(() => {
             :disabled="currentPage <= 1"
             @click="handlePageChange(currentPage - 1)"
           >
-            ← Trước
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
           </button>
           <button
             type="button"
@@ -387,7 +388,7 @@ onMounted(() => {
             :disabled="currentPage >= totalPages"
             @click="handlePageChange(currentPage + 1)"
           >
-            Sau →
+            Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -398,12 +399,12 @@ onMounted(() => {
       <div class="modal-box">
         <div class="modal-header">
           <h3>Thiết lập VIP: {{ targetComic?.title }}</h3>
-          <button type="button" class="btn-close" @click="isVipModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isVipModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <form @submit.prevent="handleSaveVip">
           <div class="modal-body">
             <p class="text-muted" style="margin-bottom: 16px; font-size: 13px">
-              Theo quy tắc nghiệp vụ <strong>COMIC_PURCHASE_ONLY</strong>, độc giả chỉ trả Coin 1 lần cho cả bộ truyện để đọc tất cả các chương (bao gồm cả chương đăng thêm trong tương lai).
+              Theo quy tắc nghiệp vụ <strong>COMIC_PURCHASE_ONLY</strong>, người đọc chỉ trả Coin 1 lần cho cả bộ truyện để đọc tất cả các chương (bao gồm cả chương đăng thêm trong tương lai).
             </p>
 
             <div class="form-group checkbox-group">
@@ -441,17 +442,17 @@ onMounted(() => {
       <div class="modal-box">
         <div class="modal-header">
           <h3>Điều chỉnh trạng thái: {{ targetComic?.title }}</h3>
-          <button type="button" class="btn-close" @click="isStatusModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isStatusModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <form @submit.prevent="handleSaveStatus">
           <div class="modal-body">
             <div class="form-group">
-              <label class="form-label">Trạng thái duyệt (Approval Status)</label>
+              <label class="form-label">Trạng thái duyệt</label>
               <select v-model="formApprovalStatus" class="form-input">
-                <option value="approved">Đã duyệt (Approved - Hiển thị công khai)</option>
-                <option value="pending">Chờ duyệt (Pending)</option>
-                <option value="draft">Bản nháp (Draft - Ẩn khỏi trang chủ)</option>
-                <option value="rejected">Từ chối / Thu hồi (Rejected)</option>
+                <option value="approved">Đã duyệt (Hiển thị công khai)</option>
+                <option value="pending">Chờ duyệt</option>
+                <option value="draft">Bản nháp (Ẩn khỏi trang chủ)</option>
+                <option value="rejected">Từ chối / Thu hồi</option>
               </select>
             </div>
 
@@ -466,18 +467,18 @@ onMounted(() => {
             </div>
 
             <div class="form-group">
-              <label class="form-label">Tiến độ xuất bản (Status)</label>
+              <label class="form-label">Tiến độ xuất bản</label>
               <select v-model="formStatus" class="form-input">
-                <option value="ongoing">Đang tiến hành (Ongoing)</option>
-                <option value="completed">Đã hoàn thành (Completed)</option>
-                <option value="hiatus">Tạm ngưng (Hiatus)</option>
+                <option value="ongoing">Đang tiến hành</option>
+                <option value="completed">Đã hoàn thành</option>
+                <option value="hiatus">Tạm ngưng</option>
               </select>
             </div>
 
             <div class="form-group checkbox-group">
               <label class="checkbox-label">
                 <input v-model="formIsFeatured" type="checkbox" />
-                <span>Đánh dấu truyện Nổi Bật (Featured)</span>
+                <span>Đánh dấu truyện Nổi Bật</span>
               </label>
             </div>
           </div>

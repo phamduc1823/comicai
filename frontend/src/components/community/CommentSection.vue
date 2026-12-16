@@ -533,7 +533,7 @@ onUnmounted(() => {
     <!-- Section Header -->
     <header class="section-header">
       <div class="header-title-wrapper">
-        <span class="header-icon" aria-hidden="true">💬</span>
+        <span class="header-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
         <h3 class="header-title">
           Bình luận
           <span class="header-counter">({{ totalCountDisplay }})</span>
@@ -543,7 +543,7 @@ onUnmounted(() => {
 
     <!-- Global Action Error Banner -->
     <div v-if="actionError" class="global-error-banner" role="alert">
-      <span class="error-icon" aria-hidden="true">⚠️</span>
+      <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
       <span class="error-text">{{ actionError }}</span>
       <button
         type="button"
@@ -551,13 +551,13 @@ onUnmounted(() => {
         aria-label="Đóng thông báo"
         @click="actionError = null"
       >
-        ✕
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
     </div>
 
     <!-- 404 Private / Unpublished Target State -->
     <div v-if="isNotFound" class="state-card state-card--not-found">
-      <div class="state-icon" aria-hidden="true">🔒</div>
+      <div class="state-icon" aria-hidden="true"><i class="fa-solid fa-lock" aria-hidden="true"></i></div>
       <h4 class="state-title">Khu vực bình luận chưa khả dụng</h4>
       <p class="state-desc">
         Nội dung này chưa được phát hành công khai hoặc không tồn tại trong hệ thống.
@@ -566,7 +566,7 @@ onUnmounted(() => {
 
     <!-- General Fetch Error State -->
     <div v-else-if="errorMessage" class="state-card state-card--error" role="alert">
-      <div class="state-icon" aria-hidden="true">⚠️</div>
+      <div class="state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
       <h4 class="state-title">Không thể tải danh sách bình luận</h4>
       <p class="state-desc">{{ errorMessage }}</p>
       <button type="button" class="btn-retry" @click="() => fetchComments(1)">
@@ -579,9 +579,9 @@ onUnmounted(() => {
       <!-- Create Root Comment Form -->
       <div class="create-form-wrapper">
         <div v-if="mustPurchaseVip" class="vip-locked-prompt" role="region" aria-label="Yêu cầu mua truyện VIP để bình luận">
-          <div class="vip-prompt-icon" aria-hidden="true">👑</div>
+          <div class="vip-prompt-icon" aria-hidden="true"><i class="fa-solid fa-crown" aria-hidden="true"></i></div>
           <div class="vip-prompt-body">
-            <h4 class="vip-prompt-title">Bình luận dành cho độc giả sở hữu truyện VIP</h4>
+            <h4 class="vip-prompt-title">Bình luận dành cho người đọc sở hữu truyện VIP</h4>
             <p class="vip-prompt-desc">
               Đây là truyện VIP. Bạn cần mua trọn bộ truyện để có thể gửi bình luận và tham gia thảo luận cùng cộng đồng.
             </p>
@@ -593,7 +593,7 @@ onUnmounted(() => {
             @click="emit('request-purchase')"
           >
             <span>Mua truyện để bình luận</span>
-            <span class="btn-arrow" aria-hidden="true">→</span>
+            <span class="btn-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
           </button>
         </div>
 
@@ -610,7 +610,7 @@ onUnmounted(() => {
             @login="handleLoginRedirect"
           />
           <div v-if="createError" class="form-error-banner" role="alert">
-            <span class="error-icon" aria-hidden="true">⚠️</span>
+            <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
             <span>{{ createError }}</span>
           </div>
         </template>
@@ -632,7 +632,7 @@ onUnmounted(() => {
         v-else-if="comments.length === 0"
         class="state-card state-card--empty"
       >
-        <div class="state-icon" aria-hidden="true">💭</div>
+        <div class="state-icon" aria-hidden="true"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i></div>
         <h4 class="state-title">Chưa có bình luận nào</h4>
         <p class="state-desc">
           Hãy là người đầu tiên chia sẻ suy nghĩ và mở đầu cuộc thảo luận nhé!
@@ -680,7 +680,7 @@ onUnmounted(() => {
               @login="handleLoginRedirect"
             />
             <div v-if="replyError" class="form-error-banner" role="alert">
-              <span class="error-icon" aria-hidden="true">⚠️</span>
+              <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
               <span>{{ replyError }}</span>
             </div>
           </div>

@@ -72,7 +72,7 @@ describe('CAI-QD1: Homepage Comic Search & Full Catalog Integration Suite', () =
     // Filters row & labels
     assert.match(searchFile, /filters-panel/, 'Must have filters-panel container')
     assert.match(searchFile, /<label[^>]*>Thể loại<\/label>/, 'Must have "Thể loại" filter label')
-    assert.match(searchFile, /<label[^>]*>Tag chủ đề<\/label>/, 'Must have "Tag chủ đề" filter label')
+    assert.match(searchFile, /<label[^>]*>Thẻ chủ đề<\/label>/, 'Must have "Tag chủ đề" filter label')
     assert.match(searchFile, /<label[^>]*>Trạng thái<\/label>/, 'Must have "Trạng thái" filter label')
     assert.match(searchFile, /<label[^>]*>Sắp xếp<\/label>/, 'Must have "Sắp xếp" filter label')
 

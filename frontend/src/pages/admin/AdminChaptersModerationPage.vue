@@ -168,7 +168,7 @@ const approveModalMessage = computed(() => {
   if (!selectedChapterForApprove.value) return ''
   const ch = selectedChapterForApprove.value
   const comicTitle = ch.comic?.title || 'bộ truyện'
-  return `Bạn có chắc chắn muốn phê duyệt xuất bản Chương ${ch.chapter_number} của bộ truyện "${comicTitle}"? Chương sẽ được hiển thị công khai ngay lập tức cho độc giả.`
+  return `Bạn có chắc chắn muốn phê duyệt xuất bản Chương ${ch.chapter_number} của bộ truyện "${comicTitle}"? Chương sẽ được hiển thị công khai ngay lập tức cho người đọc.`
 })
 
 function handleCancelApprove() {
@@ -229,7 +229,7 @@ function triggerRejectChapter(chapter: AdminModerationChapter) {
 }
 
 const rejectModalTitle = computed(() => {
-  return 'Từ chối duyệt chương Webtoon'
+  return 'Từ chối duyệt chương'
 })
 
 function handleCancelReject() {
@@ -293,13 +293,13 @@ function formatDate(isoString: string | null | undefined): string {
 function getParentStatusBadge(status?: string) {
   switch (status) {
     case 'approved':
-      return { label: 'Truyện đã duyệt', className: 'status-approved', icon: '✓' }
+      return { label: 'Truyện đã duyệt', className: 'status-approved', icon: 'fa-solid fa-check' }
     case 'pending':
-      return { label: 'Truyện chờ duyệt', className: 'status-warning', icon: '⏳' }
+      return { label: 'Truyện chờ duyệt', className: 'status-warning', icon: 'fa-solid fa-hourglass-half' }
     case 'rejected':
-      return { label: 'Truyện bị từ chối', className: 'status-rejected', icon: '✕' }
+      return { label: 'Truyện bị từ chối', className: 'status-rejected', icon: 'fa-solid fa-xmark' }
     case 'draft':
-      return { label: 'Truyện bản nháp', className: 'status-draft', icon: '📝' }
+      return { label: 'Truyện bản nháp', className: 'status-draft', icon: 'fa-solid fa-pen' }
     default:
       return { label: status || 'Không rõ', className: 'status-draft', icon: '•' }
   }
@@ -340,7 +340,7 @@ onUnmounted(() => {
           aria-live="polite"
         >
           <span class="toast-icon" aria-hidden="true">
-            {{ toastMessage.type === 'success' ? '✓' : '⚠️' }}
+            <i :class="toastMessage.type === 'success' ? 'fa-solid fa-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i>
           </span>
           <span class="toast-text">{{ toastMessage.text }}</span>
           <button
@@ -349,7 +349,7 @@ onUnmounted(() => {
             aria-label="Đóng thông báo"
             @click="dismissToast"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
@@ -357,7 +357,7 @@ onUnmounted(() => {
       <!-- Page Header -->
       <div class="page-header">
         <div class="header-left">
-          <h1 class="page-title">Hàng đợi kiểm duyệt chương Webtoon</h1>
+          <h1 class="page-title">Hàng đợi kiểm duyệt chương</h1>
           <p class="page-subtitle">
             Xét duyệt nội dung và xem trước toàn bộ trang ảnh của các chương truyện đang chờ xuất bản.
           </p>
@@ -371,7 +371,7 @@ onUnmounted(() => {
             aria-label="Tải lại danh sách chương"
             @click="loadModerationChapters"
           >
-            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true">🔄</span>
+            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>Làm mới</span>
           </button>
         </div>
@@ -380,18 +380,18 @@ onUnmounted(() => {
       <!-- Filter Toolbar -->
       <div class="toolbar-card">
         <div class="toolbar-info">
-          <span class="queue-status-tag">Hàng đợi: Chỉ chương chờ duyệt (Status: Pending)</span>
+          <span class="queue-status-tag">Hàng đợi: Chỉ chương chờ duyệt (trạng thái: chờ duyệt)</span>
         </div>
 
         <!-- Filter by Comic ID -->
         <div class="search-box">
-          <span class="search-icon" aria-hidden="true">🔍</span>
+          <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
           <input
             v-model="comicIdInput"
             type="text"
             class="search-input"
-            placeholder="Lọc theo Comic ID (ví dụ: 1, 2)..."
-            aria-label="Lọc theo Comic ID"
+            placeholder="Lọc theo mã truyện (ví dụ: 1, 2)..."
+            aria-label="Lọc theo mã truyện"
           />
           <button
             v-if="comicIdInput"
@@ -400,14 +400,14 @@ onUnmounted(() => {
             aria-label="Xóa bộ lọc"
             @click="clearComicFilter"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </div>
 
       <!-- Error State -->
       <div v-if="generalError" class="error-banner" role="alert">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="error-message">
           <p class="error-text">{{ generalError }}</p>
         </div>
@@ -430,13 +430,13 @@ onUnmounted(() => {
 
         <!-- Empty State -->
         <div v-else-if="chapters.length === 0" class="empty-state">
-          <div class="empty-icon" aria-hidden="true">📑</div>
+          <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></div>
           <h3 class="empty-title">Không có chương nào trong hàng đợi</h3>
           <p v-if="debouncedComicId" class="empty-desc">
-            Không tìm thấy chương nào thuộc Comic ID #<strong>{{ debouncedComicId }}</strong> đang chờ duyệt.
+            Không tìm thấy chương nào thuộc mã truyện #<strong>{{ debouncedComicId }}</strong> đang chờ duyệt.
           </p>
           <p v-else class="empty-desc">
-            Hiện không có chương truyện Webtoon nào đang trong trạng thái chờ kiểm duyệt.
+            Hiện không có chương truyện nào đang trong trạng thái chờ kiểm duyệt.
           </p>
 
           <button
@@ -445,7 +445,7 @@ onUnmounted(() => {
             class="btn btn-outline btn-sm empty-action"
             @click="clearComicFilter"
           >
-            Xóa bộ lọc Comic ID
+            Xóa bộ lọc mã truyện
           </button>
         </div>
 
@@ -506,7 +506,7 @@ onUnmounted(() => {
                         class="parent-badge"
                         :class="getParentStatusBadge(item.comic?.approval_status).className"
                       >
-                        <span aria-hidden="true">{{ getParentStatusBadge(item.comic?.approval_status).icon }}</span>
+                        <span aria-hidden="true"><i :class="getParentStatusBadge(item.comic?.approval_status).icon" aria-hidden="true"></i></span>
                         <span>{{ getParentStatusBadge(item.comic?.approval_status).label }}</span>
                       </span>
 
@@ -515,7 +515,7 @@ onUnmounted(() => {
                         class="prerequisite-warning"
                         title="Bộ truyện cha chưa được duyệt. Không thể xuất bản chương này cho đến khi duyệt truyện."
                       >
-                        ⚠️ Cần duyệt truyện trước
+                        <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Cần duyệt truyện trước
                       </span>
                     </div>
                   </div>
@@ -525,7 +525,7 @@ onUnmounted(() => {
                 <td class="td-images">
                   <div class="images-cell">
                     <span class="images-count-pill">
-                      📑 {{ item.images?.length ?? item.images_count }} trang
+                      <i class="fa-solid fa-file-lines" aria-hidden="true"></i> {{ item.images?.length ?? item.images_count }} trang
                     </span>
                   </div>
                 </td>
@@ -597,7 +597,7 @@ onUnmounted(() => {
               :disabled="paginationMeta.current_page <= 1 || isLoading"
               @click="goToPage(paginationMeta.current_page - 1)"
             >
-              ← Trước
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
             </button>
 
             <span class="current-page-badge">
@@ -610,7 +610,7 @@ onUnmounted(() => {
               :disabled="paginationMeta.current_page >= paginationMeta.last_page || isLoading"
               @click="goToPage(paginationMeta.current_page + 1)"
             >
-              Sau →
+              Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>

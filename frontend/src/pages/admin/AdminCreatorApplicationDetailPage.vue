@@ -138,7 +138,7 @@ function getStatusLabel(status: string | undefined): string {
     case 'canceled':
       return 'Đã hủy'
     default:
-      return status || '—'
+      return status ? 'Khác' : '—'
   }
 }
 
@@ -149,13 +149,13 @@ function getActionLabel(action: string): string {
     case 'resubmitted':
       return 'Chỉnh sửa & nộp lại'
     case 'rejected':
-      return 'Admin từ chối'
+      return 'Quản trị viên từ chối'
     case 'approved':
-      return 'Admin phê duyệt'
+      return 'Quản trị viên phê duyệt'
     case 'canceled':
       return 'Người dùng hủy'
     default:
-      return action
+      return 'Khác'
   }
 }
 
@@ -170,20 +170,20 @@ onMounted(() => {
       <!-- Breadcrumb & Back -->
       <nav class="breadcrumb-nav" aria-label="Điều hướng">
         <RouterLink to="/admin/creator-applications" class="btn-back">
-          ← Quay lại danh sách hồ sơ
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại danh sách hồ sơ
         </RouterLink>
       </nav>
 
       <!-- Feedback Alerts -->
       <div v-if="successToast" class="alert alert-success" role="alert">
-        <span class="alert-icon">✓</span>
+        <span class="alert-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         <span>{{ successToast }}</span>
       </div>
 
       <div v-if="errorMessage" class="alert alert-danger" role="alert">
-        <span class="alert-icon">⚠️</span>
+        <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ errorMessage }}</span>
-        <button type="button" class="alert-close" aria-label="Đóng" @click="errorMessage = null">✕</button>
+        <button type="button" class="alert-close" aria-label="Đóng" @click="errorMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <!-- Loading State -->
@@ -217,14 +217,14 @@ onMounted(() => {
               class="btn btn-success"
               @click="showApproveModal = true"
             >
-              Phê duyệt hồ sơ ✓
+              Phê duyệt hồ sơ <i class="fa-solid fa-check" aria-hidden="true"></i>
             </button>
             <button
               type="button"
               class="btn btn-danger"
               @click="showRejectModal = true"
             >
-              Từ chối hồ sơ ✕
+              Từ chối hồ sơ <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
         </header>
@@ -237,7 +237,7 @@ onMounted(() => {
             :class="{ active: activeTab === 'detail' }"
             @click="activeTab = 'detail'"
           >
-            📋 Chi tiết hồ sơ
+            <i class="fa-solid fa-clipboard" aria-hidden="true"></i> Chi tiết hồ sơ
           </button>
           <button
             type="button"
@@ -245,7 +245,7 @@ onMounted(() => {
             :class="{ active: activeTab === 'diff' }"
             @click="activeTab = 'diff'"
           >
-            🔍 So sánh Diff các phiên bản ({{ application.histories?.length || 1 }})
+            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> So sánh các phiên bản ({{ application.histories?.length || 1 }})
           </button>
           <button
             type="button"
@@ -253,7 +253,7 @@ onMounted(() => {
             :class="{ active: activeTab === 'history' }"
             @click="activeTab = 'history'"
           >
-            ⏳ Lịch sử xét duyệt
+            <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Lịch sử xét duyệt
           </button>
         </nav>
 
@@ -275,7 +275,7 @@ onMounted(() => {
               </div>
 
               <div class="info-group">
-                <span class="info-label">Lý do đăng ký Creator:</span>
+                <span class="info-label">Lý do đăng ký làm người sáng tác:</span>
                 <div class="info-text-block">{{ application.reason }}</div>
               </div>
 
@@ -284,7 +284,7 @@ onMounted(() => {
                 <ul v-if="application.sample_works && application.sample_works.length > 0" class="sample-links">
                   <li v-for="(link, lIdx) in application.sample_works" :key="lIdx">
                     <a :href="link" target="_blank" rel="noopener noreferrer" class="sample-link">
-                      🔗 {{ link }}
+                      <i class="fa-solid fa-link" aria-hidden="true"></i> {{ link }}
                     </a>
                   </li>
                 </ul>
@@ -390,14 +390,14 @@ onMounted(() => {
     >
       <div class="modal-card">
         <div class="modal-header">
-          <h3 id="approve-detail-title" class="modal-title">Phê duyệt hồ sơ Creator</h3>
+          <h3 id="approve-detail-title" class="modal-title">Phê duyệt hồ sơ người sáng tác</h3>
           <button
             type="button"
             class="modal-close"
             :disabled="isActionSubmitting"
             @click="showApproveModal = false"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
         <div class="modal-body">
@@ -405,7 +405,7 @@ onMounted(() => {
             Bạn có chắc chắn muốn phê duyệt hồ sơ <strong>{{ application?.application_code }}</strong> cho tác giả <strong>{{ application?.pen_name }}</strong>?
           </p>
           <div class="callout-box">
-            <p>Tài khoản sẽ được chuyển thành Creator và cấp mã tác giả <code>CR-xxxxxx</code>.</p>
+            <p>Tài khoản sẽ được chuyển thành người sáng tác và cấp mã tác giả <code>CR-xxxxxx</code>.</p>
           </div>
         </div>
         <div class="modal-footer">
@@ -440,14 +440,14 @@ onMounted(() => {
     >
       <div class="modal-card">
         <div class="modal-header">
-          <h3 id="reject-detail-title" class="modal-title">Từ chối hồ sơ Creator</h3>
+          <h3 id="reject-detail-title" class="modal-title">Từ chối hồ sơ người sáng tác</h3>
           <button
             type="button"
             class="modal-close"
             :disabled="isActionSubmitting"
             @click="showRejectModal = false"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
         <div class="modal-body">

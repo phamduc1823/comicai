@@ -54,7 +54,7 @@ onUnmounted(() => {
           <!-- Header -->
           <div class="modal-header">
             <div class="modal-icon-badge" aria-hidden="true">
-              ⚠️
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
             </div>
             <div class="modal-header-text">
               <h3 id="rejection-modal-title" class="modal-title">
@@ -68,7 +68,7 @@ onUnmounted(() => {
               aria-label="Đóng cửa sổ"
               @click="emit('close')"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 

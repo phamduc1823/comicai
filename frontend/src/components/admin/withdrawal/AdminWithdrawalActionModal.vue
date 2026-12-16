@@ -70,28 +70,28 @@ const modalMeta = computed(() => {
   switch (props.action) {
     case 'start_processing':
       return {
-        title: '🔄 Tiếp nhận xử lý yêu cầu rút tiền',
+        title: 'Tiếp nhận xử lý yêu cầu rút tiền',
         transitionBadge: 'pending → processing',
         confirmLabel: 'Xác nhận tiếp nhận xử lý',
         variant: 'primary',
       }
     case 'reject':
       return {
-        title: '✕ Từ chối yêu cầu rút tiền',
+        title: 'Từ chối yêu cầu rút tiền',
         transitionBadge: 'pending → rejected',
         confirmLabel: 'Xác nhận từ chối & Hoàn Coin',
         variant: 'danger',
       }
     case 'confirm_paid':
       return {
-        title: '✓ Xác nhận đã chuyển khoản thành công',
+        title: 'Xác nhận đã chuyển khoản thành công',
         transitionBadge: 'processing → paid',
         confirmLabel: 'Xác nhận đã thanh toán',
         variant: 'success',
       }
     case 'mark_failed':
       return {
-        title: '⚠️ Đánh dấu chuyển khoản ngân hàng thất bại',
+        title: 'Đánh dấu chuyển khoản ngân hàng thất bại',
         transitionBadge: 'processing → failed',
         confirmLabel: 'Xác nhận thất bại & Hoàn Coin',
         variant: 'danger',
@@ -247,7 +247,7 @@ async function handleSubmit() {
             aria-label="Đóng"
             @click="emit('close')"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </header>
 
@@ -259,8 +259,8 @@ async function handleSubmit() {
               <strong class="mono-amber">#{{ withdrawal.withdrawal_code }}</strong>
             </div>
             <div class="sum-row">
-              <span class="sum-label">Creator:</span>
-              <strong>{{ withdrawal.creator?.name || `Creator #${withdrawal.creator_id}` }}</strong>
+              <span class="sum-label">Người sáng tác:</span>
+              <strong>{{ withdrawal.creator?.name || `Người sáng tác #${withdrawal.creator_id}` }}</strong>
             </div>
             <div class="sum-row">
               <span class="sum-label">Số tiền thanh toán:</span>
@@ -268,10 +268,10 @@ async function handleSubmit() {
             </div>
             <div class="sum-row">
               <span class="sum-label">Coin giữ chỗ:</span>
-              <strong class="text-gold">🪙 {{ formatCoin(withdrawal.amount_coin) }} Coin</strong>
+              <strong class="text-gold"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ formatCoin(withdrawal.amount_coin) }} Coin</strong>
             </div>
             <div class="sum-row">
-              <span class="sum-label">Thụ hưởng (Masked):</span>
+              <span class="sum-label">Thụ hưởng:</span>
               <span>
                 {{ withdrawal.bank_name }} · {{ withdrawal.account_holder_name }}
                 ({{ withdrawal.account_number_masked }})
@@ -281,24 +281,24 @@ async function handleSubmit() {
 
           <!-- Financial Safety Notices per Action -->
           <div v-if="action === 'start_processing'" class="notice-box info">
-            Sau khi tiếp nhận sang trạng thái <strong>Đang xử lý</strong>, Creator sẽ không thể tự
-            hủy yêu cầu này. Số Coin giữ chỗ vẫn giữ nguyên cho đến khi Admin tất toán hoặc hoàn trả.
+            Sau khi tiếp nhận sang trạng thái <strong>Đang xử lý</strong>, người sáng tác sẽ không thể tự
+            hủy yêu cầu này. Số Coin giữ chỗ vẫn giữ nguyên cho đến khi quản trị viên tất toán hoặc hoàn trả.
           </div>
 
           <div v-else-if="action === 'confirm_paid'" class="notice-box success">
             <strong>Bảo vệ sổ cái tài chính:</strong> Số Coin ({{ formatCoin(withdrawal.amount_coin) }}
-            Coin) đã được khấu trừ giữ chỗ ngay khi Creator gửi yêu cầu. Xác nhận đã thanh toán sẽ
+            Coin) đã được khấu trừ giữ chỗ ngay khi người sáng tác gửi yêu cầu. Xác nhận đã thanh toán sẽ
             chốt tất toán và <strong>không trừ Coin lần thứ hai</strong>.
           </div>
 
           <div v-else-if="action === 'reject' || action === 'mark_failed'" class="notice-box warning">
             Hệ thống sẽ hoàn trả nguyên tử đúng
             <strong>{{ formatCoin(withdrawal.amount_coin) }} Coin</strong> giữ chỗ về ví và hạn mức
-            khả rút của Creator (chỉ hoàn đúng 1 lần duy nhất).
+            khả rút của người sáng tác (chỉ hoàn đúng 1 lần duy nhất).
           </div>
 
           <div v-if="errorMessage" class="error-banner" role="alert">
-            ⚠️ {{ errorMessage }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}
           </div>
 
           <!-- Confirm Paid Fields -->
@@ -344,7 +344,7 @@ async function handleSubmit() {
                 rows="3"
                 maxlength="1000"
                 class="field-textarea"
-                placeholder="Nhập rõ lý do từ chối để thông báo cho Creator (tối thiểu 3 ký tự)..."
+                placeholder="Nhập rõ lý do từ chối để thông báo cho người sáng tác (tối thiểu 3 ký tự)..."
                 :disabled="isSubmitting"
               ></textarea>
             </div>

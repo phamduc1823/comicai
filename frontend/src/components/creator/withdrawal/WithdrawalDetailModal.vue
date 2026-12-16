@@ -132,14 +132,14 @@ function actorRoleLabel(role: string): string {
             aria-label="Đóng"
             @click="emit('close')"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </header>
 
         <div v-if="isLoading" class="state-box">Đang tải chi tiết yêu cầu...</div>
 
         <div v-else-if="loadError" class="state-box state-error" role="alert">
-          <p>⚠️ {{ loadError }}</p>
+          <p><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ loadError }}</p>
           <button
             v-if="withdrawalId"
             type="button"
@@ -158,7 +158,7 @@ function actorRoleLabel(role: string): string {
           </div>
 
           <div v-if="cancelError" class="alert-error" role="alert">
-            ⚠️ {{ cancelError }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ cancelError }}
           </div>
 
           <div
@@ -219,7 +219,7 @@ function actorRoleLabel(role: string): string {
 
             <!-- Immutable Bank Snapshot (STRICTLY MASKED ONLY) -->
             <div class="detail-card">
-              <h4 class="card-heading">Snapshot tài khoản nhận tiền</h4>
+              <h4 class="card-heading">Tài khoản nhận tiền</h4>
               <div class="info-row">
                 <span>Ngân hàng</span>
                 <strong>{{ detail.bank_name }}</strong>

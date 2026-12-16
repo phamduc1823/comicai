@@ -52,7 +52,7 @@ function formatVND(amount: number): string {
       <!-- Modal Header -->
       <div class="modal-header">
         <div class="header-icon-wrap" aria-hidden="true">
-          <span class="header-icon">📜</span>
+          <span class="header-icon"><i class="fa-solid fa-file-contract" aria-hidden="true"></i></span>
         </div>
         <div class="header-text-wrap">
           <h3 id="policy-modal-title" class="modal-title">CHÍNH SÁCH THANH TOÁN BLUE TOON</h3>
@@ -65,14 +65,14 @@ function formatVND(amount: number): string {
           :disabled="isLoading"
           @click="handleClose"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
       <!-- Selected Package Bar -->
       <div v-if="selectedPackage" class="package-summary-strip">
         <div class="summary-coin-badge">
-          <span>🪙 {{ selectedPackage.coins }} Coin</span>
+          <span><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ selectedPackage.coins }} Coin</span>
         </div>
         <div class="summary-price-badge">
           <span class="label">Số tiền cần thanh toán:</span>
@@ -167,7 +167,7 @@ function formatVND(amount: number): string {
         >
           <span v-if="isLoading" class="btn-spinner" aria-hidden="true"></span>
           <span>{{ isLoading ? 'Đang tạo đơn...' : 'Đồng ý & Tiếp tục' }}</span>
-          <span v-if="!isLoading" class="btn-arrow" aria-hidden="true">→</span>
+          <span v-if="!isLoading" class="btn-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
         </button>
       </div>
     </div>

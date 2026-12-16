@@ -73,7 +73,7 @@ describe('CAI-CATALOG-04: Multi-select Search Filters & Updated Catalog Heading'
 
     // Must render checkboxes / checkmark icons
     assert.match(homeSearchFile, /class="checkbox-box"/)
-    assert.match(homeSearchFile, /class="check-icon">✓<\/span>/)
+    assert.match(homeSearchFile, /class="check-icon"><i class="fa-solid fa-check"/)
 
     // Clicks inside dropdown do not close dropdown immediately (@click.stop)
     assert.match(homeSearchFile, /class="multi-select-dropdown"[^>]*@click\.stop/)

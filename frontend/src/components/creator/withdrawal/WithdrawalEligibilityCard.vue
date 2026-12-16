@@ -43,7 +43,7 @@ const statusNotice = computed(() => {
       type: 'danger',
       message:
         props.balance.block_reason ||
-        `Bạn đang có ${formatCoin(props.balance.debt_balance_coins)} Coin công nợ Creator chưa khấu trừ hết.`,
+        `Bạn đang có ${formatCoin(props.balance.debt_balance_coins)} Coin công nợ chưa khấu trừ hết.`,
     }
   }
   if (!props.balance.can_withdraw) {
@@ -71,7 +71,7 @@ const statusNotice = computed(() => {
   <section class="eligibility-card" aria-label="Điều kiện và hạn mức rút tiền">
     <div v-if="error" class="eligibility-banner banner-danger" role="alert">
       <div class="banner-text-group">
-        <span class="banner-icon" aria-hidden="true">⚠️</span>
+        <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ error }}</span>
       </div>
       <button type="button" class="btn-retry-inline" :disabled="isLoading" @click="emit('retry')">
@@ -91,7 +91,7 @@ const statusNotice = computed(() => {
             class="eligibility-pill"
             :class="isEligible ? 'pill-ready' : 'pill-blocked'"
           >
-            {{ isEligible ? '✓ Đủ điều kiện rút' : '✕ Chưa thể rút' }}
+            <template v-if="isEligible"><i class="fa-solid fa-check" aria-hidden="true"></i> Đủ điều kiện rút</template><template v-else><i class="fa-solid fa-xmark" aria-hidden="true"></i> Chưa thể rút</template>
           </span>
         </div>
 
@@ -130,7 +130,7 @@ const statusNotice = computed(() => {
           :disabled="!canClickCreate"
           @click="emit('open-create')"
         >
-          <span>💸</span>
+          <span><i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i></span>
           <span>Tạo yêu cầu rút tiền</span>
         </button>
 
@@ -140,7 +140,7 @@ const statusNotice = computed(() => {
           class="btn-secondary-cta"
           @click="emit('open-add-bank')"
         >
-          <span>🏦</span>
+          <span><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
           <span>Thêm tài khoản ngân hàng</span>
         </button>
       </div>
@@ -153,7 +153,7 @@ const statusNotice = computed(() => {
       role="status"
     >
       <span class="banner-icon" aria-hidden="true">
-        {{ statusNotice.type === 'success' ? '✓' : statusNotice.type === 'danger' ? '⚠️' : 'ℹ️' }}
+        <i class="fa-solid" :class="statusNotice.type === 'success' ? 'fa-check' : statusNotice.type === 'danger' ? 'fa-triangle-exclamation' : 'fa-circle-info'" aria-hidden="true"></i>
       </span>
       <span>{{ statusNotice.message }}</span>
     </div>

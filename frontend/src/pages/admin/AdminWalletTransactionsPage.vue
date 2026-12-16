@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel, transactionLabel, transactionDescription, coinChange } from '@/utils/labels'
 import { ref, onMounted } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import { AdminService } from '@/services/adminService'
@@ -169,8 +170,8 @@ onMounted(() => {
     <!-- Header -->
     <header class="page-header">
       <div>
-        <h1 class="page-title">Sổ Cái & Ví Coin (Wallet & Ledger)</h1>
-        <p class="page-subtitle">Sổ cái giao dịch ảo ComicAI lưu vết bất biến (Append-only Ledger) tất cả luồng nạp, tiêu và hoàn trả Coin.</p>
+        <h1 class="page-title">Sổ Cái & Ví Coin</h1>
+        <p class="page-subtitle">Sổ cái giao dịch ảo ComicAI lưu vết bất biến tất cả luồng nạp, tiêu và hoàn trả Coin.</p>
       </div>
     </header>
 
@@ -182,7 +183,7 @@ onMounted(() => {
         :class="{ active: activeTab === 'transactions' }"
         @click="handleTabChange('transactions')"
       >
-        📜 Sổ cái giao dịch (Transactions)
+        <i class="fa-solid fa-file-contract" aria-hidden="true"></i> Sổ cái giao dịch
       </button>
       <button
         type="button"
@@ -190,7 +191,7 @@ onMounted(() => {
         :class="{ active: activeTab === 'wallets' }"
         @click="handleTabChange('wallets')"
       >
-        👛 Ví người dùng (Wallets)
+        <i class="fa-solid fa-wallet" aria-hidden="true"></i> Ví người dùng
       </button>
       <button
         type="button"
@@ -198,7 +199,7 @@ onMounted(() => {
         :class="{ active: activeTab === 'settings' }"
         @click="handleTabChange('settings')"
       >
-        ⚙️ Thưởng chào mừng (Welcome Bonus)
+        <i class="fa-solid fa-gear" aria-hidden="true"></i> Thưởng chào mừng
       </button>
     </div>
 
@@ -206,9 +207,9 @@ onMounted(() => {
     <template v-if="activeTab !== 'settings'">
       <!-- Notice -->
       <div v-if="activeTab === 'transactions'" class="ledger-notice">
-      <span>🛡️</span>
+      <span><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
       <p>
-        <strong>Nguyên tắc bất biến:</strong> Toàn bộ bản ghi trên sổ cái <code>coin_transactions</code> không thể chỉnh sửa hoặc xóa bỏ. Mọi thao tác đảo ngược giao dịch bắt buộc phải thực hiện thông qua giao dịch hoàn tiền (Refund transaction).
+        <strong>Nguyên tắc bất biến:</strong> Toàn bộ bản ghi trên sổ cái giao dịch không thể chỉnh sửa hoặc xóa bỏ. Mọi thao tác đảo ngược giao dịch bắt buộc phải thực hiện thông qua giao dịch hoàn tiền.
       </p>
     </div>
 
@@ -222,25 +223,30 @@ onMounted(() => {
           :placeholder="activeTab === 'transactions' ? 'Tìm theo mô tả, ID, tên người dùng...' : 'Tìm theo tên, email người dùng...'"
           @keyup.enter="handleSearch"
         />
-        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch">🔍 Tìm</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm</button>
       </div>
 
       <div v-if="activeTab === 'transactions'" class="filter-group">
         <label class="filter-label">Loại giao dịch:</label>
         <select v-model="typeFilter" class="filter-select" @change="handleSearch">
           <option value="all">Tất cả loại giao dịch</option>
-          <option value="comic_purchase">Mua truyện VIP (comic_purchase)</option>
-          <option value="refund">Hoàn tiền (refund)</option>
-          <option value="welcome_bonus">Thưởng chào mừng (welcome_bonus)</option>
-          <option value="faucet">Điểm danh / Vòi Coin (faucet)</option>
-          <option value="chapter_unlock">Mở khóa chương cũ (chapter_unlock)</option>
+          <option value="welcome_bonus">{{ transactionLabel('welcome_bonus') }}</option>
+          <option value="bank_transfer_topup">{{ transactionLabel('bank_transfer_topup') }}</option>
+          <option value="comic_purchase">{{ transactionLabel('comic_purchase') }}</option>
+          <option value="chapter_unlock">{{ transactionLabel('chapter_unlock') }}</option>
+          <option value="ai_usage_debit">{{ transactionLabel('ai_usage_debit') }}</option>
+          <option value="ai_usage_refund">{{ transactionLabel('ai_usage_refund') }}</option>
+          <option value="refund">{{ transactionLabel('refund') }}</option>
+          <option value="faucet">{{ transactionLabel('faucet') }}</option>
+          <option value="creator_revenue">{{ transactionLabel('creator_revenue') }}</option>
+          <option value="creator_clawback">{{ transactionLabel('creator_clawback') }}</option>
         </select>
       </div>
     </div>
 
     <!-- Error Alert -->
     <div v-if="errorMessage" class="alert-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="btn btn-sm btn-outline" @click="handleTabChange(activeTab)">Thử lại</button>
     </div>
 
@@ -270,22 +276,22 @@ onMounted(() => {
             <td>#{{ tx.id }}</td>
             <td>
               <div class="user-cell">
-                <strong>{{ tx.user?.name || `User #${tx.user_id}` }}</strong>
+                <strong>{{ tx.user?.name || `Người dùng #${tx.user_id}` }}</strong>
                 <span class="user-email">{{ tx.user?.email }}</span>
               </div>
             </td>
             <td>
-              <span class="type-badge" :class="tx.type">{{ tx.type }}</span>
+              <span class="type-badge" :class="tx.type">{{ transactionLabel(tx.type) }}</span>
             </td>
             <td>
-              <strong :class="tx.amount >= 0 ? 'text-green' : 'text-red'">
-                {{ tx.amount >= 0 ? `+${tx.amount}` : tx.amount }}
+              <strong :class="coinChange(tx).startsWith('−') ? 'text-red' : 'text-green'">
+                {{ coinChange(tx) }}
               </strong>
             </td>
             <td class="text-muted">{{ tx.balance_before }}</td>
             <td><strong>{{ tx.balance_after }}</strong></td>
             <td>
-              <span class="desc-text">{{ tx.description || '—' }}</span>
+              <span class="desc-text">{{ transactionDescription(tx.description) || '—' }}</span>
             </td>
             <td class="text-muted">{{ formatDate(tx.created_at) }}</td>
           </tr>
@@ -314,10 +320,10 @@ onMounted(() => {
               </div>
             </td>
             <td>
-              <span class="role-badge">{{ w.user?.role || 'reader' }}</span>
+              <span class="role-badge">{{ roleLabel(w.user?.role || 'reader') }}</span>
             </td>
             <td>
-              <span class="coin-pill">💰 {{ w.balance }} Coin</span>
+              <span class="coin-pill"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> {{ w.balance }} Coin</span>
             </td>
             <td>
               <span class="status-badge" :class="w.user?.is_active ? 'active' : 'locked'">
@@ -331,7 +337,7 @@ onMounted(() => {
 
       <!-- Empty State -->
       <div v-else class="empty-state">
-        <span class="empty-icon">📜</span>
+        <span class="empty-icon"><i class="fa-solid fa-file-contract" aria-hidden="true"></i></span>
         <h3>Không tìm thấy dữ liệu</h3>
         <p>Không có bản ghi nào phù hợp với điều kiện tìm kiếm.</p>
       </div>
@@ -346,7 +352,7 @@ onMounted(() => {
             :disabled="currentPage <= 1"
             @click="handlePageChange(currentPage - 1)"
           >
-            ← Trước
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
           </button>
           <button
             type="button"
@@ -354,7 +360,7 @@ onMounted(() => {
             :disabled="currentPage >= totalPages"
             @click="handlePageChange(currentPage + 1)"
           >
-            Sau →
+            Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -365,11 +371,11 @@ onMounted(() => {
     <div v-else class="settings-panel-container">
       <div class="settings-card">
         <div class="settings-header">
-          <div class="settings-icon-box" aria-hidden="true">🎁</div>
+          <div class="settings-icon-box" aria-hidden="true"><i class="fa-solid fa-gift" aria-hidden="true"></i></div>
           <div class="settings-header-text">
             <h2 class="settings-title">Thưởng chào mừng thành viên mới</h2>
             <p class="settings-subtitle">
-              Cấu hình số Coin tự động tặng độc giả khi đăng ký tài khoản thành công (một lần duy nhất).
+              Cấu hình số Coin tự động tặng người đọc khi đăng ký tài khoản thành công (một lần duy nhất).
             </p>
           </div>
         </div>
@@ -432,7 +438,7 @@ onMounted(() => {
 
           <!-- Current Configuration Summary -->
           <div v-if="currentConfig" class="config-summary-box">
-            <span class="summary-icon" aria-hidden="true">ℹ️</span>
+            <span class="summary-icon" aria-hidden="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
             <div class="summary-content">
               <p class="summary-line">
                 Cấu hình đang áp dụng:
@@ -447,10 +453,10 @@ onMounted(() => {
 
           <!-- Feedback Alerts -->
           <div v-if="settingSuccessMsg" class="alert-success" role="alert">
-            <span>✅ {{ settingSuccessMsg }}</span>
+            <span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ settingSuccessMsg }}</span>
           </div>
           <div v-if="settingErrorMsg" class="alert-error" role="alert">
-            <span>⚠️ {{ settingErrorMsg }}</span>
+            <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ settingErrorMsg }}</span>
           </div>
 
           <!-- Submit Button -->
@@ -461,7 +467,7 @@ onMounted(() => {
               :disabled="isSavingSetting"
             >
               <span v-if="isSavingSetting" class="btn-spinner"></span>
-              <span>{{ isSavingSetting ? 'Đang lưu cấu hình...' : '💾 Lưu cấu hình' }}</span>
+              <span><template v-if="isSavingSetting">Đang lưu cấu hình...</template><template v-else><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Lưu cấu hình</template></span>
             </button>
           </div>
         </form>

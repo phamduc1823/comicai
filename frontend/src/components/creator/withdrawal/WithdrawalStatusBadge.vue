@@ -16,7 +16,7 @@ const meta = computed(() => getWithdrawalStatusMeta(props.status))
     :class="`variant-${meta.variant}`"
     :aria-label="`Trạng thái: ${meta.label}`"
   >
-    <span class="status-icon" aria-hidden="true">{{ meta.icon }}</span>
+    <span class="status-icon" aria-hidden="true"><i :class="meta.icon" aria-hidden="true"></i></span>
     <span class="status-label">{{ meta.label }}</span>
   </span>
 </template>

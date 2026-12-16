@@ -314,7 +314,7 @@ async function executeBatchUpload(files: File[]) {
   uploadProgressText.value = ''
 
   if (totalUploaded > 0 && !hasBatchError) {
-    showSuccessToast(`Đã tải lên thành công toàn bộ ${totalUploaded} ảnh trang Webtoon.`)
+    showSuccessToast(`Đã tải lên thành công toàn bộ ${totalUploaded} ảnh trang.`)
   } else if (totalUploaded > 0 && hasBatchError) {
     showSuccessToast(`Đã lưu thành công ${totalUploaded} ảnh trước khi gặp lỗi.`)
   }
@@ -576,7 +576,7 @@ watch(
       <!-- Global Feedback Alerts -->
       <Transition name="fade">
         <div v-if="successFeedback" class="alert-banner alert-success" role="alert">
-          <span class="alert-icon" aria-hidden="true">✓</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
           <span class="alert-message">{{ successFeedback }}</span>
           <button
             type="button"
@@ -584,14 +584,14 @@ watch(
             aria-label="Đóng thông báo"
             @click="successFeedback = null"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
 
       <Transition name="fade">
         <div v-if="actionError" class="alert-banner alert-danger" role="alert">
-          <span class="alert-icon" aria-hidden="true">⚠️</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <span class="alert-message">{{ actionError }}</span>
           <button
             type="button"
@@ -599,7 +599,7 @@ watch(
             aria-label="Đóng thông báo lỗi"
             @click="actionError = null"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
@@ -607,7 +607,7 @@ watch(
       <!-- Access Denied (403) or Not Found (404) Panel -->
       <section v-if="isForbidden || isNotFound" class="error-panel" aria-live="assertive">
         <div class="error-panel-icon" aria-hidden="true">
-          {{ isForbidden ? '🔒' : '🔍' }}
+          <i :class="isForbidden ? 'fa-solid fa-lock' : 'fa-solid fa-magnifying-glass'" aria-hidden="true"></i>
         </div>
         <h2 class="error-panel-title">
           {{ isForbidden ? 'Truy cập bị từ chối' : 'Không tìm thấy chương truyện' }}
@@ -622,7 +622,7 @@ watch(
 
       <!-- General Load Error Panel -->
       <section v-else-if="pageError && !chapter" class="error-panel" aria-live="assertive">
-        <div class="error-panel-icon" aria-hidden="true">⚠️</div>
+        <div class="error-panel-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
         <h2 class="error-panel-title">Đã xảy ra lỗi tải dữ liệu</h2>
         <p class="error-panel-desc">{{ pageError }}</p>
         <div class="error-panel-actions">
@@ -652,7 +652,7 @@ watch(
                 class="btn-back-link"
                 title="Quay lại danh sách chương"
               >
-                <span aria-hidden="true">←</span> Danh sách chương
+                <span aria-hidden="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span> Danh sách chương
               </RouterLink>
 
               <div class="header-title-block">
@@ -668,14 +668,14 @@ watch(
               <div class="header-badges">
                 <StatusBadge :status="chapter.status" />
                 <span class="count-badge">
-                  📷 {{ workingImages.length }} ảnh trang
+                  <i class="fa-solid fa-camera" aria-hidden="true"></i> {{ workingImages.length }} ảnh trang
                 </span>
               </div>
             </div>
 
             <!-- Read-Only Banner / Notice -->
             <div v-if="!isEditable" class="readonly-notice" role="status">
-              <span class="notice-icon" aria-hidden="true">ℹ️</span>
+              <span class="notice-icon" aria-hidden="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
               <div class="notice-text">
                 <strong v-if="chapter.status === 'pending'">Chế độ chỉ đọc (Chờ duyệt):</strong>
                 <strong v-else-if="chapter.status === 'published'">Chế độ chỉ đọc (Đã xuất bản):</strong>
@@ -683,7 +683,7 @@ watch(
                   Chương đang được Quản trị viên duyệt. Không thể thêm, xóa hoặc đổi thứ tự ảnh.
                 </p>
                 <p v-else-if="chapter.status === 'published'">
-                  Chương đã xuất bản cho độc giả. Hãy thu hồi chương về Bản nháp tại trang quản lý chương nếu muốn cập nhật ảnh.
+                  Chương đã xuất bản cho người đọc. Hãy thu hồi chương về Bản nháp tại trang quản lý chương nếu muốn cập nhật ảnh.
                 </p>
               </div>
             </div>
@@ -698,7 +698,7 @@ watch(
             aria-label="Thao tác lưu thứ tự ảnh"
           >
             <div class="unsaved-info">
-              <span class="unsaved-icon" aria-hidden="true">⚡</span>
+              <span class="unsaved-icon" aria-hidden="true"><i class="fa-solid fa-bolt" aria-hidden="true"></i></span>
               <span class="unsaved-text">
                 Thứ tự các trang đã được thay đổi nhưng <strong>chưa được lưu</strong> vào máy chủ.
               </span>
@@ -729,7 +729,7 @@ watch(
         <section
           v-if="isEditable"
           class="uploader-section"
-          aria-label="Khu vực tải lên ảnh trang Webtoon"
+          aria-label="Khu vực tải lên ảnh trang"
         >
           <div
             class="dropzone-box"
@@ -753,8 +753,8 @@ watch(
 
             <div class="dropzone-content">
               <div class="dropzone-icon" aria-hidden="true">
-                <span v-if="isUploading">⏳</span>
-                <span v-else>📁</span>
+                <span v-if="isUploading"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+                <span v-else><i class="fa-solid fa-folder" aria-hidden="true"></i></span>
               </div>
 
               <div class="dropzone-labels">
@@ -762,7 +762,7 @@ watch(
                   {{
                     isUploading
                       ? uploadProgressText || 'Đang tải lên các ảnh...'
-                      : 'Kéo thả các ảnh trang Webtoon vào đây hoặc nhấn để chọn tệp'
+                      : 'Kéo thả các ảnh trang vào đây hoặc nhấn để chọn tệp'
                   }}
                 </h3>
                 <p class="dropzone-sub-label">
@@ -784,7 +784,7 @@ watch(
           <!-- Upload Errors Summary -->
           <div v-if="uploadErrors.length > 0" class="upload-errors-list" role="alert">
             <div class="error-header">
-              <span aria-hidden="true">⚠️</span> Một số tệp không thể tải lên:
+              <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span> Một số tệp không thể tải lên:
             </div>
             <ul>
               <li v-for="(errMsg, eIdx) in uploadErrors" :key="eIdx">{{ errMsg }}</li>
@@ -797,10 +797,10 @@ watch(
           <!-- Section Header -->
           <div class="gallery-header">
             <h2 class="gallery-title">
-              Trang truyện Webtoon ({{ workingImages.length }})
+              Trang truyện ({{ workingImages.length }})
             </h2>
             <p v-if="isEditable && workingImages.length > 1" class="gallery-hint">
-              Kéo thả thẻ ảnh hoặc dùng nút mũi tên (← / →) để sắp xếp thứ tự đọc.
+              Kéo thả thẻ ảnh hoặc dùng nút mũi tên (<i class="fa-solid fa-arrow-left" aria-hidden="true"></i> / <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>) để sắp xếp thứ tự đọc.
             </p>
           </div>
 
@@ -812,12 +812,12 @@ watch(
 
           <!-- Empty State -->
           <div v-else-if="workingImages.length === 0 && !isLoading" class="gallery-empty-state">
-            <div class="empty-icon" aria-hidden="true">🖼️</div>
+            <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></div>
             <h3 class="empty-title">Chương này chưa có ảnh nào</h3>
             <p class="empty-desc">
               {{
                 isEditable
-                  ? 'Hãy tải lên các trang ảnh truyện Webtoon để chuẩn bị nội dung kiểm duyệt và phát hành.'
+                  ? 'Hãy tải lên các trang ảnh truyện để chuẩn bị nội dung kiểm duyệt và phát hành.'
                   : 'Chưa có ảnh nào được tải lên cho chương này.'
               }}
             </p>
@@ -832,7 +832,7 @@ watch(
             </button>
           </div>
 
-          <!-- Grid of Webtoon Page Cards -->
+          <!-- Grid of Page Cards -->
           <div v-else class="images-grid">
             <div
               v-for="(img, idx) in workingImages"
@@ -882,13 +882,13 @@ watch(
                   @error="handleImageError(img.id)"
                 />
                 <div v-else class="broken-image-placeholder">
-                  <span class="broken-icon" aria-hidden="true">⚠️</span>
+                  <span class="broken-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                   <span class="broken-text">Không tải được ảnh</span>
                 </div>
 
                 <!-- Hover overlay icon -->
                 <div class="thumbnail-hover-overlay" aria-hidden="true">
-                  <span class="zoom-icon">🔍 Phóng to</span>
+                  <span class="zoom-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Phóng to</span>
                 </div>
               </div>
 
@@ -933,7 +933,7 @@ watch(
                     title="Xóa trang này"
                     @click="promptDeleteImage(img)"
                   >
-                    🗑️
+                    <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
                   </button>
                 </div>
               </div>
@@ -986,7 +986,7 @@ watch(
                   aria-label="Đóng xem trước"
                   @click="closePreviewModal"
                 >
-                  ✕
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                 </button>
               </div>
 
@@ -1511,7 +1511,7 @@ watch(
   margin: 0 0 var(--spacing-sm) 0;
 }
 
-/* Grid of Webtoon Pages */
+/* Grid of Pages */
 .images-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));

@@ -500,7 +500,7 @@ onUnmounted(() => {
       <div class="container hero-content">
         <div class="hero-titles">
           <div class="title-with-icon">
-            <span class="hero-icon" aria-hidden="true">📚</span>
+            <span class="hero-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
             <h1 class="page-title">Tủ sách của tôi</h1>
           </div>
           <p class="page-subtitle">Quản lý những bộ truyện bạn đang theo dõi, đã lưu và lịch sử đọc</p>
@@ -514,7 +514,7 @@ onUnmounted(() => {
             aria-label="Tải lại danh sách truyện"
             @click="handleRefresh"
           >
-            <span class="refresh-icon" :class="{ 'is-spinning': currentLoading }" aria-hidden="true">↻</span>
+            <span class="refresh-icon" :class="{ 'is-spinning': currentLoading }" aria-hidden="true"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>Làm mới</span>
           </button>
         </div>
@@ -533,7 +533,7 @@ onUnmounted(() => {
           role="tab"
           @click="switchTab('follows')"
         >
-          <span class="tab-icon" aria-hidden="true">⭐</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
           <span class="tab-label">Đang theo dõi</span>
           <span v-if="followsMeta" class="tab-count-badge">
             {{ followsMeta.total }}
@@ -549,7 +549,7 @@ onUnmounted(() => {
           role="tab"
           @click="switchTab('bookmarks')"
         >
-          <span class="tab-icon" aria-hidden="true">🔖</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></span>
           <span class="tab-label">Đã lưu</span>
           <span v-if="bookmarksMeta" class="tab-count-badge">
             {{ bookmarksMeta.total }}
@@ -565,7 +565,7 @@ onUnmounted(() => {
           role="tab"
           @click="switchTab('history')"
         >
-          <span class="tab-icon" aria-hidden="true">🕒</span>
+          <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
           <span class="tab-label">Lịch sử đọc</span>
           <span v-if="historyMeta" class="tab-count-badge">
             {{ historyMeta.total }}
@@ -585,7 +585,7 @@ onUnmounted(() => {
           role="status"
         >
           <span class="notice-icon" aria-hidden="true">
-            {{ actionNotice.type === 'success' ? '✓' : '⚠️' }}
+            <i :class="actionNotice.type === 'success' ? 'fa-solid fa-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i>
           </span>
           <span class="notice-text">{{ actionNotice.message }}</span>
           <button
@@ -594,7 +594,7 @@ onUnmounted(() => {
             aria-label="Đóng thông báo"
             @click="actionNotice = null"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </transition>
@@ -613,7 +613,7 @@ onUnmounted(() => {
 
       <!-- Error State -->
       <div v-else-if="currentError" class="state-container error-state" role="alert">
-        <span class="state-icon" aria-hidden="true">⚠️</span>
+        <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <h2 class="state-title">Không thể tải dữ liệu</h2>
         <p class="state-desc">{{ currentError }}</p>
         <button
@@ -631,7 +631,7 @@ onUnmounted(() => {
         v-else-if="activeTab === 'follows' && followsComics.length === 0"
         class="state-container empty-state"
       >
-        <span class="state-icon" aria-hidden="true">⭐</span>
+        <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
         <h2 class="state-title">Bạn chưa theo dõi bộ truyện nào</h2>
         <p class="state-desc">
           Hãy theo dõi những bộ truyện bạn yêu thích để nhận thông báo và dễ dàng cập nhật các chương mới nhất.
@@ -646,7 +646,7 @@ onUnmounted(() => {
         v-else-if="activeTab === 'bookmarks' && bookmarksComics.length === 0"
         class="state-container empty-state"
       >
-        <span class="state-icon" aria-hidden="true">🔖</span>
+        <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></span>
         <h2 class="state-title">Tủ sách của bạn chưa có truyện nào</h2>
         <p class="state-desc">
           Lưu những bộ truyện tâm đắc vào tủ sách cá nhân để đọc lại và quản lý thuận tiện bất cứ lúc nào.
@@ -661,7 +661,7 @@ onUnmounted(() => {
         v-else-if="activeTab === 'history' && historyItems.length === 0"
         class="state-container empty-state"
       >
-        <span class="state-icon" aria-hidden="true">📖</span>
+        <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
         <h2 class="state-title">Lịch sử đọc của bạn đang trống</h2>
         <p class="state-desc">
           Khi bạn đọc các chương truyện trên BlueToon, lịch sử đọc sẽ được tự động ghi nhận tại đây để bạn có thể tiếp tục bất cứ lúc nào.
@@ -694,7 +694,7 @@ onUnmounted(() => {
             aria-label="Xóa toàn bộ lịch sử đọc"
             @click="openClearAllModal"
           >
-            <span class="clear-icon" aria-hidden="true">🗑️</span>
+            <span class="clear-icon" aria-hidden="true"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></span>
             <span>Xóa toàn bộ lịch sử</span>
           </button>
         </div>
@@ -720,7 +720,7 @@ onUnmounted(() => {
                 loading="lazy"
               />
               <div v-else class="history-cover-fallback" aria-hidden="true">
-                <span>📖</span>
+                <span><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
               </div>
             </RouterLink>
 
@@ -741,7 +741,7 @@ onUnmounted(() => {
                 <!-- Last Read Chapter badge & time -->
                 <div class="history-chapter-info">
                   <span class="history-chap-badge">
-                    <span class="chap-badge-icon" aria-hidden="true">🔖</span>
+                    <span class="chap-badge-icon" aria-hidden="true"><i class="fa-solid fa-bookmark" aria-hidden="true"></i></span>
                     <span v-if="item.last_read_chapter">
                       Đang đọc: <strong>Chương {{ formatChapterNumber(item.last_read_chapter.chapter_number) }}</strong>
                       <span v-if="item.last_read_chapter.title" class="chap-name">: {{ item.last_read_chapter.title }}</span>
@@ -749,7 +749,7 @@ onUnmounted(() => {
                     <span v-else>Chương đọc gần nhất không khả dụng</span>
                   </span>
                   <span class="history-read-time" :title="item.updated_at">
-                    🕒 {{ formatRelativeTime(item.updated_at) }}
+                    <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> {{ formatRelativeTime(item.updated_at) }}
                   </span>
                 </div>
               </div>
@@ -782,8 +782,8 @@ onUnmounted(() => {
                   title="Xóa khỏi lịch sử đọc"
                   @click="handleDeleteHistoryItem(item.comic.id)"
                 >
-                  <span v-if="deletingComicId === item.comic.id" class="delete-spinner" aria-hidden="true">⏳</span>
-                  <span v-else class="delete-icon" aria-hidden="true">🗑️</span>
+                  <span v-if="deletingComicId === item.comic.id" class="delete-spinner" aria-hidden="true"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
+                  <span v-else class="delete-icon" aria-hidden="true"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></span>
                 </button>
               </div>
             </div>

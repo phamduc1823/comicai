@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { withdrawableLedgerLabel, auditActionLabel } from '@/utils/labels'
 import { computed, onUnmounted, ref, watch } from 'vue'
 import PrivateQrPreview from '@/components/creator/withdrawal/PrivateQrPreview.vue'
 import WithdrawalStatusBadge from '@/components/creator/withdrawal/WithdrawalStatusBadge.vue'
@@ -216,7 +217,7 @@ async function loadReconciliationDetails(walletId?: number) {
   } catch (err: unknown) {
     reconError.value = mapWithdrawalApiError(
       err,
-      'Không thể tải chi tiết đối soát ví Creator.'
+      'Không thể tải chi tiết đối soát ví người sáng tác.'
     )
   } finally {
     isReconLoading.value = false
@@ -320,7 +321,7 @@ function formatStatusLabel(status: string | null): string {
             aria-label="Đóng chi tiết yêu cầu rút tiền"
             @click="handleClose"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </header>
 
@@ -334,7 +335,7 @@ function formatStatusLabel(status: string | null): string {
             :class="{ active: activeTab === 'overview' }"
             @click="switchTab('overview')"
           >
-            🏦 Thông tin & Ngân hàng
+            <i class="fa-solid fa-building-columns" aria-hidden="true"></i> Thông tin & Ngân hàng
           </button>
           <button
             type="button"
@@ -344,7 +345,7 @@ function formatStatusLabel(status: string | null): string {
             :class="{ active: activeTab === 'audit' }"
             @click="switchTab('audit')"
           >
-            📜 Lịch sử xử lý & Kiểm toán ({{ detail.status_histories.length }})
+            <i class="fa-solid fa-file-contract" aria-hidden="true"></i> Lịch sử xử lý & Kiểm toán ({{ detail.status_histories.length }})
           </button>
           <button
             type="button"
@@ -354,7 +355,7 @@ function formatStatusLabel(status: string | null): string {
             :class="{ active: activeTab === 'reconciliation' }"
             @click="switchTab('reconciliation')"
           >
-            ⚖️ Đối soát ví Creator
+            <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Đối soát ví người sáng tác
             <span
               v-if="detail.creator_wallet?.needs_withdrawal_reconciliation"
               class="flag-dot"
@@ -373,13 +374,13 @@ function formatStatusLabel(status: string | null): string {
           </div>
 
           <div v-else-if="errorMessage && !detail" class="state-box error" role="alert">
-            <span>⚠️ {{ errorMessage }}</span>
+            <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
             <button type="button" class="btn-retry" @click="fetchDetail">Thử lại</button>
           </div>
 
           <template v-else-if="detail">
             <div v-if="errorMessage" class="inline-error" role="alert">
-              <span>⚠️ {{ errorMessage }}</span>
+              <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
               <button type="button" class="btn-retry" @click="fetchDetail">Thử lại</button>
             </div>
 
@@ -388,12 +389,12 @@ function formatStatusLabel(status: string | null): string {
               <div class="info-columns">
                 <!-- Creator & Amount Card -->
                 <section class="panel-card">
-                  <h3 class="card-heading">Thông tin Creator & Giá trị rút</h3>
+                  <h3 class="card-heading">Thông tin người sáng tác & Giá trị rút</h3>
                   <dl class="kv-list">
                     <div class="kv-row">
-                      <dt>Creator:</dt>
+                      <dt>Người sáng tác:</dt>
                       <dd>
-                        <strong>{{ detail.creator?.name || `Creator #${detail.creator_id}` }}</strong>
+                        <strong>{{ detail.creator?.name || `Người sáng tác #${detail.creator_id}` }}</strong>
                         <span v-if="detail.creator?.email" class="sub-line">
                           {{ detail.creator.email }} (ID #{{ detail.creator_id }})
                         </span>
@@ -427,7 +428,7 @@ function formatStatusLabel(status: string | null): string {
                     <div class="kv-row">
                       <dt>Số Coin giữ chỗ:</dt>
                       <dd>
-                        <strong class="text-gold">🪙 {{ formatCoin(detail.amount_coin) }} Coin</strong>
+                        <strong class="text-gold"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ formatCoin(detail.amount_coin) }} Coin</strong>
                         <span class="sub-line">Tỷ giá: 1 Coin = {{ formatVnd(detail.exchange_rate) }}</span>
                       </dd>
                     </div>
@@ -457,9 +458,9 @@ function formatStatusLabel(status: string | null): string {
 
                 <!-- Immutable Bank Snapshot & Private QR -->
                 <section class="panel-card">
-                  <h3 class="card-heading">Snapshot Ngân hàng nhận tiền</h3>
+                  <h3 class="card-heading">Thông tin ngân hàng nhận tiền</h3>
                   <p class="snapshot-hint">
-                    Thông tin dưới đây được chụp bất biến tại thời điểm Creator gửi yêu cầu.
+                    Thông tin dưới đây được chụp bất biến tại thời điểm người sáng tác gửi yêu cầu.
                   </p>
 
                   <dl class="kv-list">
@@ -492,14 +493,14 @@ function formatStatusLabel(status: string | null): string {
                                 class="btn-copy-xs"
                                 @click="copyValue(revealedAccountNumber, 'stk')"
                               >
-                                {{ copiedField === 'stk' ? '✓ Đã sao chép' : '📋 Sao chép STK' }}
+                                <template v-if="copiedField === 'stk'"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã sao chép</template><template v-else><i class="fa-solid fa-clipboard" aria-hidden="true"></i> Sao chép STK</template>
                               </button>
                               <button
                                 type="button"
                                 class="btn-hide-xs"
                                 @click="clearRevealedBankAccount"
                               >
-                                🙈 Ẩn ngay
+                                <i class="fa-solid fa-eye-slash" aria-hidden="true"></i> Ẩn ngay
                               </button>
                             </div>
                           </div>
@@ -513,10 +514,10 @@ function formatStatusLabel(status: string | null): string {
                               class="btn-reveal"
                               @click="openRevealPrompt"
                             >
-                              👁️ Hiện số tài khoản đầy đủ
+                              <i class="fa-solid fa-eye" aria-hidden="true"></i> Hiện số tài khoản đầy đủ
                             </button>
                             <span v-else class="policy-denied-note">
-                              🔒 Tài khoản Admin hiện tại không có quyền giải mã STK
+                              <i class="fa-solid fa-lock" aria-hidden="true"></i> Tài khoản quản trị viên hiện tại không có quyền giải mã STK
                             </span>
                           </div>
                         </template>
@@ -533,10 +534,10 @@ function formatStatusLabel(status: string | null): string {
                       :alt="`QR chuyển khoản #${detail.withdrawal_code}`"
                     />
                     <div v-else-if="detail.has_qr_image && !canViewQr" class="qr-unavailable">
-                      🔒 Bạn không có quyền xem ảnh QR bảo mật của yêu cầu này.
+                      <i class="fa-solid fa-lock" aria-hidden="true"></i> Bạn không có quyền xem ảnh QR bảo mật của yêu cầu này.
                     </div>
                     <div v-else class="qr-unavailable">
-                      Creator không đính kèm ảnh QR cho yêu cầu này.
+                      người sáng tác không đính kèm ảnh QR cho yêu cầu này.
                     </div>
                   </div>
                 </section>
@@ -546,7 +547,7 @@ function formatStatusLabel(status: string | null): string {
             <!-- TAB 2: STATUS TIMELINE & SENSITIVE ACCESS LOGS -->
             <div v-else-if="activeTab === 'audit'" class="tab-panel">
               <section class="panel-card">
-                <h3 class="card-heading">Lịch sử chuyển trạng thái (Append-only)</h3>
+                <h3 class="card-heading">Lịch sử chuyển trạng thái</h3>
                 <div v-if="detail.status_histories.length === 0" class="muted-empty">
                   Chưa có bản ghi lịch sử trạng thái.
                 </div>
@@ -557,7 +558,7 @@ function formatStatusLabel(status: string | null): string {
                       <div class="timeline-top">
                         <span class="transition-text">
                           <strong>{{ formatStatusLabel(h.old_status) }}</strong>
-                          →
+                          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                           <strong class="text-amber">{{ formatStatusLabel(h.new_status) }}</strong>
                         </span>
                         <span class="timeline-time">{{ formatDateTime(h.created_at) }}</span>
@@ -585,7 +586,7 @@ function formatStatusLabel(status: string | null): string {
                     <thead>
                       <tr>
                         <th>Thời gian</th>
-                        <th>Admin thực hiện</th>
+                        <th>Quản trị viên thực hiện</th>
                         <th>Hành động</th>
                         <th>Lý do kiểm toán</th>
                         <th>IP</th>
@@ -597,7 +598,7 @@ function formatStatusLabel(status: string | null): string {
                         <td>
                           <strong>{{ log.actor_name || `Admin #${log.actor_id ?? '—'}` }}</strong>
                         </td>
-                        <td><span class="mono">{{ log.action }}</span></td>
+                        <td><span class="mono">{{ auditActionLabel(log.action) }}</span></td>
                         <td>{{ log.reason }}</td>
                         <td class="mono">{{ log.ip_address || '—' }}</td>
                       </tr>
@@ -611,7 +612,7 @@ function formatStatusLabel(status: string | null): string {
             <div v-else-if="activeTab === 'reconciliation'" class="tab-panel">
               <section class="panel-card">
                 <div class="recon-header-row">
-                  <h3 class="card-heading">Trạng thái Ví & Liên kết giao dịch của Creator</h3>
+                  <h3 class="card-heading">Trạng thái Ví & Liên kết giao dịch của người sáng tác</h3>
                   <button
                     v-if="detail.creator_wallet"
                     type="button"
@@ -619,23 +620,23 @@ function formatStatusLabel(status: string | null): string {
                     :disabled="isReconLoading"
                     @click="loadReconciliationDetails(detail.creator_wallet.id)"
                   >
-                    {{ isReconLoading ? 'Đang đồng bộ...' : '🔄 Tải sổ đối soát chi tiết' }}
+                    <template v-if="isReconLoading">Đang đồng bộ...</template><template v-else><i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Tải sổ đối soát chi tiết</template>
                   </button>
                 </div>
 
                 <div v-if="detail.creator_wallet" class="wallet-metrics-grid">
                   <div class="w-metric">
                     <span>Số dư ví hiện tại</span>
-                    <strong>🪙 {{ formatCoin(detail.creator_wallet.balance) }} Coin</strong>
+                    <strong><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ formatCoin(detail.creator_wallet.balance) }} Coin</strong>
                   </div>
                   <div class="w-metric">
-                    <span>Số dư khả rút (Withdrawable)</span>
+                    <span>Số dư khả rút</span>
                     <strong class="text-gold">
-                      🪙 {{ formatCoin(detail.creator_wallet.withdrawable_balance) }} Coin
+                      <i class="fa-solid fa-coins" aria-hidden="true"></i> {{ formatCoin(detail.creator_wallet.withdrawable_balance) }} Coin
                     </strong>
                   </div>
                   <div class="w-metric">
-                    <span>Công nợ Creator</span>
+                    <span>Công nợ người sáng tác</span>
                     <strong :class="detail.creator_wallet.debt_balance > 0 ? 'text-danger' : ''">
                       {{ formatCoin(detail.creator_wallet.debt_balance) }} Coin
                     </strong>
@@ -656,14 +657,14 @@ function formatStatusLabel(status: string | null): string {
                   class="recon-flag-alert"
                   role="alert"
                 >
-                  <strong>⚠️ Ví đang bị khóa rút tiền để chờ đối soát thủ công:</strong>
+                  <strong><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Ví đang bị khóa rút tiền để chờ đối soát thủ công:</strong>
                   <span>
                     {{ detail.creator_wallet.reconciliation_reason || 'Phát hiện sai lệch chuỗi sổ cái cần kiểm tra.' }}
                   </span>
                 </div>
 
                 <div v-if="reconError" class="inline-error" role="alert">
-                  <span>⚠️ {{ reconError }}</span>
+                  <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ reconError }}</span>
                   <button
                     v-if="detail.creator_wallet"
                     type="button"
@@ -690,11 +691,11 @@ function formatStatusLabel(status: string | null): string {
                   >
                     <h4 class="sub-heading">Thực hiện đối soát thủ công mở khóa ví</h4>
                     <div v-if="reconSubmitError" class="inline-error" role="alert">
-                      ⚠️ {{ reconSubmitError }}
+                      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ reconSubmitError }}
                     </div>
                     <div class="recon-form-grid">
                       <div class="form-field">
-                        <label for="recon-target">Withdrawable mục tiêu (Coin) *</label>
+                        <label for="recon-target">Số dư rút được mục tiêu (Coin) *</label>
                         <input
                           id="recon-target"
                           v-model.number="reconTargetCoins"
@@ -743,10 +744,10 @@ function formatStatusLabel(status: string | null): string {
                   </div>
 
                   <h4 class="sub-heading">
-                    Sổ cái Withdrawable gần nhất ({{ reconciliation.withdrawable_ledgers.length }})
+                    Sổ cái số dư rút được gần nhất ({{ reconciliation.withdrawable_ledgers.length }})
                   </h4>
                   <div v-if="reconciliation.withdrawable_ledgers.length === 0" class="muted-empty">
-                    Chưa có bút toán trong sổ cái withdrawable.
+                    Chưa có bút toán trong sổ cái số dư rút được.
                   </div>
                   <div v-else class="audit-table-wrap">
                     <table class="mini-table">
@@ -755,17 +756,17 @@ function formatStatusLabel(status: string | null): string {
                           <th>ID</th>
                           <th>Loại biến động</th>
                           <th>Số lượng</th>
-                          <th>Trước → Sau</th>
+                          <th>Trước <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> Sau</th>
                           <th>Thời gian</th>
                         </tr>
                       </thead>
                       <tbody>
                         <tr v-for="l in reconciliation.withdrawable_ledgers.slice(0, 10)" :key="l.id">
                           <td class="mono">#{{ l.id }}</td>
-                          <td class="mono">{{ l.type }}</td>
+                          <td class="mono">{{ withdrawableLedgerLabel(l.type) }}</td>
                           <td>{{ formatCoin(l.amount) }} Coin</td>
                           <td class="mono">
-                            {{ formatCoin(l.withdrawable_before) }} → {{ formatCoin(l.withdrawable_after) }}
+                            {{ formatCoin(l.withdrawable_before) }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i> {{ formatCoin(l.withdrawable_after) }}
                           </td>
                           <td>{{ formatDateTime(l.created_at) }}</td>
                         </tr>
@@ -782,7 +783,7 @@ function formatStatusLabel(status: string | null): string {
         <footer v-if="detail" class="detail-footer">
           <div class="footer-status-hint">
             <template v-if="!detail.permissions.can_manage">
-              🔒 Tài khoản Admin hiện tại chỉ có quyền xem, không có quyền chuyển trạng thái yêu cầu.
+              <i class="fa-solid fa-lock" aria-hidden="true"></i> Tài khoản quản trị viên hiện tại chỉ có quyền xem, không có quyền chuyển trạng thái yêu cầu.
             </template>
             <template v-else-if="allowedActions.length === 0">
               Trạng thái <strong>{{ formatStatusLabel(detail.status) }}</strong> là trạng thái kết thúc
@@ -804,7 +805,7 @@ function formatStatusLabel(status: string | null): string {
               class="btn-fsm danger"
               @click="emit('requestAction', { action: 'reject', detail })"
             >
-              ✕ Từ chối yêu cầu
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i> Từ chối yêu cầu
             </button>
 
             <button
@@ -813,7 +814,7 @@ function formatStatusLabel(status: string | null): string {
               class="btn-fsm amber"
               @click="emit('requestAction', { action: 'start_processing', detail })"
             >
-              🔄 Tiếp nhận xử lý
+              <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Tiếp nhận xử lý
             </button>
 
             <button
@@ -822,7 +823,7 @@ function formatStatusLabel(status: string | null): string {
               class="btn-fsm danger"
               @click="emit('requestAction', { action: 'mark_failed', detail })"
             >
-              ⚠️ Đánh dấu thất bại
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Đánh dấu thất bại
             </button>
 
             <button
@@ -831,7 +832,7 @@ function formatStatusLabel(status: string | null): string {
               class="btn-fsm success"
               @click="emit('requestAction', { action: 'confirm_paid', detail })"
             >
-              ✓ Xác nhận đã thanh toán
+              <i class="fa-solid fa-check" aria-hidden="true"></i> Xác nhận đã thanh toán
             </button>
           </div>
         </footer>

@@ -45,7 +45,7 @@ function confirmDelete() {
     </div>
 
     <div v-if="error" class="alert-box alert-error" role="alert">
-      <span>⚠️ {{ error }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ error }}</span>
       <button type="button" class="btn-retry" @click="emit('retry')">Thử lại</button>
     </div>
 
@@ -54,7 +54,7 @@ function confirmDelete() {
     </div>
 
     <div v-else-if="!error && accounts.length === 0" class="empty-box">
-      <div class="empty-icon" aria-hidden="true">🏦</div>
+      <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></div>
       <p class="empty-title">Chưa có tài khoản ngân hàng nào</p>
       <p class="empty-desc">
         Thêm tài khoản ngân hàng của bạn để nhận tiền khi gửi yêu cầu rút doanh thu sáng tác.
@@ -157,7 +157,7 @@ function confirmDelete() {
               aria-label="Đóng"
               @click="qrPreviewAccount = null"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
           <PrivateQrPreview

@@ -93,7 +93,7 @@ function formatDate(isoString: string | null | undefined): string {
 const ageRatingLabel = computed(() => {
   switch (props.comic?.age_rating) {
     case 'all':
-      return 'Mọi lứa tuổi (All)'
+      return 'Mọi lứa tuổi'
     case '13+':
       return '13+ (Thiếu niên)'
     case '16+':
@@ -178,7 +178,7 @@ const bannerDisplayUrl = computed(() => {
               :disabled="isLoading"
               @click="handleClose"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -209,14 +209,14 @@ const bannerDisplayUrl = computed(() => {
                     @error="coverLoadError = true"
                   />
                   <div v-else class="cover-placeholder" aria-label="Không có ảnh bìa">
-                    <span class="placeholder-icon" aria-hidden="true">📖</span>
+                    <span class="placeholder-icon" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
                     <span class="placeholder-text">Không có ảnh bìa</span>
                   </div>
                 </div>
 
                 <!-- Creator Card -->
                 <div class="creator-card">
-                  <div class="creator-header-label">Người đăng tải (Creator)</div>
+                  <div class="creator-header-label">Người đăng tải</div>
                   <div class="creator-info">
                     <div class="creator-avatar">
                       <img
@@ -269,12 +269,12 @@ const bannerDisplayUrl = computed(() => {
                   <div class="meta-item">
                     <span class="meta-label">Lượt xem / Theo dõi</span>
                     <span class="meta-value">
-                      👁️ {{ comic.views_count.toLocaleString() }} · ⭐ {{ comic.follows_count.toLocaleString() }}
+                      <i class="fa-solid fa-eye" aria-hidden="true"></i> {{ comic.views_count.toLocaleString() }} · <i class="fa-solid fa-star" aria-hidden="true"></i> {{ comic.follows_count.toLocaleString() }}
                     </span>
                   </div>
 
                   <div class="meta-item">
-                    <span class="meta-label">Nổi bật (Featured)</span>
+                    <span class="meta-label">Nổi bật</span>
                     <span class="meta-value">{{ comic.is_featured ? 'Có (Hiển thị)' : 'Không' }}</span>
                   </div>
 
@@ -282,7 +282,7 @@ const bannerDisplayUrl = computed(() => {
                     <span class="meta-label">Loại truyện</span>
                     <span class="meta-value">
                       <span class="badge-pill" :class="comic.is_vip ? 'badge-vip' : 'badge-free'">
-                        {{ comic.is_vip ? '👑 Truyện VIP' : 'Miễn phí' }}
+                        <template v-if="comic.is_vip"><i class="fa-solid fa-crown" aria-hidden="true"></i> Truyện VIP</template><template v-else>Miễn phí</template>
                       </span>
                     </span>
                   </div>
@@ -290,7 +290,7 @@ const bannerDisplayUrl = computed(() => {
                   <div v-if="comic.is_vip" class="meta-item">
                     <span class="meta-label">Giá trọn bộ</span>
                     <span class="meta-value font-semibold text-warning">
-                      🪙 {{ comic.price ?? 0 }} Coin
+                      <i class="fa-solid fa-coins" aria-hidden="true"></i> {{ comic.price ?? 0 }} Coin
                     </span>
                   </div>
 
@@ -318,7 +318,7 @@ const bannerDisplayUrl = computed(() => {
                 <!-- Rejection reason from previous review if any -->
                 <div v-if="comic.rejection_reason" class="rejection-box" role="alert">
                   <div class="rejection-header">
-                    <span class="rejection-icon" aria-hidden="true">⚠️</span>
+                    <span class="rejection-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                     <span class="rejection-title">Lý do từ chối trước đó:</span>
                   </div>
                   <p class="rejection-content">{{ comic.rejection_reason }}</p>
@@ -392,7 +392,7 @@ const bannerDisplayUrl = computed(() => {
                 :disabled="isLoading"
                 @click="handleViewDiff"
               >
-                <span>🔍 So sánh bản chỉnh sửa (Diff)</span>
+                <span><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> So sánh bản chỉnh sửa</span>
               </button>
             </div>
 
@@ -407,7 +407,7 @@ const bannerDisplayUrl = computed(() => {
                 :disabled="isLoading"
                 @click="handleReject"
               >
-                <span>✕ Từ chối duyệt</span>
+                <span><i class="fa-solid fa-xmark" aria-hidden="true"></i> Từ chối duyệt</span>
               </button>
               <button
                 type="button"
@@ -415,7 +415,7 @@ const bannerDisplayUrl = computed(() => {
                 :disabled="isLoading"
                 @click="handleApprove"
               >
-                <span>✓ Phê duyệt truyện</span>
+                <span><i class="fa-solid fa-check" aria-hidden="true"></i> Phê duyệt truyện</span>
               </button>
             </div>
           </div>

@@ -47,20 +47,20 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
 </script>
 
 <template>
-  <section class="admin-withdrawal-list-section" aria-label="Danh sách yêu cầu rút tiền Creator">
+  <section class="admin-withdrawal-list-section" aria-label="Danh sách yêu cầu rút tiền người sáng tác">
     <!-- Filter & Search Card -->
     <div class="filters-card">
       <div class="filters-row">
         <div class="filter-field search-field">
           <label class="filter-label" for="admin-withdrawal-search">Tìm kiếm</label>
           <div class="search-input-wrap">
-            <span class="search-icon" aria-hidden="true">🔍</span>
+            <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
             <input
               id="admin-withdrawal-search"
               type="text"
               class="form-input with-icon"
               :value="searchQuery"
-              placeholder="Mã yêu cầu (#WR...), tên hoặc email Creator..."
+              placeholder="Mã yêu cầu (#WR...), tên hoặc email người sáng tác..."
               @input="emit('update:searchQuery', ($event.target as HTMLInputElement).value)"
               @keyup.enter="emit('applyFilters')"
             />
@@ -146,7 +146,7 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
     <div class="table-card">
       <div v-if="error" class="table-error-banner" role="alert">
         <div class="error-left">
-          <span aria-hidden="true">⚠️</span>
+          <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <span>{{ error }}</span>
         </div>
         <button type="button" class="btn-retry" @click="emit('retry')">Thử lại</button>
@@ -159,7 +159,7 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
 
       <!-- Empty State -->
       <div v-else-if="!error && items.length === 0" class="empty-state">
-        <div class="empty-icon" aria-hidden="true">🏦</div>
+        <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></div>
         <h3 class="empty-title">Không tìm thấy yêu cầu rút tiền</h3>
         <p class="empty-desc">
           Hiện chưa có yêu cầu rút tiền nào khớp với bộ lọc đang chọn.
@@ -173,10 +173,10 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
             <thead>
               <tr>
                 <th>Mã yêu cầu</th>
-                <th>Creator</th>
+                <th>Người sáng tác</th>
                 <th>Số tiền VNĐ</th>
                 <th>Coin giữ chỗ</th>
-                <th>Ngân hàng nhận tiền (Masked)</th>
+                <th>Ngân hàng nhận tiền</th>
                 <th>Thời gian gửi</th>
                 <th>Trạng thái</th>
                 <th class="text-right">Thao tác</th>
@@ -190,7 +190,7 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
                 <td>
                   <div class="creator-cell">
                     <strong class="creator-name">
-                      {{ item.creator?.name || `Creator #${item.creator_id}` }}
+                      {{ item.creator?.name || `Người sáng tác #${item.creator_id}` }}
                     </strong>
                     <span class="creator-sub">
                       {{ item.creator?.email || `ID: ${item.creator_id}` }}
@@ -206,7 +206,7 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
                   </div>
                 </td>
                 <td>
-                  <span class="coin-pill">🪙 {{ formatCoin(item.amount_coin) }} Coin</span>
+                  <span class="coin-pill"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ formatCoin(item.amount_coin) }} Coin</span>
                 </td>
                 <td>
                   <div class="bank-cell">
@@ -257,9 +257,9 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
             </div>
 
             <div class="mobile-card-row">
-              <span class="m-label">Creator:</span>
+              <span class="m-label">Người sáng tác:</span>
               <div class="m-value-right">
-                <strong>{{ item.creator?.name || `Creator #${item.creator_id}` }}</strong>
+                <strong>{{ item.creator?.name || `Người sáng tác #${item.creator_id}` }}</strong>
                 <small v-if="item.creator?.email">{{ item.creator.email }}</small>
               </div>
             </div>
@@ -271,7 +271,7 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
 
             <div class="mobile-card-row">
               <span class="m-label">Coin tương ứng:</span>
-              <span class="coin-pill">🪙 {{ formatCoin(item.amount_coin) }} Coin</span>
+              <span class="coin-pill"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ formatCoin(item.amount_coin) }} Coin</span>
             </div>
 
             <div class="mobile-card-row">
@@ -312,7 +312,7 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
               :disabled="meta.current_page <= 1 || isLoading"
               @click="emit('changePage', meta.current_page - 1)"
             >
-              ← Trước
+              <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
             </button>
             <button
               type="button"
@@ -320,7 +320,7 @@ function selectQuickStatus(status: WithdrawalStatus | 'all') {
               :disabled="meta.current_page >= meta.last_page || isLoading"
               @click="emit('changePage', meta.current_page + 1)"
             >
-              Sau →
+              Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>

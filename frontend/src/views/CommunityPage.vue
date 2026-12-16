@@ -344,12 +344,12 @@ onUnmounted(() => {
       <section class="community-header">
         <div class="header-text-group">
           <div class="header-badge">
-            <span class="badge-icon" aria-hidden="true">🌐</span>
-            <span>BlueToon Community</span>
+            <span class="badge-icon" aria-hidden="true"><i class="fa-solid fa-globe" aria-hidden="true"></i></span>
+            <span>Cộng đồng BlueToon</span>
           </div>
           <h1 class="header-title">Bảng tin Cộng đồng</h1>
           <p class="header-subtitle">
-            Không gian giao lưu, chia sẻ bài viết, cảm nghĩ và thảo luận cùng cộng đồng độc giả và tác giả truyện tranh.
+            Không gian giao lưu, chia sẻ bài viết, cảm nghĩ và thảo luận cùng cộng đồng người đọc và tác giả truyện tranh.
           </p>
         </div>
 
@@ -362,7 +362,7 @@ onUnmounted(() => {
             aria-label="Tạo bài viết mới"
             @click="handleCreatePostClick"
           >
-            <span class="btn-icon" aria-hidden="true">✍️</span>
+            <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
             <span>Đăng bài viết</span>
           </button>
         </div>
@@ -389,7 +389,7 @@ onUnmounted(() => {
                 :aria-selected="currentSort === 'latest'"
                 @click="handleTabChange('latest')"
               >
-                <span class="tab-icon" aria-hidden="true">🕒</span>
+                <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
                 <span>Mới nhất</span>
               </button>
               <button
@@ -400,7 +400,7 @@ onUnmounted(() => {
                 :aria-selected="currentSort === 'popular'"
                 @click="handleTabChange('popular')"
               >
-                <span class="tab-icon" aria-hidden="true">🔥</span>
+                <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-fire" aria-hidden="true"></i></span>
                 <span>Phổ biến nhất</span>
               </button>
             </div>
@@ -432,7 +432,7 @@ onUnmounted(() => {
                 aria-label="Xóa bộ lọc truyện"
                 @click="clearFilter"
               >
-                ✕
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
           </section>
@@ -452,7 +452,7 @@ onUnmounted(() => {
 
           <!-- Error State -->
           <section v-else-if="errorMessage" class="error-state" role="alert">
-            <div class="error-icon" aria-hidden="true">⚠️</div>
+            <div class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
             <h2 class="error-title">Không thể tải dữ liệu</h2>
             <p class="error-message">{{ errorMessage }}</p>
             <button
@@ -466,7 +466,7 @@ onUnmounted(() => {
 
           <!-- Empty State -->
           <section v-else-if="posts.length === 0" class="empty-state">
-            <div class="empty-icon" aria-hidden="true">💬</div>
+            <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></div>
             <h2 class="empty-title">Chưa có bài viết nào</h2>
             <p class="empty-desc">
               {{ hasActiveFilter ? 'Không tìm thấy bài viết nào gắn kèm bộ truyện này.' : 'Chưa có bài viết nào được đăng tải trên bảng tin cộng đồng.' }}

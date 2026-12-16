@@ -129,7 +129,7 @@ const parentStatusLabel = computed(() => {
                   class="parent-status-chip"
                   :class="isParentApproved ? 'chip-approved' : 'chip-warning'"
                 >
-                  {{ isParentApproved ? '✓ Truyện đã duyệt' : `⚠️ Truyện: ${parentStatusLabel}` }}
+                  <template v-if="isParentApproved"><i class="fa-solid fa-check" aria-hidden="true"></i> Truyện đã duyệt</template><template v-else><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Truyện: {{ parentStatusLabel }}</template>
                 </span>
               </div>
               <h2 id="preview-chapter-title" class="chapter-title">
@@ -139,7 +139,7 @@ const parentStatusLabel = computed(() => {
 
             <div class="header-right">
               <span class="image-count-badge">
-                📑 {{ sortedImages.length }} trang ảnh
+                <i class="fa-solid fa-file-lines" aria-hidden="true"></i> {{ sortedImages.length }} trang ảnh
               </span>
               <button
                 type="button"
@@ -148,7 +148,7 @@ const parentStatusLabel = computed(() => {
                 :disabled="isLoading"
                 @click="handleClose"
               >
-                ✕
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
           </header>
@@ -159,7 +159,7 @@ const parentStatusLabel = computed(() => {
             class="parent-warning-alert"
             role="alert"
           >
-            <span class="alert-icon" aria-hidden="true">⚠️</span>
+            <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
             <div class="alert-content">
               <strong>Không thể duyệt xuất bản chương:</strong>
               Bộ truyện cha hiện đang ở trạng thái <em>"{{ parentStatusLabel }}"</em>.
@@ -167,18 +167,18 @@ const parentStatusLabel = computed(() => {
             </div>
           </div>
 
-          <!-- Webtoon Vertical Scroll Viewer -->
+          <!-- Vertical Scroll Viewer -->
           <div class="webtoon-scroll-container">
             <!-- Empty images state -->
             <div v-if="sortedImages.length === 0" class="no-images-state">
-              <span class="no-images-icon" aria-hidden="true">🖼️</span>
+              <span class="no-images-icon" aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
               <p class="no-images-title">Chương này chưa có trang ảnh nào</p>
               <p class="no-images-sub">
-                Tác giả chưa tải lên ảnh trang Webtoon cho chương truyện này.
+                Tác giả chưa tải lên ảnh trang cho chương truyện này.
               </p>
             </div>
 
-            <!-- Vertical Webtoon Image Strip -->
+            <!-- Vertical Image Strip -->
             <div v-else class="webtoon-strip">
               <div
                 v-for="image in sortedImages"
@@ -197,7 +197,7 @@ const parentStatusLabel = computed(() => {
 
                 <!-- Fallback if image fails to load -->
                 <div v-else class="image-load-fallback" role="alert">
-                  <span class="fallback-icon" aria-hidden="true">⚠️</span>
+                  <span class="fallback-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                   <div class="fallback-text">
                     <span class="fallback-page">Trang {{ image.page_number }}</span>
                     <span class="fallback-msg">Không thể tải ảnh từ máy chủ lưu trữ.</span>
@@ -232,7 +232,7 @@ const parentStatusLabel = computed(() => {
                 title="Từ chối duyệt chương này"
                 @click="handleReject"
               >
-                <span>✕ Từ chối chương</span>
+                <span><i class="fa-solid fa-xmark" aria-hidden="true"></i> Từ chối chương</span>
               </button>
 
               <button
@@ -242,7 +242,7 @@ const parentStatusLabel = computed(() => {
                 :title="!isParentApproved ? 'Cần duyệt bộ truyện cha trước khi duyệt chương' : 'Phê duyệt xuất bản chương này'"
                 @click="handleApprove"
               >
-                <span>✓ Phê duyệt xuất bản</span>
+                <span><i class="fa-solid fa-check" aria-hidden="true"></i> Phê duyệt xuất bản</span>
               </button>
             </div>
           </footer>
@@ -408,7 +408,7 @@ const parentStatusLabel = computed(() => {
   text-decoration: underline;
 }
 
-/* Webtoon Vertical Scroll Container */
+/* Vertical Scroll Container */
 .webtoon-scroll-container {
   flex: 1;
   overflow-y: auto;

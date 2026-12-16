@@ -71,7 +71,7 @@ async function handleConfirmPurchase() {
       <!-- Header -->
       <header class="modal-header">
         <div class="header-icon-wrap" aria-hidden="true">
-          <span class="header-icon">👑</span>
+          <span class="header-icon"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
         </div>
         <div class="header-titles">
           <h2 :id="'modal-title-' + comicId" class="modal-title">
@@ -87,7 +87,7 @@ async function handleConfirmPurchase() {
           aria-label="Đóng hộp thoại"
           @click="emit('close')"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </header>
 
@@ -121,14 +121,14 @@ async function handleConfirmPurchase() {
 
         <!-- Insufficient Coins Warning -->
         <div v-if="!isSufficient" class="insufficient-alert" role="alert">
-          <span class="alert-icon" aria-hidden="true">⚠️</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <div class="alert-body">
             <p class="alert-title">Số dư không đủ</p>
             <p class="alert-desc">
               Bạn cần thêm <strong>{{ missingCoins }} Coin</strong> nữa để mua truyện này. Bạn có thể nạp thêm Coin tại trang Ví Coin.
             </p>
             <RouterLink to="/wallet" class="btn-goto-faucet" @click="emit('close')">
-              🪙 Đến trang Ví để nạp Coin →
+              <i class="fa-solid fa-coins" aria-hidden="true"></i> Đến trang Ví để nạp Coin <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </RouterLink>
           </div>
         </div>
@@ -136,15 +136,15 @@ async function handleConfirmPurchase() {
         <!-- Benefits Notice -->
         <div v-else class="unlock-benefit-notice">
           <p class="benefit-item">
-            <span class="benefit-check" aria-hidden="true">✓</span>
+            <span class="benefit-check" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
             <span>Chỉ trả Coin 1 lần duy nhất để sở hữu truyện vĩnh viễn.</span>
           </p>
           <p class="benefit-item">
-            <span class="benefit-check" aria-hidden="true">✓</span>
+            <span class="benefit-check" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
             <span>Mở khóa toàn bộ các chương hiện có mà không bị trừ thêm phí.</span>
           </p>
           <p class="benefit-item">
-            <span class="benefit-check" aria-hidden="true">✓</span>
+            <span class="benefit-check" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
             <span>Tự động được đọc mọi chương mới tác giả đăng tải sau này!</span>
           </p>
         </div>

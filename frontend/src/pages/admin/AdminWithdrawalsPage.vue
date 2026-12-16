@@ -243,7 +243,7 @@ onUnmounted(() => {
       <!-- Page Header -->
       <header class="page-header">
         <div class="header-titles">
-          <h1 class="page-title">Quản lý Rút tiền Creator</h1>
+          <h1 class="page-title">Quản lý Rút tiền người sáng tác</h1>
           <p class="page-subtitle">
             Tiếp nhận, kiểm tra snapshot ngân hàng & QR bảo mật, xác nhận tất toán hoặc hoàn trả
             Coin giữ chỗ cho tác giả.
@@ -257,7 +257,7 @@ onUnmounted(() => {
             :disabled="isLoading"
             @click="loadWithdrawals(currentPage)"
           >
-            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true">🔄</span>
+            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>{{ isLoading ? 'Đang tải...' : 'Làm mới' }}</span>
           </button>
         </div>
@@ -270,8 +270,8 @@ onUnmounted(() => {
         :class="`is-${feedbackType}`"
         role="status"
       >
-        <span>{{ feedbackType === 'success' ? '✓' : '⚠️' }} {{ feedbackMessage }}</span>
-        <button type="button" class="dismiss-btn" @click="feedbackMessage = null">✕</button>
+        <span><i :class="feedbackType === 'success' ? 'fa-solid fa-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i> {{ feedbackMessage }}</span>
+        <button type="button" class="dismiss-btn" @click="feedbackMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <!-- Area A: Dashboard Statistics -->

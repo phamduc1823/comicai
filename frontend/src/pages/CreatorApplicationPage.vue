@@ -92,7 +92,7 @@ async function fetchApplicationData() {
       isEditing.value = false
     }
   } catch (err: unknown) {
-    generalError.value = getErrorMessage(err, 'Không thể tải thông tin hồ sơ Creator. Vui lòng thử lại.')
+    generalError.value = getErrorMessage(err, 'Không thể tải thông tin hồ sơ người sáng tác. Vui lòng thử lại.')
   } finally {
     isLoading.value = false
   }
@@ -165,7 +165,7 @@ function validateClient(): boolean {
 
   const reason = form.value.reason?.trim() || ''
   if (!reason) {
-    formErrors.value.reason = 'Lý do đăng ký Creator là bắt buộc.'
+    formErrors.value.reason = 'Lý do đăng ký người sáng tác là bắt buộc.'
     isValid = false
   } else if (reason.length > 1000) {
     formErrors.value.reason = 'Lý do đăng ký không được vượt quá 1000 ký tự.'
@@ -226,7 +226,7 @@ async function handleSubmit() {
       // Initial submit or reapply
       const res = await CreatorApplicationService.submitApplication(payload)
       application.value = res.data
-      successMessage.value = 'Hồ sơ đăng ký Creator đã được gửi thành công! Vui lòng chờ Ban Quản Trị xét duyệt.'
+      successMessage.value = 'Hồ sơ đăng ký người sáng tác đã được gửi thành công! Vui lòng chờ Ban Quản Trị xét duyệt.'
     }
     isEditing.value = false
     await fetchApplicationData()
@@ -337,7 +337,7 @@ function getStatusLabel(status: string | undefined): string {
     case 'canceled':
       return 'Đã hủy'
     default:
-      return status || '—'
+      return status ? 'Khác' : '—'
   }
 }
 
@@ -348,9 +348,9 @@ function getActionTypeLabel(actionType: string | undefined): string {
     case 'resubmitted':
       return 'Chỉnh sửa & nộp lại'
     case 'rejected':
-      return 'Admin từ chối'
+      return 'Quản trị viên từ chối'
     case 'approved':
-      return 'Admin phê duyệt'
+      return 'Quản trị viên phê duyệt'
     case 'canceled':
       return 'Người dùng hủy'
     default:
@@ -375,11 +375,11 @@ async function handleSendVerification() {
 }
 
 onMounted(async () => {
-  document.title = 'Đăng ký Creator — BlueToon'
+  document.title = 'Đăng ký người sáng tác — BlueToon'
   if (route.query.verified === '1') {
     try {
       await authStore.initialize()
-      successMessage.value = 'Email của bạn đã được xác minh thành công! Bạn có thể bắt đầu nộp hồ sơ Creator.'
+      successMessage.value = 'Email của bạn đã được xác minh thành công! Bạn có thể bắt đầu nộp hồ sơ người sáng tác.'
       router.replace({ query: {} })
     } catch {
       // Proceed silently
@@ -394,31 +394,31 @@ onMounted(async () => {
     <div class="app-container">
       <!-- 1. Hero / Introduction Section -->
       <section class="hero-section">
-        <div class="hero-badge">BlueToon Creator Studio</div>
+        <div class="hero-badge">BlueToon · Kênh sáng tác</div>
         <h1 class="hero-title">Trở thành Tác giả trên ComicAI</h1>
         <p class="hero-subtitle">
-          Xuất bản tác phẩm của bạn, kết nối cùng hàng vạn độc giả và phát triển sự nghiệp sáng tác truyện tranh trực tuyến.
+          Xuất bản tác phẩm của bạn, kết nối cùng hàng vạn người đọc và phát triển sự nghiệp sáng tác truyện tranh trực tuyến.
         </p>
 
         <div class="benefits-grid">
           <div class="benefit-card">
-            <div class="benefit-icon" aria-hidden="true">✍️</div>
+            <div class="benefit-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></div>
             <h2 class="benefit-title">Tự do Xuất bản</h2>
-            <p class="benefit-desc">Quản lý truyện, đăng tải chương mới và chỉnh sửa tác phẩm thuận tiện trong Creator Studio.</p>
+            <p class="benefit-desc">Quản lý truyện, đăng tải chương mới và chỉnh sửa tác phẩm thuận tiện trong Kênh sáng tác.</p>
           </div>
           <div class="benefit-card">
-            <div class="benefit-icon" aria-hidden="true">🪙</div>
+            <div class="benefit-icon" aria-hidden="true"><i class="fa-solid fa-coins" aria-hidden="true"></i></div>
             <h2 class="benefit-title">Thu nhập từ Coin</h2>
-            <p class="benefit-desc">Mở khóa chương trả phí (VIP), nhận Coin từ độc giả ủng hộ và theo dõi doanh thu minh bạch.</p>
+            <p class="benefit-desc">Mở khóa chương trả phí (VIP), nhận Coin từ người đọc ủng hộ và theo dõi doanh thu minh bạch.</p>
           </div>
           <div class="benefit-card">
-            <div class="benefit-icon" aria-hidden="true">🤖</div>
+            <div class="benefit-icon" aria-hidden="true"><i class="fa-solid fa-sliders" aria-hidden="true"></i></div>
             <h2 class="benefit-title">Trợ lực bởi AI</h2>
             <p class="benefit-desc">Tự động tóm tắt nội dung, gợi ý nhãn thể loại và tối ưu tìm kiếm ngữ nghĩa tự nhiên cho truyện.</p>
           </div>
           <div class="benefit-card">
-            <div class="benefit-icon" aria-hidden="true">💬</div>
-            <h2 class="benefit-title">Gắn kết Độc giả</h2>
+            <div class="benefit-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></div>
+            <h2 class="benefit-title">Gắn kết Người đọc</h2>
             <p class="benefit-desc">Giao lưu trực tiếp qua bình luận, đăng bài trên Diễn đàn Cộng đồng và tin nhắn thời gian thực.</p>
           </div>
         </div>
@@ -434,25 +434,25 @@ onMounted(async () => {
       <div v-else class="content-wrapper">
         <!-- Global Feedback Messages -->
         <div v-if="successMessage" class="alert alert-success" role="alert">
-          <span class="alert-icon">✓</span>
+          <span class="alert-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
           <span>{{ successMessage }}</span>
-          <button type="button" class="alert-close" aria-label="Đóng" @click="successMessage = null">✕</button>
+          <button type="button" class="alert-close" aria-label="Đóng" @click="successMessage = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
 
         <div v-if="generalError" class="alert alert-danger" role="alert">
-          <span class="alert-icon">⚠️</span>
+          <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <span>{{ generalError }}</span>
-          <button type="button" class="alert-close" aria-label="Đóng" @click="generalError = null">✕</button>
+          <button type="button" class="alert-close" aria-label="Đóng" @click="generalError = null"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
 
         <!-- 2. Eligibility & State Guards -->
 
         <!-- Case A: Guest (Not Authenticated) -->
         <div v-if="!isAuthenticated" class="guard-card guard-guest">
-          <div class="guard-icon">🔐</div>
+          <div class="guard-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></div>
           <h2 class="guard-title">Yêu cầu Đăng nhập</h2>
           <p class="guard-desc">
-            Bạn cần có tài khoản BlueToon và đăng nhập để nộp hồ sơ đăng ký làm Creator.
+            Bạn cần có tài khoản BlueToon và đăng nhập để nộp hồ sơ đăng ký làm người sáng tác.
           </p>
           <div class="guard-actions">
             <RouterLink to="/login?redirect=/become-creator" class="btn btn-primary">Đăng nhập</RouterLink>
@@ -462,7 +462,7 @@ onMounted(async () => {
 
         <!-- Case B: Email Not Verified -->
         <div v-else-if="!isEmailVerified" class="guard-card guard-unverified">
-          <div class="guard-icon">✉️</div>
+          <div class="guard-icon"><i class="fa-solid fa-envelope" aria-hidden="true"></i></div>
           <h2 class="guard-title">Email Chưa Được Xác Minh</h2>
           <p class="guard-desc">
             Để bảo đảm an toàn bản quyền tác phẩm và thông tin liên hệ, bạn cần xác minh địa chỉ email <strong>{{ authStore.user?.email }}</strong> trước khi gửi hồ sơ đăng ký tác giả.
@@ -478,17 +478,17 @@ onMounted(async () => {
               @click="handleSendVerification"
             >
               <span v-if="isSendingVerification" class="spinner-small" aria-hidden="true"></span>
-              {{ isSendingVerification ? 'Đang gửi email...' : 'Gửi lại email xác minh ✉️' }}
+              <template v-if="isSendingVerification">Đang gửi email...</template><template v-else>Gửi lại email xác minh <i class="fa-solid fa-envelope" aria-hidden="true"></i></template>
             </button>
           </div>
         </div>
 
         <!-- Case C: Already a Creator -->
         <div v-else-if="isAlreadyCreator" class="guard-card guard-creator">
-          <div class="guard-icon">🎉</div>
+          <div class="guard-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
           <h2 class="guard-title">Bạn Đã Là Tác Giả Chính Thức</h2>
           <p class="guard-desc">
-            Tài khoản của bạn đã có quyền Creator trên BlueToon.
+            Tài khoản của bạn đã có quyền người sáng tác trên BlueToon.
           </p>
           <div class="creator-badge-info">
             <span class="info-label">Mã tác giả:</span>
@@ -497,15 +497,15 @@ onMounted(async () => {
             <strong class="info-val">{{ profile?.pen_name || authStore.user?.name }}</strong>
           </div>
           <div class="guard-actions">
-            <RouterLink to="/creator/comics" class="btn btn-primary">Truy cập Creator Studio ✍️</RouterLink>
+            <RouterLink to="/creator/comics" class="btn btn-primary">Truy cập Kênh sáng tác <i class="fa-solid fa-pen-nib" aria-hidden="true"></i></RouterLink>
             <RouterLink to="/creator/comics" class="btn btn-outline">Quản lý Truyện</RouterLink>
           </div>
         </div>
 
         <!-- Case D: Revoked and NOT granted reapply (and has NO active pending re-application) -->
         <div v-else-if="isRevoked && !canReapply && !hasActivePending" class="guard-card guard-revoked">
-          <div class="guard-icon">⛔</div>
-          <h2 class="guard-title">Quyền Creator Đã Bị Thu Hồi</h2>
+          <div class="guard-icon"><i class="fa-solid fa-ban" aria-hidden="true"></i></div>
+          <h2 class="guard-title">Quyền người sáng tác Đã Bị Thu Hồi</h2>
           <p class="guard-desc">
             Tài khoản của bạn đã bị Ban Quản Trị thu hồi quyền tác giả và hiện chưa được phép đăng ký lại.
           </p>
@@ -517,7 +517,7 @@ onMounted(async () => {
         <!-- Case E: Revoked WITH Reapply Granted (Notice Banner) -->
         <div v-else-if="isRevoked && canReapply" class="reapply-notice-banner">
           <div class="reapply-badge">Được phép nộp lại</div>
-          <h3>Admin đã cấp phép cho bạn đăng ký lại Creator</h3>
+          <h3>Quản trị viên đã cấp phép cho bạn đăng ký lại quyền người sáng tác</h3>
           <p v-if="profile?.reapply_grant_reason" class="reapply-reason">
             <strong>Lý do cấp phép:</strong> "{{ profile.reapply_grant_reason }}"
           </p>
@@ -547,7 +547,7 @@ onMounted(async () => {
 
           <!-- Status: PENDING -->
           <div v-if="hasActivePending" class="status-info-banner info-pending">
-            <div class="status-icon">⏳</div>
+            <div class="status-icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></div>
             <div class="status-text">
               <h4>Hồ sơ đang chờ xét duyệt</h4>
               <p>
@@ -561,7 +561,7 @@ onMounted(async () => {
 
           <!-- Status: REJECTED -->
           <div v-else-if="isRejected" class="status-info-banner info-rejected">
-            <div class="status-icon">❌</div>
+            <div class="status-icon"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i></div>
             <div class="status-text">
               <h4>Hồ sơ chưa được phê duyệt</h4>
               <div v-if="application.rejection_reason" class="rejection-box">
@@ -576,7 +576,7 @@ onMounted(async () => {
 
           <!-- Status: CANCELED -->
           <div v-else-if="isCanceled" class="status-info-banner info-canceled">
-            <div class="status-icon">🗑️</div>
+            <div class="status-icon"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></div>
             <div class="status-text">
               <h4>Hồ sơ đã được hủy</h4>
               <p>
@@ -587,7 +587,7 @@ onMounted(async () => {
 
           <!-- Status: APPROVED -->
           <div v-else-if="isApproved" class="status-info-banner info-approved">
-            <div class="status-icon">🎉</div>
+            <div class="status-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
             <div class="status-text">
               <h4>Hồ sơ đã được phê duyệt!</h4>
               <p>
@@ -623,7 +623,7 @@ onMounted(async () => {
               <ul class="sample-links-list">
                 <li v-for="(link, lIdx) in application.sample_works" :key="lIdx">
                   <a :href="link" target="_blank" rel="noopener noreferrer" class="sample-link">
-                    🔗 {{ link }}
+                    <i class="fa-solid fa-link" aria-hidden="true"></i> {{ link }}
                   </a>
                 </li>
               </ul>
@@ -649,7 +649,7 @@ onMounted(async () => {
               class="btn btn-primary"
               @click="startEditing"
             >
-              Chỉnh sửa & Gửi lại hồ sơ ✏️
+              Chỉnh sửa & Gửi lại hồ sơ <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
             </button>
 
             <!-- If CANCELED: allow starting new -->
@@ -659,7 +659,7 @@ onMounted(async () => {
               class="btn btn-primary"
               @click="startEditing"
             >
-              Tạo hồ sơ đăng ký mới ✍️
+              Tạo hồ sơ đăng ký mới <i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
             </button>
 
             <!-- If APPROVED: link to Studio -->
@@ -668,7 +668,7 @@ onMounted(async () => {
               to="/creator/comics"
               class="btn btn-primary"
             >
-              Đến Creator Studio ✍️
+              Đến Kênh sáng tác <i class="fa-solid fa-pen-nib" aria-hidden="true"></i>
             </RouterLink>
 
             <!-- Toggle Histories Accordion if histories exist -->
@@ -717,7 +717,7 @@ onMounted(async () => {
         >
           <div class="form-card-header">
             <h2 class="form-title">
-              {{ isRejected ? `Chỉnh sửa & Gửi lại hồ sơ (${application?.application_code})` : 'Thông tin đăng ký Creator' }}
+              {{ isRejected ? `Chỉnh sửa & Gửi lại hồ sơ (${application?.application_code})` : 'Thông tin đăng ký người sáng tác' }}
             </h2>
             <p class="form-subtitle">
               Vui lòng điền đầy đủ và chính xác thông tin. Ban Quản Trị sẽ xem xét và phản hồi trong thời gian sớm nhất.
@@ -781,7 +781,7 @@ onMounted(async () => {
             <div class="form-group" :class="{ 'has-error': !!formErrors.reason }">
               <div class="label-row">
                 <label for="reason" class="form-label">
-                  Lý do đăng ký Creator <span class="required">*</span>
+                  Lý do đăng ký người sáng tác <span class="required">*</span>
                 </label>
                 <span class="char-count" :class="{ 'text-danger': (form.reason?.length || 0) > 1000 }">
                   {{ form.reason?.length || 0 }}/1000
@@ -792,7 +792,7 @@ onMounted(async () => {
                 v-model="form.reason"
                 class="form-control textarea-control"
                 rows="4"
-                placeholder="Mục tiêu xuất bản, kế hoạch truyện tranh bạn muốn mang đến cho độc giả trên BlueToon..."
+                placeholder="Mục tiêu xuất bản, kế hoạch truyện tranh bạn muốn mang đến cho người đọc trên BlueToon..."
                 maxlength="1000"
                 :disabled="isSubmitting"
               ></textarea>
@@ -823,7 +823,7 @@ onMounted(async () => {
                   :class="{ 'has-error': !!formErrors[`sample_works.${sIdx}`] }"
                 >
                   <div class="input-with-action">
-                    <span class="input-prefix">🔗</span>
+                    <span class="input-prefix"><i class="fa-solid fa-link" aria-hidden="true"></i></span>
                     <input
                       v-model="form.sample_works[sIdx]"
                       type="url"
@@ -839,7 +839,7 @@ onMounted(async () => {
                       :disabled="isSubmitting"
                       @click="removeSampleWorkLink(sIdx)"
                     >
-                      ✕
+                      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                     </button>
                   </div>
                   <p v-if="formErrors[`sample_works.${sIdx}`]" class="error-msg" role="alert">
@@ -903,7 +903,7 @@ onMounted(async () => {
             :disabled="isCancelling"
             @click="showCancelModal = false"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
         <div class="modal-body">

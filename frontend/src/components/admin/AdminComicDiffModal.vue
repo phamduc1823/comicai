@@ -180,7 +180,7 @@ const authorDiff = computed(() => {
 function formatAgeRatingLabel(val: string | null | undefined): string {
   switch (val) {
     case 'all':
-      return 'Mọi lứa tuổi (All ages)'
+      return 'Mọi lứa tuổi'
     case '13+':
       return '13+ (Thiếu niên)'
     case '16+':
@@ -195,11 +195,11 @@ function formatAgeRatingLabel(val: string | null | undefined): string {
 function formatStatusLabel(val: string | null | undefined): string {
   switch (val) {
     case 'ongoing':
-      return 'Đang tiến hành (Ongoing)'
+      return 'Đang tiến hành'
     case 'completed':
-      return 'Đã hoàn thành (Completed)'
+      return 'Đã hoàn thành'
     case 'hiatus':
-      return 'Tạm ngưng (Hiatus)'
+      return 'Tạm ngưng'
     default:
       return val || 'Chưa xác định'
   }
@@ -397,7 +397,7 @@ const totalChangesCount = computed(() => {
             <div class="header-main">
               <div class="header-badge-row">
                 <span class="diff-badge">
-                  🔍 So sánh bản chỉnh sửa metadata
+                  <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> So sánh bản chỉnh sửa metadata
                 </span>
                 <span
                   class="diff-summary-pill"
@@ -421,13 +421,13 @@ const totalChangesCount = computed(() => {
               :disabled="isLoading"
               @click="handleClose"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
           <!-- Alert for action error if any -->
           <div v-if="actionError" class="modal-error-bar" role="alert">
-            <span aria-hidden="true">⚠️</span>
+            <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
             <span>{{ actionError }}</span>
           </div>
 
@@ -450,7 +450,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="coverDiff?.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ coverDiff?.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="coverDiff?.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
 
@@ -467,7 +467,7 @@ const totalChangesCount = computed(() => {
                         @error="oldCoverError = true"
                       />
                       <div v-else class="thumb-placeholder">
-                        <span>📖 Không có ảnh</span>
+                        <span><i class="fa-solid fa-book-open" aria-hidden="true"></i> Không có ảnh</span>
                       </div>
                     </div>
                   </div>
@@ -484,7 +484,7 @@ const totalChangesCount = computed(() => {
                         @error="newCoverError = true"
                       />
                       <div v-else class="thumb-placeholder">
-                        <span>📖 Không có ảnh</span>
+                        <span><i class="fa-solid fa-book-open" aria-hidden="true"></i> Không có ảnh</span>
                       </div>
                     </div>
                   </div>
@@ -503,7 +503,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="titleDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ titleDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="titleDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -530,7 +530,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="alternativeTitlesDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ alternativeTitlesDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="alternativeTitlesDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -557,7 +557,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="slugDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ slugDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="slugDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -584,7 +584,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="authorDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ authorDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="authorDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -611,7 +611,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="ageRatingDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ ageRatingDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="ageRatingDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -638,7 +638,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="statusDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ statusDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="statusDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -665,20 +665,20 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="isVipDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ isVipDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="isVipDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
                   <div class="diff-col-value">
                     <span class="value-label">Hiện tại:</span>
                     <span class="badge-pill" :class="isVipDiff.current ? 'badge-vip' : 'badge-free'">
-                      {{ isVipDiff.current ? '👑 Truyện VIP' : 'Miễn phí' }}
+                      <template v-if="isVipDiff.current"><i class="fa-solid fa-crown" aria-hidden="true"></i> Truyện VIP</template><template v-else>Miễn phí</template>
                     </span>
                   </div>
                   <div class="diff-col-value" :class="{ 'highlight-proposed': isVipDiff.isChanged }">
                     <span class="value-label">Đề xuất:</span>
                     <span class="badge-pill font-semibold" :class="isVipDiff.proposed ? 'badge-vip' : 'badge-free'">
-                      {{ isVipDiff.proposed ? '👑 Truyện VIP' : 'Miễn phí' }}
+                      <template v-if="isVipDiff.proposed"><i class="fa-solid fa-crown" aria-hidden="true"></i> Truyện VIP</template><template v-else>Miễn phí</template>
                     </span>
                   </div>
                 </div>
@@ -696,7 +696,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="priceDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ priceDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="priceDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -727,7 +727,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="genresDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ genresDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="genresDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -792,7 +792,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="tagsDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ tagsDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="tagsDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -857,7 +857,7 @@ const totalChangesCount = computed(() => {
                     class="status-indicator"
                     :class="descDiff.isChanged ? 'text-warning' : 'text-muted'"
                   >
-                    {{ descDiff.isChanged ? '● Thay đổi' : '○ Không đổi' }}
+                    <template v-if="descDiff.isChanged"><i class="fa-solid fa-circle" aria-hidden="true"></i> Thay đổi</template><template v-else><i class="fa-regular fa-circle" aria-hidden="true"></i> Không đổi</template>
                   </span>
                 </div>
                 <div class="diff-comparison-grid">
@@ -892,7 +892,7 @@ const totalChangesCount = computed(() => {
                 :disabled="isLoading"
                 @click="handleReject"
               >
-                <span>✕ Từ chối bản chỉnh sửa</span>
+                <span><i class="fa-solid fa-xmark" aria-hidden="true"></i> Từ chối bản chỉnh sửa</span>
               </button>
               <button
                 type="button"
@@ -901,7 +901,7 @@ const totalChangesCount = computed(() => {
                 @click="handleApprove"
               >
                 <span v-if="isLoading" class="btn-spinner" aria-hidden="true"></span>
-                <span>{{ isLoading ? 'Đang duyệt...' : '✓ Duyệt áp dụng bản chỉnh sửa' }}</span>
+                <span><template v-if="isLoading">Đang duyệt...</template><template v-else><i class="fa-solid fa-check" aria-hidden="true"></i> Duyệt áp dụng bản chỉnh sửa</template></span>
               </button>
             </div>
           </div>

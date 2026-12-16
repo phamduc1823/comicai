@@ -207,7 +207,7 @@ async function handleSubmit() {
             aria-label="Đóng"
             @click="emit('close')"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </header>
 
@@ -217,11 +217,11 @@ async function handleSubmit() {
 
         <form v-else class="bank-form" @submit.prevent="handleSubmit">
           <div v-if="editingAccount" class="snapshot-notice">
-            ℹ️ Cập nhật tài khoản hoặc ảnh QR chỉ áp dụng cho các yêu cầu rút tiền mới. Mọi yêu cầu cũ vẫn giữ nguyên snapshot ngân hàng đã lưu.
+            <i class="fa-solid fa-circle-info" aria-hidden="true"></i> Cập nhật tài khoản hoặc ảnh QR chỉ áp dụng cho các yêu cầu rút tiền mới. Mọi yêu cầu cũ vẫn giữ nguyên snapshot ngân hàng đã lưu.
           </div>
 
           <div v-if="formError" class="alert-error" role="alert">
-            ⚠️ {{ formError }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ formError }}
           </div>
 
           <div class="form-row-2">

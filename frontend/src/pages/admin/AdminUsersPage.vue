@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel, transactionLabel, coinChange } from '@/utils/labels'
 import { ref, onMounted } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import { AdminService } from '@/services/adminService'
@@ -153,7 +154,7 @@ onMounted(() => {
     <div class="admin-users-page">
     <!-- Toast Notification -->
     <div v-if="toastMessage" class="toast-wrapper" :class="toastMessage.type" role="status">
-      <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
       <span class="toast-text">{{ toastMessage.text }}</span>
     </div>
 
@@ -161,7 +162,7 @@ onMounted(() => {
     <header class="page-header">
       <div>
         <h1 class="page-title">Quản lý Người dùng</h1>
-        <p class="page-subtitle">Theo dõi tài khoản độc giả, tác giả và quản trị viên trong toàn hệ thống ({{ totalUsers }} tài khoản).</p>
+        <p class="page-subtitle">Theo dõi tài khoản người đọc, tác giả và quản trị viên trong toàn hệ thống ({{ totalUsers }} tài khoản).</p>
       </div>
     </header>
 
@@ -175,7 +176,7 @@ onMounted(() => {
           placeholder="Tìm theo tên, email hoặc ID..."
           @keyup.enter="handleSearch"
         />
-        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch">🔍 Tìm</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm</button>
       </div>
 
       <div class="filters-row">
@@ -183,9 +184,9 @@ onMounted(() => {
           <label class="filter-label">Vai trò:</label>
           <select v-model="roleFilter" class="filter-select" @change="handleSearch">
             <option value="all">Tất cả vai trò</option>
-            <option value="reader">Độc giả (Reader)</option>
-            <option value="creator">Tác giả (Creator)</option>
-            <option value="admin">Quản trị viên (Admin)</option>
+            <option value="reader">Người đọc</option>
+            <option value="creator">Tác giả</option>
+            <option value="admin">Quản trị viên</option>
           </select>
         </div>
 
@@ -202,7 +203,7 @@ onMounted(() => {
 
     <!-- Error Alert -->
     <div v-if="errorMessage" class="alert-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="btn btn-sm btn-outline" @click="fetchUsers">Thử lại</button>
     </div>
 
@@ -240,7 +241,7 @@ onMounted(() => {
             </td>
             <td>
               <span class="role-badge" :class="u.role">
-                {{ u.role === 'admin' ? '🛡️ Admin' : u.role === 'creator' ? '✍️ Creator' : '📖 Reader' }}
+                <template v-if="u.role === 'admin'"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Quản trị viên</template><template v-else-if="u.role === 'creator'"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Người sáng tác</template><template v-else><i class="fa-solid fa-book-open" aria-hidden="true"></i> Người đọc</template>
               </span>
             </td>
             <td>
@@ -249,7 +250,7 @@ onMounted(() => {
               </span>
             </td>
             <td>
-              <span class="coin-badge">💰 {{ u.wallet?.balance ?? 0 }}</span>
+              <span class="coin-badge"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> {{ u.wallet?.balance ?? 0 }}</span>
             </td>
             <td>
               <span v-if="u.comics_count" class="badge-count">{{ u.comics_count }} truyện</span>
@@ -263,7 +264,7 @@ onMounted(() => {
                 title="Xem chi tiết"
                 @click="openDetailModal(u)"
               >
-                👁️
+                <i class="fa-solid fa-eye" aria-hidden="true"></i>
               </button>
               <button
                 type="button"
@@ -271,7 +272,7 @@ onMounted(() => {
                 title="Thay đổi vai trò"
                 @click="openRoleModal(u)"
               >
-                ⚙️
+                <i class="fa-solid fa-gear" aria-hidden="true"></i>
               </button>
               <button
                 type="button"
@@ -281,7 +282,7 @@ onMounted(() => {
                 :disabled="u.id === authStore.user?.id"
                 @click="handleToggleActive(u)"
               >
-                {{ u.is_active ? '🔒' : '🔓' }}
+                <i :class="u.is_active ? 'fa-solid fa-lock' : 'fa-solid fa-lock-open'" aria-hidden="true"></i>
               </button>
             </td>
           </tr>
@@ -289,7 +290,7 @@ onMounted(() => {
       </table>
 
       <div v-else class="empty-state">
-        <span class="empty-icon">👥</span>
+        <span class="empty-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
         <h3>Không tìm thấy người dùng</h3>
         <p>Thử điều chỉnh từ khóa tìm kiếm hoặc bộ lọc vai trò.</p>
       </div>
@@ -304,7 +305,7 @@ onMounted(() => {
             :disabled="currentPage <= 1"
             @click="handlePageChange(currentPage - 1)"
           >
-            ← Trước
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
           </button>
           <button
             type="button"
@@ -312,7 +313,7 @@ onMounted(() => {
             :disabled="currentPage >= totalPages"
             @click="handlePageChange(currentPage + 1)"
           >
-            Sau →
+            Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -323,7 +324,7 @@ onMounted(() => {
       <div class="modal-box">
         <div class="modal-header">
           <h3>Phân quyền vai trò: {{ selectedUser?.name }}</h3>
-          <button type="button" class="btn-close" @click="isRoleModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isRoleModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <form @submit.prevent="handleUpdateRole">
           <div class="modal-body">
@@ -339,7 +340,7 @@ onMounted(() => {
               <label class="role-radio-item" :class="{ selected: targetRole === 'reader' }">
                 <input v-model="targetRole" type="radio" value="reader" />
                 <div class="role-desc">
-                  <strong>📖 Độc giả (Reader)</strong>
+                  <strong><i class="fa-solid fa-book-open" aria-hidden="true"></i> Người đọc</strong>
                   <span>Tài khoản đọc truyện, nạp coin và tham gia cộng đồng thông thường.</span>
                 </div>
               </label>
@@ -347,15 +348,15 @@ onMounted(() => {
               <label class="role-radio-item" :class="{ selected: targetRole === 'creator' }">
                 <input v-model="targetRole" type="radio" value="creator" />
                 <div class="role-desc">
-                  <strong>✍️ Tác giả (Creator)</strong>
-                  <span>Được quyền truy cập Creator Studio, đăng truyện tranh và chương mới.</span>
+                  <strong><i class="fa-solid fa-pen-nib" aria-hidden="true"></i> Tác giả</strong>
+                  <span>Được quyền truy cập Kênh sáng tác, đăng truyện tranh và chương mới.</span>
                 </div>
               </label>
 
               <label class="role-radio-item" :class="{ selected: targetRole === 'admin' }">
                 <input v-model="targetRole" type="radio" value="admin" />
                 <div class="role-desc">
-                  <strong>🛡️ Quản trị viên (Admin)</strong>
+                  <strong><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> Quản trị viên</strong>
                   <span>Toàn quyền truy cập bảng điều khiển quản trị, kiểm duyệt nội dung và quản lý hệ thống.</span>
                 </div>
               </label>
@@ -376,7 +377,7 @@ onMounted(() => {
       <div class="modal-box modal-lg">
         <div class="modal-header">
           <h3>Hồ sơ người dùng: {{ selectedUser?.name }}</h3>
-          <button type="button" class="btn-close" @click="isDetailModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isDetailModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="modal-body">
           <div v-if="isLoadingDetail" class="loading-state">
@@ -389,14 +390,14 @@ onMounted(() => {
                 <h4>Thông tin tài khoản</h4>
                 <p><strong>ID:</strong> #{{ userDetail.user?.id }}</p>
                 <p><strong>Email:</strong> {{ userDetail.user?.email }}</p>
-                <p><strong>Vai trò:</strong> {{ userDetail.user?.role }}</p>
+                <p><strong>Vai trò:</strong> {{ roleLabel(userDetail.user?.role) }}</p>
                 <p><strong>Trạng thái:</strong> {{ userDetail.user?.is_active ? 'Hoạt động' : 'Bị khóa' }}</p>
                 <p><strong>Email xác minh:</strong> {{ userDetail.user?.email_verified_at ? formatDate(userDetail.user.email_verified_at) : 'Chưa xác minh' }}</p>
               </div>
 
               <div class="detail-card">
                 <h4>Tài chính & Ví Coin</h4>
-                <p><strong>Số dư ví:</strong> 💰 {{ userDetail.user?.wallet?.balance ?? 0 }} Coin</p>
+                <p><strong>Số dư ví:</strong> <i class="fa-solid fa-sack-dollar" aria-hidden="true"></i> {{ userDetail.user?.wallet?.balance ?? 0 }} Coin</p>
                 <p><strong>Lượt mua truyện VIP:</strong> {{ userDetail.user?.comic_purchases_count ?? 0 }} lần</p>
                 <p><strong>Truyện đã theo dõi:</strong> {{ userDetail.user?.follows_count ?? 0 }}</p>
                 <p><strong>Lịch sử đọc:</strong> {{ userDetail.user?.reading_histories_count ?? 0 }} chương</p>
@@ -417,9 +418,9 @@ onMounted(() => {
                 </thead>
                 <tbody>
                   <tr v-for="tx in userDetail.recent_transactions" :key="tx.id">
-                    <td>{{ tx.type }}</td>
-                    <td :class="tx.amount >= 0 ? 'text-green' : 'text-red'">
-                      {{ tx.amount >= 0 ? `+${tx.amount}` : tx.amount }}
+                    <td>{{ transactionLabel(tx.type) }}</td>
+                    <td :class="coinChange(tx).startsWith('−') ? 'text-red' : 'text-green'">
+                      {{ coinChange(tx) }}
                     </td>
                     <td>{{ tx.balance_after }}</td>
                     <td>{{ formatDate(tx.created_at) }}</td>

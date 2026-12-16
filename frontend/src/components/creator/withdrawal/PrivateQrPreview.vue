@@ -69,7 +69,7 @@ onUnmounted(() => {
       <span>Đang tải ảnh QR bảo mật...</span>
     </div>
     <div v-else-if="errorMessage" class="qr-state qr-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="qr-retry-btn" @click="loadQr(qrUrl)">Thử lại</button>
     </div>
     <img

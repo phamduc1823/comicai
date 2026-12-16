@@ -201,14 +201,14 @@ onUnmounted(() => {
               class="role-badge role-badge--admin"
               title="Quản trị viên"
             >
-              Admin 🛡️
+              Quản trị viên <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
             </span>
             <span
               v-else-if="post.user.role === 'creator'"
               class="role-badge role-badge--creator"
               title="Tác giả"
             >
-              Tác giả ✍️
+              Tác giả
             </span>
           </div>
           <time class="post-time" :datetime="post.created_at || undefined">
@@ -227,7 +227,7 @@ onUnmounted(() => {
           aria-label="Chỉnh sửa bài đăng"
           @click="handleEditClick"
         >
-          ✏️ <span class="action-text">Sửa</span>
+          <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> <span class="action-text">Sửa</span>
         </button>
         <button
           v-if="canDelete"
@@ -237,7 +237,7 @@ onUnmounted(() => {
           aria-label="Xóa bài đăng"
           @click="openDeleteModal"
         >
-          🗑️ <span class="action-text">Xóa</span>
+          <i class="fa-solid fa-trash-can" aria-hidden="true"></i> <span class="action-text">Xóa</span>
         </button>
         <button
           v-if="!isAuthor"
@@ -247,7 +247,7 @@ onUnmounted(() => {
           aria-label="Báo cáo bài đăng vi phạm"
           @click="isReportModalOpen = true"
         >
-          🚩 <span class="action-text">Báo cáo</span>
+          <i class="fa-solid fa-flag" aria-hidden="true"></i> <span class="action-text">Báo cáo</span>
         </button>
       </div>
     </header>
@@ -287,7 +287,7 @@ onUnmounted(() => {
               class="cover-img"
               loading="lazy"
             />
-            <span v-else class="cover-placeholder">📖</span>
+            <span v-else class="cover-placeholder"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           </div>
           <div class="comic-tag-info">
             <span class="comic-tag-badge">Truyện gắn kèm</span>
@@ -310,7 +310,7 @@ onUnmounted(() => {
           :aria-label="post.is_liked ? 'Bỏ thích bài đăng' : 'Thích bài đăng'"
           @click="handleLikeClick"
         >
-          <span class="stat-icon" aria-hidden="true">{{ post.is_liked ? '❤️' : '🤍' }}</span>
+          <span class="stat-icon" aria-hidden="true"><i :class="post.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" aria-hidden="true"></i></span>
           <span class="stat-count">{{ post.likes_count }}</span>
           <span class="stat-label">Thích</span>
         </button>
@@ -322,7 +322,7 @@ onUnmounted(() => {
           title="Xem bình luận bài viết"
           @click="handleDetailNavigation"
         >
-          <span class="stat-icon" aria-hidden="true">💬</span>
+          <span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
           <span class="stat-count">{{ post.comments_count }}</span>
           <span class="stat-label">Bình luận</span>
         </RouterLink>
@@ -363,7 +363,7 @@ onUnmounted(() => {
         @click="handleDetailNavigation"
       >
         <span>Xem chi tiết</span>
-        <span aria-hidden="true">→</span>
+        <span aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
       </RouterLink>
     </footer>
 
@@ -412,7 +412,7 @@ onUnmounted(() => {
               aria-label="Đóng xem ảnh (Phím Escape)"
               @click="closeLightbox"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
             <img :src="post.image_url" alt="Ảnh phóng to" class="lightbox-img" />
           </div>

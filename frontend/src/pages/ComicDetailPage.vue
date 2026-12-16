@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ageRatingLabel } from '@/utils/labels'
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -292,14 +293,14 @@ const approvalBadge = computed(() => {
   if (!comic.value?.approval_status) return { label: 'Đã duyệt', className: 'approval-approved' }
   switch (comic.value.approval_status) {
     case 'approved':
-      return { label: '✓ Đã duyệt', className: 'approval-approved' }
+      return { label: 'Đã duyệt', className: 'approval-approved' }
     case 'pending':
-      return { label: '⏳ Chờ duyệt', className: 'approval-pending' }
+      return { label: 'Chờ duyệt', className: 'approval-pending' }
     case 'rejected':
-      return { label: '✕ Bị từ chối', className: 'approval-rejected' }
+      return { label: 'Bị từ chối', className: 'approval-rejected' }
     case 'draft':
     default:
-      return { label: '📝 Bản nháp', className: 'approval-draft' }
+      return { label: 'Bản nháp', className: 'approval-draft' }
   }
 })
 
@@ -626,21 +627,21 @@ onUnmounted(() => {
   <div class="comic-detail-page">
     <!-- 404 Not Found State -->
     <div v-if="isNotFound" class="container state-container not-found-state" role="alert">
-      <span class="state-icon" aria-hidden="true">🔍</span>
+      <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
       <h1 class="state-title">Truyện không tồn tại</h1>
       <p class="state-desc">
         {{ notFoundMessage || 'Bộ truyện bạn đang tìm kiếm không tồn tại hoặc chưa được duyệt phát hành công khai.' }}
       </p>
       <div class="state-actions">
         <RouterLink to="/comics" class="btn-primary-action">
-          ← Quay lại danh mục truyện
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại danh mục truyện
         </RouterLink>
       </div>
     </div>
 
     <!-- Generic Error State -->
     <div v-else-if="errorMessage" class="container state-container error-state" role="alert">
-      <span class="state-icon" aria-hidden="true">⚠️</span>
+      <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
       <h1 class="state-title">Không thể tải truyện</h1>
       <p class="state-desc">{{ errorMessage }}</p>
       <div class="state-actions">
@@ -720,7 +721,7 @@ onUnmounted(() => {
                 />
                 <div v-else class="comic-cover-fallback" aria-hidden="true">
                   <div class="fallback-glow"></div>
-                  <span class="fallback-icon">📖</span>
+                  <span class="fallback-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
                   <span class="fallback-title">{{ comic.title }}</span>
                 </div>
 
@@ -741,7 +742,7 @@ onUnmounted(() => {
 
                 <!-- Age Rating Badge -->
                 <span v-if="comic.age_rating" class="badge-age">
-                  {{ comic.age_rating.toUpperCase() }}
+                  {{ ageRatingLabel(comic.age_rating) }}
                 </span>
               </div>
             </div>
@@ -758,7 +759,7 @@ onUnmounted(() => {
               <!-- Author & Creator -->
               <div class="creator-meta">
                 <div v-if="comic.author_name" class="meta-item author-item">
-                  <span class="meta-icon" aria-hidden="true">✍</span>
+                  <span class="meta-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
                   <span class="meta-label">Tác giả:</span>
                   <strong class="meta-value">{{ comic.author_name }}</strong>
                 </div>
@@ -787,10 +788,10 @@ onUnmounted(() => {
               <!-- Creator Management Toolbar if viewer is author -->
               <div v-if="isCreatorOfComic" class="creator-owner-toolbar">
                 <div class="creator-toolbar-status">
-                  <span class="creator-toolbar-icon" aria-hidden="true">🎨</span>
+                  <span class="creator-toolbar-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
                   <span>Truyện của bạn: <strong>{{ approvalBadge.label }}</strong></span>
                   <span v-if="comic.pending_changes" class="badge-pending-changes">
-                    (Có bản sửa đổi đang chờ Admin duyệt)
+                    (Có bản sửa đổi đang chờ quản trị viên duyệt)
                   </span>
                 </div>
                 <div class="creator-toolbar-actions">
@@ -799,14 +800,14 @@ onUnmounted(() => {
                     class="btn-creator-action btn-creator-chapters"
                     title="Quản lý danh sách chương"
                   >
-                    📑 Quản lý chương
+                    <i class="fa-solid fa-file-lines" aria-hidden="true"></i> Quản lý chương
                   </RouterLink>
                   <RouterLink
                     :to="`/creator/comics/${comic.id}/edit`"
                     class="btn-creator-action btn-creator-edit"
                     title="Chỉnh sửa thông tin truyện"
                   >
-                    ✏️ Sửa truyện
+                    <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Sửa truyện
                   </RouterLink>
                 </div>
               </div>
@@ -814,19 +815,19 @@ onUnmounted(() => {
               <!-- Stat Pills -->
               <div class="stats-pills">
                 <div class="stat-pill" :title="comic.views_count + ' lượt xem'">
-                  <span class="stat-icon" aria-hidden="true">👁</span>
+                  <span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
                   <span class="stat-val">{{ formatViews(comic.views_count) }}</span>
                   <span class="stat-lbl">Lượt xem</span>
                 </div>
 
                 <div class="stat-pill" :title="comic.follows_count + ' người theo dõi'">
-                  <span class="stat-icon" aria-hidden="true">⭐</span>
+                  <span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
                   <span class="stat-val">{{ formatViews(comic.follows_count) }}</span>
                   <span class="stat-lbl">Theo dõi</span>
                 </div>
 
                 <div class="stat-pill">
-                  <span class="stat-icon" aria-hidden="true">📑</span>
+                  <span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
                   <span class="stat-val">{{ comic.published_chapters_count || chapters.length }}</span>
                   <span class="stat-lbl">Chương</span>
                 </div>
@@ -835,7 +836,7 @@ onUnmounted(() => {
                   class="stat-pill"
                   :title="comic.rating_average ? (comic.rating_average + '/5 (' + (comic.ratings_count || 0) + ' đánh giá)') : 'Chưa có đánh giá'"
                 >
-                  <span class="stat-icon" aria-hidden="true">⭐</span>
+                  <span class="stat-icon" aria-hidden="true"><i class="fa-solid fa-star" aria-hidden="true"></i></span>
                   <span class="stat-val">{{ comic.rating_average !== null && comic.rating_average !== undefined ? Number(comic.rating_average).toFixed(1) : '—' }}</span>
                   <span class="stat-lbl">Đánh giá</span>
                 </div>
@@ -900,7 +901,7 @@ onUnmounted(() => {
                       formatChapterNumber(primaryChapter.chapter_number)
                     "
                   >
-                    <span class="btn-icon" aria-hidden="true">{{ lastReadChapter ? '🔖' : '📖' }}</span>
+                    <span class="btn-icon" aria-hidden="true"><i :class="lastReadChapter ? 'fa-solid fa-bookmark' : 'fa-solid fa-book-open'" aria-hidden="true"></i></span>
                     <span>
                       {{ lastReadChapter ? 'Đọc tiếp' : 'Đọc ngay' }}
                       (C.{{ formatChapterNumber(primaryChapter.chapter_number) }})
@@ -925,7 +926,7 @@ onUnmounted(() => {
                 <!-- VIP Comic Purchase Action Button -->
                 <div v-if="comic.is_vip" class="vip-comic-purchase-action">
                   <div v-if="comic.is_purchased" class="vip-owned-badge" title="Bạn đã sở hữu bộ truyện này">
-                    <span class="owned-icon" aria-hidden="true">👑✓</span>
+                    <span class="owned-icon" aria-hidden="true"><i class="fa-solid fa-crown" aria-hidden="true"></i><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                     <span>Đã sở hữu trọn bộ</span>
                   </div>
                   <div
@@ -938,7 +939,7 @@ onUnmounted(() => {
                       :aria-label="'Mua trọn bộ truyện VIP: ' + (comic.price || 0) + ' Coin'"
                       @click="isPurchaseModalOpen = true"
                     >
-                      <span class="btn-icon" aria-hidden="true">👑</span>
+                      <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
                       <span>Mua trọn bộ VIP ({{ comic.price || 0 }} Coin)</span>
                     </button>
                     <span v-if="authStore.isAuthenticated" class="wallet-balance-indicator" title="Số dư ví hiện tại">
@@ -962,29 +963,9 @@ onUnmounted(() => {
                   >
                     <span class="interact-icon-wrap" aria-hidden="true">
                       <!-- Active Filled Star -->
-                      <svg
-                        v-if="comic.is_followed"
-                        class="interact-icon star-filled"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      >
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                      </svg>
+                      <i v-if="comic.is_followed" class="fa-solid fa-star interact-icon star-filled" aria-hidden="true"></i>
                       <!-- Inactive Outline Star -->
-                      <svg
-                        v-else
-                        class="interact-icon star-outline"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                      </svg>
+                      <i v-else class="fa-regular fa-star interact-icon star-outline" aria-hidden="true"></i>
                     </span>
                     <span class="interact-label">
                       {{ comic.is_followed ? 'Đang theo dõi' : 'Theo dõi' }}
@@ -1008,29 +989,9 @@ onUnmounted(() => {
                   >
                     <span class="interact-icon-wrap" aria-hidden="true">
                       <!-- Active Filled Bookmark -->
-                      <svg
-                        v-if="comic.is_bookmarked"
-                        class="interact-icon bookmark-filled"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        stroke="currentColor"
-                        stroke-width="1.5"
-                      >
-                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                      </svg>
+                      <i v-if="comic.is_bookmarked" class="fa-solid fa-bookmark interact-icon bookmark-filled" aria-hidden="true"></i>
                       <!-- Inactive Outline Bookmark -->
-                      <svg
-                        v-else
-                        class="interact-icon bookmark-outline"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                      >
-                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-                      </svg>
+                      <i v-else class="fa-regular fa-bookmark interact-icon bookmark-outline" aria-hidden="true"></i>
                     </span>
                     <span class="interact-label">
                       {{ comic.is_bookmarked ? 'Đã lưu' : 'Lưu tủ sách' }}
@@ -1047,7 +1008,7 @@ onUnmounted(() => {
                     aria-label="Báo cáo vi phạm bộ truyện này"
                     @click="isReportModalOpen = true"
                   >
-                    <span class="interact-icon-wrap" aria-hidden="true">🚩</span>
+                    <span class="interact-icon-wrap" aria-hidden="true"><i class="fa-solid fa-flag" aria-hidden="true"></i></span>
                     <span class="interact-label">Báo cáo</span>
                   </button>
 
@@ -1083,7 +1044,7 @@ onUnmounted(() => {
               <!-- Action Feedback Alert (if any) -->
               <transition name="alert-slide">
                 <div v-if="actionError" class="action-alert" role="alert">
-                  <span class="alert-icon" aria-hidden="true">⚠️</span>
+                  <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                   <span class="alert-text">{{ actionError }}</span>
                   <button
                     type="button"
@@ -1091,7 +1052,7 @@ onUnmounted(() => {
                     aria-label="Đóng thông báo lỗi"
                     @click="actionError = null"
                   >
-                    ✕
+                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
                   </button>
                 </div>
               </transition>
@@ -1105,7 +1066,7 @@ onUnmounted(() => {
         <!-- AI Summary (if available) -->
         <section v-if="comic.ai_summary" class="ai-summary-card" aria-label="Tóm tắt thông minh bởi AI">
           <div class="ai-header">
-            <span class="ai-sparkle-icon" aria-hidden="true">✨</span>
+            <span class="ai-sparkle-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
             <div class="ai-title-wrap">
               <h2 class="ai-title">Tóm tắt nội dung thông minh</h2>
               <span class="ai-badge">Trợ lý AI ComicAI</span>
@@ -1126,7 +1087,7 @@ onUnmounted(() => {
             :aria-expanded="isDescriptionExpanded"
             @click="isDescriptionExpanded = !isDescriptionExpanded"
           >
-            {{ isDescriptionExpanded ? 'Thu gọn ▲' : 'Xem thêm nội dung ▼' }}
+            <template v-if="isDescriptionExpanded">Thu gọn <i class="fa-solid fa-chevron-up" aria-hidden="true"></i></template><template v-else>Xem thêm nội dung <i class="fa-solid fa-chevron-down" aria-hidden="true"></i></template>
           </button>
         </section>
 
@@ -1146,14 +1107,14 @@ onUnmounted(() => {
               aria-label="Thay đổi thứ tự danh sách chương"
               @click="sortDescending = !sortDescending"
             >
-              <span class="sort-icon" aria-hidden="true">⇅</span>
+              <span class="sort-icon" aria-hidden="true"><i class="fa-solid fa-sort" aria-hidden="true"></i></span>
               <span>{{ sortDescending ? 'Mới nhất trước' : 'Cũ nhất trước' }}</span>
             </button>
           </div>
 
           <!-- Empty Chapters Notice -->
           <div v-if="chapters.length === 0" class="empty-chapters-card">
-            <span class="empty-icon" aria-hidden="true">📚</span>
+            <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
             <h3 class="empty-title">Chưa có chương truyện</h3>
             <p class="empty-desc">
               Tác phẩm này đang được tác giả chuẩn bị bản dịch và biên tập. Hãy quay lại sau nhé!
@@ -1180,14 +1141,14 @@ onUnmounted(() => {
                     class="badge-vip"
                     :title="'Chương thuộc truyện VIP: ' + (comic.price || 0) + ' Coin'"
                   >
-                    👑 VIP
+                    <i class="fa-solid fa-crown" aria-hidden="true"></i> VIP
                   </span>
                   <span
                     v-else-if="chap.is_vip && comic.is_purchased"
                     class="badge-vip is-unlocked"
                     title="Đã mở khóa toàn bộ"
                   >
-                    👑 Đã mở khóa
+                    <i class="fa-solid fa-crown" aria-hidden="true"></i> Đã mở khóa
                   </span>
                   <span
                     v-if="lastReadChapter && lastReadChapter.id === chap.id"
@@ -1204,7 +1165,7 @@ onUnmounted(() => {
 
               <div class="chapter-meta">
                 <span v-if="chap.views_count !== undefined && chap.views_count !== null" class="chap-views" :title="chap.views_count + ' lượt xem'">
-                  👁 {{ formatViews(chap.views_count) }}
+                  <i class="fa-solid fa-eye" aria-hidden="true"></i> {{ formatViews(chap.views_count) }}
                 </span>
                 <span v-if="chap.created_at" class="chap-date">
                   {{ formatDate(chap.created_at) }}
@@ -2173,6 +2134,9 @@ onUnmounted(() => {
 
 .interact-icon {
   width: 17px;
+  font-size: 15px;
+  line-height: 17px;
+  text-align: center;
   height: 17px;
   flex-shrink: 0;
   transition: transform var(--transition-fast);

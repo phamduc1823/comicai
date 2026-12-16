@@ -268,7 +268,7 @@ onMounted(() => {
           aria-live="polite"
         >
           <span class="toast-icon" aria-hidden="true">
-            {{ toastMessage.type === 'success' ? '✓' : '⚠️' }}
+            <i :class="toastMessage.type === 'success' ? 'fa-solid fa-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i>
           </span>
           <span class="toast-text">{{ toastMessage.text }}</span>
           <button
@@ -277,7 +277,7 @@ onMounted(() => {
             aria-label="Đóng thông báo"
             @click="dismissToast"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </Transition>
@@ -285,7 +285,7 @@ onMounted(() => {
       <!-- Page Header -->
       <div class="page-header">
         <div class="header-left">
-          <h1 class="page-title">Quản lý Banner Slider Trang Chủ</h1>
+          <h1 class="page-title">Quản lý Ảnh quảng bá trang chủ</h1>
           <p class="page-subtitle">
             Cấu hình các bộ truyện nổi bật xuất hiện trên slider hero của trang chủ BlueToon.
           </p>
@@ -299,7 +299,7 @@ onMounted(() => {
             aria-label="Tải lại danh sách banner"
             @click="fetchBanners"
           >
-            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true">🔄</span>
+            <span class="refresh-icon" :class="{ spinning: isLoading }" aria-hidden="true"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>Làm mới</span>
           </button>
 
@@ -309,7 +309,7 @@ onMounted(() => {
             aria-label="Thêm banner mới"
             @click="openCreateModal"
           >
-            <span>➕ Thêm Banner Mới</span>
+            <span><i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm ảnh quảng bá Mới</span>
           </button>
         </div>
       </div>
@@ -317,7 +317,7 @@ onMounted(() => {
       <!-- Stats Summary Cards -->
       <div class="stats-row">
         <div class="stat-card">
-          <span class="stat-icon">🖼️</span>
+          <span class="stat-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
           <div class="stat-info">
             <span class="stat-value">{{ totalBannersCount }}</span>
             <span class="stat-label">Tổng số banner</span>
@@ -325,7 +325,7 @@ onMounted(() => {
         </div>
 
         <div class="stat-card">
-          <span class="stat-icon">🟢</span>
+          <span class="stat-icon"><i class="fa-solid fa-circle" aria-hidden="true"></i></span>
           <div class="stat-info">
             <span class="stat-value text-success">{{ activeBannersCount }}</span>
             <span class="stat-label">Đang hiển thị public</span>
@@ -333,7 +333,7 @@ onMounted(() => {
         </div>
 
         <div class="stat-card">
-          <span class="stat-icon">⚪</span>
+          <span class="stat-icon"><i class="fa-regular fa-circle" aria-hidden="true"></i></span>
           <div class="stat-info">
             <span class="stat-value text-muted">{{ inactiveBannersCount }}</span>
             <span class="stat-label">Tạm ẩn</span>
@@ -343,7 +343,7 @@ onMounted(() => {
 
       <!-- Error State -->
       <div v-if="errorMessage" class="error-banner" role="alert">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="error-text">
           <p class="error-title">Không thể tải dữ liệu banner</p>
           <p class="error-detail">{{ errorMessage }}</p>
@@ -363,13 +363,13 @@ onMounted(() => {
 
         <!-- Empty State -->
         <div v-else-if="banners.length === 0" class="empty-state">
-          <span class="empty-icon" aria-hidden="true">🖼️</span>
+          <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
           <h2 class="empty-title">Chưa có banner nào</h2>
           <p class="empty-desc">
-            Hiện tại trang chủ chưa có banner nào được tạo. Nhấn "Thêm Banner Mới" để bắt đầu cấu hình hero slider.
+            Hiện tại trang chủ chưa có ảnh quảng bá nào được tạo. Nhấn "Thêm ảnh quảng bá Mới" để bắt đầu cấu hình khung ảnh đầu trang.
           </p>
           <button type="button" class="btn btn-primary" @click="openCreateModal">
-            ➕ Thêm Banner Đầu Tiên
+            <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm ảnh quảng bá Đầu Tiên
           </button>
         </div>
 
@@ -424,7 +424,7 @@ onMounted(() => {
                   <div class="comic-cell">
                     <div class="comic-header-line">
                       <strong class="comic-name">{{ banner.comic?.title || `Truyện #${banner.comic_id}` }}</strong>
-                      <span class="status-approved-badge">Approved</span>
+                      <span class="status-approved-badge">Đã duyệt</span>
                     </div>
                     <div v-if="banner.title_override" class="title-override-line">
                       <span class="label-override">Tiêu đề slider:</span>
@@ -457,7 +457,7 @@ onMounted(() => {
                       title="Chỉnh sửa banner"
                       @click="openEditModal(banner)"
                     >
-                      ✏️ Sửa
+                      <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Sửa
                     </button>
                     <button
                       type="button"
@@ -465,7 +465,7 @@ onMounted(() => {
                       title="Xóa banner"
                       @click="openDeleteModal(banner)"
                     >
-                      🗑️ Xóa
+                      <i class="fa-solid fa-trash-can" aria-hidden="true"></i> Xóa
                     </button>
                   </div>
                 </td>
@@ -481,7 +481,7 @@ onMounted(() => {
           <div class="modal-card" @click.stop>
             <div class="modal-header">
               <h2 class="modal-title">
-                {{ isEditing ? `Chỉnh sửa Banner #${editingBannerId}` : 'Thêm Banner Mới' }}
+                {{ isEditing ? `Chỉnh sửa Banner #${editingBannerId}` : 'Thêm ảnh quảng bá Mới' }}
               </h2>
               <button
                 type="button"
@@ -490,7 +490,7 @@ onMounted(() => {
                 :disabled="isSubmitting"
                 @click="closeFormModal"
               >
-                ✕
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -508,7 +508,7 @@ onMounted(() => {
                     :disabled="isComicsLoading"
                     @click="fetchApprovedComics"
                   >
-                    🔄 Thử lại
+                    <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Thử lại
                   </button>
                 </div>
 
@@ -521,10 +521,10 @@ onMounted(() => {
                   required
                 >
                   <option v-if="isComicsLoading" :value="null" disabled>
-                    ⏳ Đang tải danh sách truyện đã duyệt...
+                    Đang tải danh sách truyện đã duyệt...
                   </option>
                   <option v-else-if="comicsLoadError" :value="null" disabled>
-                    ⚠️ Lỗi tải danh sách: {{ comicsLoadError }}
+                    Lỗi tải danh sách: {{ comicsLoadError }}
                   </option>
                   <option v-else-if="approvedComics.length === 0" :value="null" disabled>
                     -- Hiện không có bộ truyện nào ở trạng thái đã duyệt (approved) --
@@ -547,7 +547,7 @@ onMounted(() => {
                   <p class="error-feedback">{{ comicsLoadError }}</p>
                 </div>
                 <p v-else-if="!isComicsLoading && approvedComics.length === 0" class="empty-comics-warning">
-                  ⚠️ Chưa có bộ truyện nào được duyệt trong hệ thống để liên kết với banner.
+                  <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Chưa có bộ truyện nào được duyệt trong hệ thống để liên kết với banner.
                 </p>
                 <p v-else class="help-text">Chỉ các bộ truyện đã được duyệt (approved) mới có thể tạo banner trang chủ.</p>
               </div>
@@ -572,7 +572,7 @@ onMounted(() => {
               <!-- Desktop Banner Upload -->
               <div class="form-group">
                 <label for="desktop-banner-input" class="form-label">
-                  Ảnh Banner Desktop (Tỷ lệ ~16:5 hoặc 1920x600)
+                  Ảnh quảng bá cho máy tính (Tỷ lệ ~16:5 hoặc 1920x600)
                   <span v-if="!isEditing" class="required">*</span>
                 </label>
                 <div class="file-upload-box">
@@ -587,7 +587,7 @@ onMounted(() => {
                   <div v-if="desktopPreview || existingDesktopUrl" class="upload-preview-wrap">
                     <img
                       :src="desktopPreview || existingDesktopUrl || ''"
-                      alt="Desktop Banner Preview"
+                      alt="Xem trước ảnh cho máy tính"
                       class="preview-img"
                     />
                     <span class="preview-tag">
@@ -595,7 +595,7 @@ onMounted(() => {
                     </span>
                   </div>
                   <div v-else class="upload-placeholder">
-                    <span>📁 Nhấn để chọn file ảnh Desktop (tối đa 5MB)</span>
+                    <span><i class="fa-solid fa-folder" aria-hidden="true"></i> Nhấn để chọn file ảnh Desktop (tối đa 5MB)</span>
                   </div>
                 </div>
                 <p v-if="formErrors.desktop_banner" class="error-feedback">{{ formErrors.desktop_banner }}</p>
@@ -604,7 +604,7 @@ onMounted(() => {
               <!-- Mobile Banner Upload -->
               <div class="form-group">
                 <label for="mobile-banner-input" class="form-label">
-                  Ảnh Banner Mobile (Tùy chọn, tối ưu cho màn hình nhỏ)
+                  Ảnh quảng bá cho điện thoại (Tùy chọn, tối ưu cho màn hình nhỏ)
                 </label>
                 <div class="file-upload-box">
                   <input
@@ -618,7 +618,7 @@ onMounted(() => {
                   <div v-if="mobilePreview || existingMobileUrl" class="upload-preview-wrap mobile-preview-wrap">
                     <img
                       :src="mobilePreview || existingMobileUrl || ''"
-                      alt="Mobile Banner Preview"
+                      alt="Xem trước ảnh cho điện thoại"
                       class="preview-img"
                     />
                     <span class="preview-tag">
@@ -626,7 +626,7 @@ onMounted(() => {
                     </span>
                   </div>
                   <div v-else class="upload-placeholder">
-                    <span>📱 Nhấn để chọn file ảnh Mobile (nếu không chọn sẽ dùng ảnh Desktop)</span>
+                    <span><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Nhấn để chọn file ảnh Mobile (nếu không chọn sẽ dùng ảnh Desktop)</span>
                   </div>
                 </div>
                 <p v-if="formErrors.mobile_banner" class="error-feedback">{{ formErrors.mobile_banner }}</p>
@@ -689,7 +689,7 @@ onMounted(() => {
       <!-- Delete Confirmation Modal -->
       <ConfirmModal
         :is-open="isDeleteModalOpen"
-        title="Xác nhận xóa Banner"
+        title="Xác nhận xóa ảnh quảng bá"
         :message="`Bạn có chắc chắn muốn xóa banner của bộ truyện '${bannerToDelete?.comic?.title || 'này'}'? Thao tác này sẽ gỡ banner khỏi slider trang chủ và xóa file ảnh liên quan.`"
         confirm-text="Xóa vĩnh viễn"
         cancel-text="Hủy bỏ"

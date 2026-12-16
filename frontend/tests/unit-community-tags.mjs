@@ -24,7 +24,7 @@ describe('Community Tag Input & Autocomplete Frontend Suite', () => {
 
   it('2. CreatorComicFormPage renders title "Tag" without extra subheadings', () => {
     const file = fs.readFileSync(path.join(projectRoot, 'src/pages/creator/CreatorComicFormPage.vue'), 'utf8')
-    assert.match(file, /<label\s+for="comic-tag-input"\s+class="form-label">\s*Tag\s*<\/label>/, 'Label must be "Tag"')
+    assert.match(file, /<label\s+for="comic-tag-input"\s+class="form-label">\s*Thẻ\s*<\/label>/, 'Label must be "Thẻ"')
     assert.doesNotMatch(file, /Nhãn đặc điểm \(Tags\)/, 'Legacy title "Nhãn đặc điểm (Tags)" must be removed')
     assert.doesNotMatch(file, /Tag tự thêm|Tag cộng đồng/, 'No extra subheadings like "Tag tự thêm" allowed')
   })
@@ -32,7 +32,7 @@ describe('Community Tag Input & Autocomplete Frontend Suite', () => {
   it('3. Input is located immediately beneath the Tag label with placeholder "Nhập Tag..."', () => {
     const file = fs.readFileSync(path.join(projectRoot, 'src/pages/creator/CreatorComicFormPage.vue'), 'utf8')
     assert.match(file, /id="comic-tag-input"/, 'Input element with id comic-tag-input must exist')
-    assert.match(file, /placeholder="Nhập Tag\.\.\."/, 'Input must have placeholder "Nhập Tag..."')
+    assert.match(file, /placeholder="Nhập thẻ\.\.\."/, 'Input must have placeholder "Nhập Tag..."')
     assert.match(file, /class="tag-add-btn"/, 'Must have small add button on the right of input')
   })
 

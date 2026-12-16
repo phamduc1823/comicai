@@ -75,7 +75,7 @@ async function handleConfirmUnlock() {
       <!-- Header -->
       <header class="modal-header">
         <div class="header-icon-wrap" aria-hidden="true">
-          <span class="header-icon">👑</span>
+          <span class="header-icon"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
         </div>
         <div class="header-titles">
           <h2 :id="'modal-title-' + chapterId" class="modal-title">
@@ -91,7 +91,7 @@ async function handleConfirmUnlock() {
           aria-label="Đóng hộp thoại"
           @click="emit('close')"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </header>
 
@@ -125,26 +125,26 @@ async function handleConfirmUnlock() {
 
         <!-- Insufficient Coins Warning -->
         <div v-if="!isSufficient" class="insufficient-alert" role="alert">
-          <span class="alert-icon" aria-hidden="true">⚠️</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <div class="alert-body">
             <p class="alert-title">Số dư không đủ</p>
             <p class="alert-desc">
               Bạn cần thêm <strong>{{ missingCoins }} Coin</strong> nữa để mở khóa chương này. Bạn có thể nạp thêm Coin tại trang Ví Coin.
             </p>
             <RouterLink to="/wallet" class="btn-goto-faucet" @click="emit('close')">
-              🪙 Đến trang Ví để nạp Coin →
+              <i class="fa-solid fa-coins" aria-hidden="true"></i> Đến trang Ví để nạp Coin <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
             </RouterLink>
           </div>
         </div>
 
         <!-- Success/Information Notice if Sufficient -->
         <p v-else class="confirm-notice">
-          ℹ️ Coin sẽ được trừ trực tiếp từ ví của bạn. Sau khi mở khóa thành công, bạn có thể đọc chương này vĩnh viễn.
+          <i class="fa-solid fa-circle-info" aria-hidden="true"></i> Coin sẽ được trừ trực tiếp từ ví của bạn. Sau khi mở khóa thành công, bạn có thể đọc chương này vĩnh viễn.
         </p>
 
         <!-- API Error Feedback -->
         <div v-if="unlockError" class="unlock-error-alert" role="alert">
-          <span class="alert-icon" aria-hidden="true">✕</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-xmark" aria-hidden="true"></i></span>
           <span class="alert-text">{{ unlockError }}</span>
         </div>
       </div>

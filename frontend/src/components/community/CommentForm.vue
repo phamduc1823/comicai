@@ -228,11 +228,11 @@ defineExpose({
   >
     <!-- Guest Unauthenticated Prompt -->
     <div v-if="!isAuthenticated" class="guest-auth-prompt" role="region" aria-label="Yêu cầu đăng nhập">
-      <div class="guest-prompt-icon" aria-hidden="true">💬</div>
+      <div class="guest-prompt-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></div>
       <div class="guest-prompt-body">
         <h4 class="guest-prompt-title">Đăng nhập để tham gia thảo luận</h4>
         <p class="guest-prompt-desc">
-          Chia sẻ cảm nghĩ, đánh giá nội dung và trao đổi cùng cộng đồng độc giả BlueToon.
+          Chia sẻ cảm nghĩ, đánh giá nội dung và trao đổi cùng cộng đồng người đọc BlueToon.
         </p>
       </div>
       <button
@@ -242,7 +242,7 @@ defineExpose({
         @click="emit('login')"
       >
         <span>Đăng nhập</span>
-        <span class="btn-arrow" aria-hidden="true">→</span>
+        <span class="btn-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
       </button>
     </div>
 
@@ -251,7 +251,7 @@ defineExpose({
       <!-- Reply Header Mode Indicator -->
       <div v-if="mode === 'reply'" class="reply-mode-banner">
         <div class="reply-badge">
-          <span class="reply-icon" aria-hidden="true">↩</span>
+          <span class="reply-icon" aria-hidden="true"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></span>
           <span class="reply-label">Đang trả lời bình luận</span>
         </div>
         <button
@@ -262,7 +262,7 @@ defineExpose({
           title="Hủy trả lời"
           @click="emit('cancel')"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -313,7 +313,7 @@ defineExpose({
             role="alert"
             aria-live="polite"
           >
-            <span class="cooldown-icon" aria-hidden="true">⏳</span>
+            <span class="cooldown-icon" aria-hidden="true"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
             <span class="cooldown-text">
               Bạn đang gửi bình luận quá nhanh. Vui lòng đợi
               <strong class="cooldown-seconds">{{ remainingSeconds }}s</strong> trước khi gửi tiếp.
@@ -328,7 +328,7 @@ defineExpose({
             role="alert"
             aria-live="polite"
           >
-            <span class="error-icon" aria-hidden="true">⚠️</span>
+            <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
             <span class="error-text">{{ validationError }}</span>
           </div>
 

@@ -98,7 +98,7 @@ async function handleLogin() {
 
       <!-- General alert banner -->
       <div v-if="generalError" class="auth-alert" role="alert">
-        <span class="alert-icon" aria-hidden="true">⚠️</span>
+        <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="alert-content">
           <p class="alert-message">{{ generalError }}</p>
         </div>
@@ -108,7 +108,7 @@ async function handleLogin() {
           aria-label="Đóng thông báo"
           @click="generalError = null"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -169,7 +169,7 @@ async function handleLogin() {
               :disabled="isSubmitting"
               @click="showPassword = !showPassword"
             >
-              <span aria-hidden="true">{{ showPassword ? '🙈' : '👁️' }}</span>
+              <span aria-hidden="true"><i :class="showPassword ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye'" aria-hidden="true"></i></span>
             </button>
           </div>
           <p

@@ -138,7 +138,7 @@ onUnmounted(() => {
       <!-- Back navigation button -->
       <nav class="back-nav" aria-label="Điều hướng quay lại">
         <a href="/community" class="btn-back" @click.prevent="handleGoBack">
-          <span aria-hidden="true">←</span>
+          <span aria-hidden="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
           <span>Quay lại Bảng tin Cộng đồng</span>
         </a>
       </nav>
@@ -151,7 +151,7 @@ onUnmounted(() => {
 
       <!-- 404 Not Found State -->
       <section v-else-if="isNotFound" class="empty-state">
-        <div class="empty-icon" aria-hidden="true">🔍</div>
+        <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></div>
         <h1 class="empty-title">Bài đăng không tồn tại hoặc đã bị xóa</h1>
         <p class="empty-desc">
           Bài viết bạn đang tìm kiếm không tồn tại, đã bị tác giả gỡ bỏ hoặc bị kiểm duyệt bởi ban quản trị.
@@ -163,7 +163,7 @@ onUnmounted(() => {
 
       <!-- Error State -->
       <section v-else-if="errorMessage" class="error-state" role="alert">
-        <div class="error-icon" aria-hidden="true">⚠️</div>
+        <div class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
         <h2 class="error-title">Không thể tải dữ liệu</h2>
         <p class="error-message">{{ errorMessage }}</p>
         <button

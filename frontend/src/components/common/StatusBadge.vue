@@ -13,31 +13,31 @@ const statusConfig = computed(() => {
     case 'draft':
       return {
         label: 'Bản nháp',
-        icon: '📝',
+        icon: 'fa-solid fa-pen',
         className: 'badge-draft',
       }
     case 'pending':
       return {
         label: 'Chờ duyệt',
-        icon: '⏳',
+        icon: 'fa-solid fa-hourglass-half',
         className: 'badge-pending',
       }
     case 'published':
       return {
         label: 'Đã xuất bản',
-        icon: '✓',
+        icon: 'fa-solid fa-check',
         className: 'badge-approved',
       }
     case 'approved':
       return {
         label: 'Đã duyệt',
-        icon: '✓',
+        icon: 'fa-solid fa-check',
         className: 'badge-approved',
       }
     case 'rejected':
       return {
         label: 'Bị từ chối',
-        icon: '✕',
+        icon: 'fa-solid fa-xmark',
         className: 'badge-rejected',
       }
     default:
@@ -72,7 +72,7 @@ const progressConfig = computed(() => {
       :class="statusConfig.className"
       :title="`Trạng thái kiểm duyệt: ${statusConfig.label}`"
     >
-      <span class="badge-icon" aria-hidden="true">{{ statusConfig.icon }}</span>
+      <span class="badge-icon" aria-hidden="true"><i :class="statusConfig.icon" aria-hidden="true"></i></span>
       <span class="badge-text">{{ statusConfig.label }}</span>
     </span>
 
@@ -82,7 +82,7 @@ const progressConfig = computed(() => {
       class="status-badge badge-changes"
       title="Bộ truyện đang có bản chỉnh sửa chờ Quản trị viên duyệt lại"
     >
-      <span class="badge-icon" aria-hidden="true">🔄</span>
+      <span class="badge-icon" aria-hidden="true"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
       <span class="badge-text">Có bản sửa đổi</span>
     </span>
 

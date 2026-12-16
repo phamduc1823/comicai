@@ -249,7 +249,7 @@ onMounted(() => {
     <div class="admin-genres-tags-page">
     <!-- Toast Notification -->
     <div v-if="toastMessage" class="toast-wrapper" :class="toastMessage.type" role="status">
-      <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
       <span class="toast-text">{{ toastMessage.text }}</span>
     </div>
 
@@ -261,7 +261,7 @@ onMounted(() => {
       </div>
       <div class="header-actions">
         <button type="button" class="btn btn-primary" @click="openCreateModal">
-          ➕ Thêm {{ activeTab === 'genres' ? 'Thể loại mới' : 'Thẻ mới' }}
+          <i class="fa-solid fa-plus" aria-hidden="true"></i> Thêm {{ activeTab === 'genres' ? 'Thể loại mới' : 'Thẻ mới' }}
         </button>
       </div>
     </header>
@@ -274,7 +274,7 @@ onMounted(() => {
         :class="{ active: activeTab === 'genres' }"
         @click="handleTabChange('genres')"
       >
-        🏷️ Thể loại ({{ genres.length }})
+        <i class="fa-solid fa-tags" aria-hidden="true"></i> Thể loại ({{ genres.length }})
       </button>
       <button
         type="button"
@@ -282,7 +282,7 @@ onMounted(() => {
         :class="{ active: activeTab === 'tags' }"
         @click="handleTabChange('tags')"
       >
-        🔖 Thẻ truyện ({{ tags.length }})
+        <i class="fa-solid fa-bookmark" aria-hidden="true"></i> Thẻ truyện ({{ tags.length }})
       </button>
     </div>
 
@@ -297,7 +297,7 @@ onMounted(() => {
           @keyup.enter="handleSearch"
         />
         <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch">
-          🔍 Tìm kiếm
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm kiếm
         </button>
       </div>
 
@@ -313,7 +313,7 @@ onMounted(() => {
 
     <!-- Error Alert -->
     <div v-if="errorMessage" class="alert-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="btn btn-sm btn-outline" @click="handleTabChange(activeTab)">Thử lại</button>
     </div>
 
@@ -358,8 +358,8 @@ onMounted(() => {
               </button>
             </td>
             <td style="text-align: right">
-              <button type="button" class="btn-icon" title="Chỉnh sửa" @click="openEditGenreModal(g)">✏️</button>
-              <button type="button" class="btn-icon danger" title="Xóa" @click="confirmDelete('genre', g)">🗑️</button>
+              <button type="button" class="btn-icon" title="Chỉnh sửa" @click="openEditGenreModal(g)"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+              <button type="button" class="btn-icon danger" title="Xóa" @click="confirmDelete('genre', g)"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
             </td>
           </tr>
         </tbody>
@@ -387,8 +387,8 @@ onMounted(() => {
               <span class="badge-count">{{ t.comics_count ?? 0 }} truyện</span>
             </td>
             <td style="text-align: right">
-              <button type="button" class="btn-icon" title="Chỉnh sửa" @click="openEditTagModal(t)">✏️</button>
-              <button type="button" class="btn-icon danger" title="Xóa" @click="confirmDelete('tag', t)">🗑️</button>
+              <button type="button" class="btn-icon" title="Chỉnh sửa" @click="openEditTagModal(t)"><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+              <button type="button" class="btn-icon danger" title="Xóa" @click="confirmDelete('tag', t)"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
             </td>
           </tr>
         </tbody>
@@ -396,7 +396,7 @@ onMounted(() => {
 
       <!-- Empty State -->
       <div v-else class="empty-state">
-        <span class="empty-icon">📭</span>
+        <span class="empty-icon"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
         <h3>Không tìm thấy dữ liệu</h3>
         <p>Không có {{ activeTab === 'genres' ? 'thể loại' : 'thẻ' }} nào phù hợp với bộ lọc hiện tại.</p>
       </div>
@@ -407,7 +407,7 @@ onMounted(() => {
       <div class="modal-box">
         <div class="modal-header">
           <h3>{{ modalMode === 'create' ? 'Tạo mới' : 'Chỉnh sửa' }} {{ modalType === 'genre' ? 'Thể loại' : 'Thẻ truyện' }}</h3>
-          <button type="button" class="btn-close" @click="isModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
 
         <form @submit.prevent="handleSave">
@@ -435,7 +435,7 @@ onMounted(() => {
             <div v-if="modalType === 'genre'" class="form-group checkbox-group">
               <label class="checkbox-label">
                 <input v-model="formIsActive" type="checkbox" />
-                <span>Kích hoạt hiển thị cho độc giả và Creator</span>
+                <span>Kích hoạt hiển thị cho người đọc và người sáng tác</span>
               </label>
             </div>
           </div>
@@ -455,7 +455,7 @@ onMounted(() => {
       <div class="modal-box modal-sm">
         <div class="modal-header">
           <h3>Xác nhận xóa</h3>
-          <button type="button" class="btn-close" @click="isDeleteModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isDeleteModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <div class="modal-body">
           <div v-if="deleteError" class="alert-error" role="alert">
@@ -466,7 +466,7 @@ onMounted(() => {
             <strong>"{{ deleteTarget?.name }}"</strong> không?
           </p>
           <div v-if="(deleteTarget?.comicsCount ?? 0) > 0" class="alert-warning">
-            ⚠️ Mục này hiện đang có <strong>{{ deleteTarget?.comicsCount }} bộ truyện</strong> liên kết. Hệ thống sẽ chặn xóa để bảo toàn tính toàn vẹn dữ liệu. Bạn nên chuyển sang trạng thái Tạm ngưng thay vì xóa.
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Mục này hiện đang có <strong>{{ deleteTarget?.comicsCount }} bộ truyện</strong> liên kết. Hệ thống sẽ chặn xóa để bảo toàn tính toàn vẹn dữ liệu. Bạn nên chuyển sang trạng thái Tạm ngưng thay vì xóa.
           </div>
         </div>
         <div class="modal-footer">

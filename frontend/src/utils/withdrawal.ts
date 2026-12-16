@@ -41,19 +41,19 @@ export interface WithdrawalStatusMeta {
 export function getWithdrawalStatusMeta(status: WithdrawalStatus | string): WithdrawalStatusMeta {
   switch (status) {
     case 'pending':
-      return { label: 'Chờ tiếp nhận', icon: '⏳', variant: 'warning' }
+      return { label: 'Chờ tiếp nhận', icon: 'fa-solid fa-hourglass-half', variant: 'warning' }
     case 'processing':
-      return { label: 'Đang xử lý', icon: '🔄', variant: 'primary' }
+      return { label: 'Đang xử lý', icon: 'fa-solid fa-rotate-right', variant: 'primary' }
     case 'paid':
-      return { label: 'Đã thanh toán', icon: '✓', variant: 'success' }
+      return { label: 'Đã thanh toán', icon: 'fa-solid fa-check', variant: 'success' }
     case 'rejected':
-      return { label: 'Bị từ chối', icon: '✕', variant: 'danger' }
+      return { label: 'Bị từ chối', icon: 'fa-solid fa-xmark', variant: 'danger' }
     case 'cancelled':
-      return { label: 'Đã hủy', icon: '⊘', variant: 'neutral' }
+      return { label: 'Đã hủy', icon: 'fa-solid fa-ban', variant: 'neutral' }
     case 'failed':
-      return { label: 'Chuyển khoản thất bại', icon: '!', variant: 'danger' }
+      return { label: 'Chuyển khoản thất bại', icon: 'fa-solid fa-exclamation', variant: 'danger' }
     default:
-      return { label: String(status || 'Không xác định'), icon: '•', variant: 'neutral' }
+      return { label: String(status || 'Không xác định'), icon: 'fa-solid fa-circle-question', variant: 'neutral' }
   }
 }
 

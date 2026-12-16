@@ -153,7 +153,7 @@ async function handleSubmit() {
         <!-- Modal Header -->
         <div class="report-modal-header">
           <div class="header-title-row">
-            <span class="report-icon" aria-hidden="true">🚩</span>
+            <span class="report-icon" aria-hidden="true"><i class="fa-solid fa-flag" aria-hidden="true"></i></span>
             <h2 class="report-title">Báo cáo vi phạm {{ typeName }}</h2>
           </div>
           <button
@@ -163,7 +163,7 @@ async function handleSubmit() {
             :disabled="isSubmitting"
             @click="handleClose"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -175,7 +175,7 @@ async function handleSubmit() {
 
         <!-- Non-authenticated Gate -->
         <div v-if="!authStore.isAuthenticated" class="auth-gate-box">
-          <span class="auth-icon">🔒</span>
+          <span class="auth-icon"><i class="fa-solid fa-lock" aria-hidden="true"></i></span>
           <p class="auth-text">
             Bạn cần đăng nhập vào tài khoản BlueToon để gửi báo cáo vi phạm.
           </p>
@@ -193,10 +193,10 @@ async function handleSubmit() {
           <div class="report-form-body">
             <!-- Alert Messages -->
             <div v-if="successMessage" class="alert-success">
-              <span>✅ {{ successMessage }}</span>
+              <span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> {{ successMessage }}</span>
             </div>
             <div v-if="errorMessage" class="alert-error">
-              <span>⚠️ {{ errorMessage }}</span>
+              <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
             </div>
 
             <!-- Reason Selection -->

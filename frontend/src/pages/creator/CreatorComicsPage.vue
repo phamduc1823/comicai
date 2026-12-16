@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ageRatingLabel } from '@/utils/labels'
 import { ref, onMounted, onUnmounted } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import CreatorLayout from '@/layouts/CreatorLayout.vue'
@@ -356,7 +357,7 @@ onUnmounted(() => {
         </div>
         <div class="header-action">
           <RouterLink to="/creator/comics/create" class="btn-create-comic">
-            <span class="btn-icon" aria-hidden="true">➕</span>
+            <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
             <span>Đăng truyện mới</span>
           </RouterLink>
         </div>
@@ -364,7 +365,7 @@ onUnmounted(() => {
 
       <!-- Feedback notifications -->
       <div v-if="successFeedback" class="feedback-banner banner-success" role="status">
-        <span class="banner-icon" aria-hidden="true">✓</span>
+        <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         <span>{{ successFeedback }}</span>
         <button
           type="button"
@@ -372,12 +373,12 @@ onUnmounted(() => {
           aria-label="Đóng thông báo"
           @click="successFeedback = null"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
       <div v-if="errorMessage" class="feedback-banner banner-error" role="alert">
-        <span class="banner-icon" aria-hidden="true">⚠️</span>
+        <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ errorMessage }}</span>
         <button
           type="button"
@@ -385,7 +386,7 @@ onUnmounted(() => {
           aria-label="Đóng thông báo"
           @click="errorMessage = null"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
@@ -411,7 +412,7 @@ onUnmounted(() => {
       <!-- Search & Filters Toolbar -->
       <div class="filter-toolbar">
         <div class="search-box">
-          <span class="search-icon" aria-hidden="true">🔍</span>
+          <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
           <input
             v-model="searchQuery"
             type="search"
@@ -432,10 +433,10 @@ onUnmounted(() => {
               @change="handleFilterChange"
             >
               <option value="">Tất cả trạng thái</option>
-              <option value="draft">Bản nháp (draft)</option>
-              <option value="pending">Chờ duyệt (pending)</option>
-              <option value="approved">Đã duyệt (approved)</option>
-              <option value="rejected">Bị từ chối (rejected)</option>
+              <option value="draft">Bản nháp</option>
+              <option value="pending">Chờ duyệt</option>
+              <option value="approved">Đã duyệt</option>
+              <option value="rejected">Bị từ chối</option>
             </select>
           </div>
 
@@ -461,7 +462,7 @@ onUnmounted(() => {
             :disabled="isLoading"
             @click="loadComics(currentPage)"
           >
-            ↻
+            <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -483,14 +484,14 @@ onUnmounted(() => {
 
         <!-- Empty State -->
         <div v-else-if="comics.length === 0" class="empty-state">
-          <div class="empty-icon" aria-hidden="true">📚</div>
+          <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></div>
           <h3 class="empty-title">
             {{ searchQuery || selectedApprovalStatus || selectedProgressStatus ? 'Không tìm thấy truyện phù hợp' : 'Bạn chưa có bộ truyện nào' }}
           </h3>
           <p class="empty-desc">
             {{ searchQuery || selectedApprovalStatus || selectedProgressStatus
               ? 'Hãy thử thay đổi từ khóa tìm kiếm hoặc đặt lại các bộ lọc trạng thái.'
-              : 'Hãy bắt đầu sáng tác và chia sẻ tác phẩm truyện tranh đầu tiên của bạn đến độc giả BlueToon!' }}
+              : 'Hãy bắt đầu sáng tác và chia sẻ tác phẩm truyện tranh đầu tiên của bạn đến người đọc BlueToon!' }}
           </p>
           <RouterLink
             v-if="!searchQuery && !selectedApprovalStatus && !selectedProgressStatus"
@@ -526,7 +527,7 @@ onUnmounted(() => {
                       class="comic-cover-img"
                       loading="lazy"
                     />
-                    <div v-else class="cover-placeholder" aria-hidden="true">📖</div>
+                    <div v-else class="cover-placeholder" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></div>
                   </div>
                 </td>
 
@@ -544,7 +545,7 @@ onUnmounted(() => {
                       <span class="meta-label">Bút danh:</span>
                       <span class="meta-value">{{ comic.author_name }}</span>
                       <span class="meta-bullet">•</span>
-                      <span class="age-badge">{{ comic.age_rating }}</span>
+                      <span class="age-badge">{{ ageRatingLabel(comic.age_rating) }}</span>
                     </div>
 
                     <!-- Genre chips -->
@@ -573,7 +574,7 @@ onUnmounted(() => {
                     class="btn-link-rejection"
                     @click="openRejectionModal(comic)"
                   >
-                    Xem lý do từ chối ➜
+                    Xem lý do từ chối <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                   </button>
                 </td>
 
@@ -593,8 +594,8 @@ onUnmounted(() => {
                       </span>
                     </div>
                     <div class="stat-sub">
-                      <span>👁️ {{ comic.views_count.toLocaleString('vi-VN') }}</span>
-                      <span>⭐ {{ comic.follows_count.toLocaleString('vi-VN') }}</span>
+                      <span><i class="fa-solid fa-eye" aria-hidden="true"></i> {{ comic.views_count.toLocaleString('vi-VN') }}</span>
+                      <span><i class="fa-solid fa-star" aria-hidden="true"></i> {{ comic.follows_count.toLocaleString('vi-VN') }}</span>
                     </div>
                   </div>
                 </td>
@@ -673,7 +674,7 @@ onUnmounted(() => {
                         class="btn-action btn-view-web"
                         title="Xem trang công khai của bộ truyện trên website"
                       >
-                        Xem web ↗
+                        Xem web <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                       </RouterLink>
                       <RouterLink
                         :to="`/creator/comics/${comic.id}/chapters`"
@@ -787,20 +788,20 @@ onUnmounted(() => {
               :disabled="isActionLoading"
               aria-label="Đóng modal"
               @click="closeSubmitReviewModal"
-            >✕</button>
+            ><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
           </div>
 
           <div v-if="submitReviewError" class="modal-alert-error" role="alert">
-            ⚠️ {{ submitReviewError }}
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ submitReviewError }}
           </div>
 
           <div class="modal-body-scroll">
             <div v-if="isLoadingReviewableChapters" class="chapters-loading-box">
-              <span class="spinner-icon">⏳</span> Đang kiểm tra danh sách chương...
+              <span class="spinner-icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span> Đang kiểm tra danh sách chương...
             </div>
 
             <div v-else-if="reviewableChapters.length === 0" class="empty-chapters-note">
-              <span class="note-icon">ℹ️</span>
+              <span class="note-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
               <div>
                 <strong>Không có chương nào ở trạng thái Bản nháp hoặc Bị từ chối.</strong>
                 <p>Bạn vẫn có thể gửi duyệt bộ truyện tới Quản trị viên.</p>

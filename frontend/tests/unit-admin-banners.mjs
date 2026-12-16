@@ -19,10 +19,10 @@ describe('CAI-QA: Admin Banner Management Frontend Suite', () => {
     assert.match(routerFile, /AdminBannersPage\.vue/, 'Route must import AdminBannersPage.vue')
   })
 
-  it('2. AdminLayout includes Quản lý Banner Slider in sidebar navigation', () => {
+  it('2. AdminLayout includes Quản lý Ảnh quảng bá in sidebar navigation', () => {
     const layoutFile = fs.readFileSync(path.join(projectRoot, 'src/layouts/AdminLayout.vue'), 'utf8')
     assert.match(layoutFile, /to=['"]\/admin\/banners['"]/, 'Sidebar must contain link to /admin/banners')
-    assert.match(layoutFile, /Quản lý Banner Slider/, 'Sidebar must display text "Quản lý Banner Slider"')
+    assert.match(layoutFile, /Quản lý Ảnh quảng bá/, 'Sidebar must display text "Quản lý Ảnh quảng bá"')
     assert.match(layoutFile, /route\.path\.startsWith\(['"]\/admin\/banners['"]\)/, 'Sidebar item must have active state check')
   })
 

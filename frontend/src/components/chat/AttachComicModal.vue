@@ -62,12 +62,12 @@ function handleSelect(comic: ComicListItem) {
   <div v-if="isOpen" class="modal-backdrop" @click.self="emit('close')">
     <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="attach-comic-title">
       <header class="modal-header">
-        <h3 id="attach-comic-title" class="modal-title">📖 Đính kèm truyện tranh</h3>
-        <button type="button" class="btn-close" aria-label="Đóng" @click="emit('close')">✕</button>
+        <h3 id="attach-comic-title" class="modal-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Đính kèm truyện tranh</h3>
+        <button type="button" class="btn-close" aria-label="Đóng" @click="emit('close')"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </header>
 
       <div class="modal-search">
-        <span class="search-icon" aria-hidden="true">🔍</span>
+        <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
         <input
           v-model="searchQuery"
           type="text"
@@ -99,7 +99,7 @@ function handleSelect(comic: ComicListItem) {
         >
           <div class="comic-thumb">
             <img v-if="comic.cover_url" :src="comic.cover_url" :alt="comic.title" class="cover-img" />
-            <span v-else class="placeholder">📖</span>
+            <span v-else class="placeholder"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           </div>
           <div class="comic-meta">
             <h4 class="comic-title">{{ comic.title }}</h4>

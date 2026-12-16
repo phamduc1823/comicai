@@ -44,17 +44,17 @@ onMounted(() => {
     <!-- Header -->
     <header class="page-header">
       <div>
-        <h1 class="page-title">Bảng Điều Khiển Quản Trị (Dashboard)</h1>
+        <h1 class="page-title">Thống kê tổng quát</h1>
         <p class="page-subtitle">Tổng quan chỉ số vận hành, hàng đợi kiểm duyệt và tình hình tài chính nền tảng ComicAI.</p>
       </div>
       <button type="button" class="btn btn-secondary btn-sm" :disabled="isLoading" @click="fetchStats">
-        🔄 Làm mới dữ liệu
+        <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Làm mới dữ liệu
       </button>
     </header>
 
     <!-- Error Alert -->
     <div v-if="errorMessage" class="alert-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="btn btn-sm btn-outline" @click="fetchStats">Thử lại</button>
     </div>
 
@@ -71,7 +71,7 @@ onMounted(() => {
         <div class="kpi-card highlight-orange">
           <div class="kpi-header">
             <span class="kpi-title">Hàng đợi kiểm duyệt</span>
-            <span class="kpi-icon">⏳</span>
+            <span class="kpi-icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
           </div>
           <div class="kpi-value">{{ stats.queue.total_pending }}</div>
           <div class="kpi-breakdown">
@@ -84,7 +84,7 @@ onMounted(() => {
               <strong>{{ stats.queue.pending_chapters }}</strong>
             </RouterLink>
             <RouterLink to="/admin/creator-applications" class="breakdown-item">
-              <span>Hồ sơ Creator:</span>
+              <span>Hồ sơ người sáng tác:</span>
               <strong>{{ stats.queue.pending_creator_applications }}</strong>
             </RouterLink>
             <RouterLink to="/admin/reports" class="breakdown-item">
@@ -98,7 +98,7 @@ onMounted(() => {
         <div class="kpi-card highlight-blue">
           <div class="kpi-header">
             <span class="kpi-title">Tổng người dùng</span>
-            <span class="kpi-icon">👥</span>
+            <span class="kpi-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
           </div>
           <div class="kpi-value">{{ stats.users.total }}</div>
           <div class="kpi-breakdown">
@@ -111,7 +111,7 @@ onMounted(() => {
               <strong class="text-green">+{{ stats.users.new_30_days }}</strong>
             </div>
             <div class="breakdown-item">
-              <span>Tác giả (Creator):</span>
+              <span>Tác giả:</span>
               <strong>{{ stats.users.creators }}</strong>
             </div>
             <div class="breakdown-item">
@@ -125,12 +125,12 @@ onMounted(() => {
         <div class="kpi-card highlight-purple">
           <div class="kpi-header">
             <span class="kpi-title">Kho nội dung truyện</span>
-            <span class="kpi-icon">📚</span>
+            <span class="kpi-icon"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
           </div>
           <div class="kpi-value">{{ stats.catalog.total_comics }}</div>
           <div class="kpi-breakdown">
             <div class="breakdown-item">
-              <span>Đã xuất bản (Approved):</span>
+              <span>Đã xuất bản:</span>
               <strong class="text-green">{{ stats.catalog.approved_comics }}</strong>
             </div>
             <div class="breakdown-item">
@@ -152,7 +152,7 @@ onMounted(() => {
         <div class="kpi-card highlight-green">
           <div class="kpi-header">
             <span class="kpi-title">Kinh tế & Doanh thu Coin</span>
-            <span class="kpi-icon">💎</span>
+            <span class="kpi-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
           </div>
           <div class="kpi-value">{{ stats.finance.vip_revenue_coins }} <small>Coin</small></div>
           <div class="kpi-breakdown">
@@ -169,7 +169,7 @@ onMounted(() => {
               <strong class="text-red">{{ stats.finance.revoked_vip_purchases }}</strong>
             </div>
             <div class="breakdown-item">
-              <span>Tỷ lệ mua hiệu lực:</span>
+              <span>Tỷ lệ mua thành công:</span>
               <strong class="text-green">
                 {{ stats.finance.total_vip_purchases > 0 ? Math.round((stats.finance.active_vip_purchases / stats.finance.total_vip_purchases) * 100) : 100 }}%
               </strong>
@@ -178,44 +178,13 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Quick Action Buttons -->
-      <div class="quick-actions-bar">
-        <h3>Lối tắt quản trị nhanh</h3>
-        <div class="actions-buttons-grid">
-          <RouterLink to="/admin/moderation/comics" class="action-btn">
-            <span>🛡️</span>
-            <span>Duyệt truyện tranh</span>
-          </RouterLink>
-          <RouterLink to="/admin/moderation/chapters" class="action-btn">
-            <span>📑</span>
-            <span>Duyệt chương mới</span>
-          </RouterLink>
-          <RouterLink to="/admin/reports" class="action-btn">
-            <span>⚠️</span>
-            <span>Xử lý báo cáo</span>
-          </RouterLink>
-          <RouterLink to="/admin/broadcast-notifications" class="action-btn">
-            <span>📢</span>
-            <span>Phát thông báo hệ thống</span>
-          </RouterLink>
-          <RouterLink to="/admin/vip-purchases" class="action-btn">
-            <span>💎</span>
-            <span>Hoàn tiền mua VIP</span>
-          </RouterLink>
-          <RouterLink to="/admin/genres-tags" class="action-btn">
-            <span>🏷️</span>
-            <span>Thể loại & Thẻ</span>
-          </RouterLink>
-        </div>
-      </div>
-
       <!-- Recent Activities Section -->
       <div class="recent-grid">
         <!-- Recent Pending Comics -->
         <div class="recent-card">
           <div class="recent-header">
-            <h3>📚 Truyện đang chờ duyệt</h3>
-            <RouterLink to="/admin/moderation/comics" class="view-all-link">Xem tất cả →</RouterLink>
+            <h3><i class="fa-solid fa-book" aria-hidden="true"></i> Truyện đang chờ duyệt</h3>
+            <RouterLink to="/admin/moderation/comics" class="view-all-link">Xem tất cả <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></RouterLink>
           </div>
           <div v-if="stats.recent.pending_comics.length" class="items-list">
             <div v-for="c in stats.recent.pending_comics" :key="c.id" class="list-item">
@@ -232,8 +201,8 @@ onMounted(() => {
         <!-- Recent Pending Reports -->
         <div class="recent-card">
           <div class="recent-header">
-            <h3>⚠️ Báo cáo vi phạm mới</h3>
-            <RouterLink to="/admin/reports" class="view-all-link">Xem tất cả →</RouterLink>
+            <h3><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Báo cáo vi phạm mới</h3>
+            <RouterLink to="/admin/reports" class="view-all-link">Xem tất cả <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></RouterLink>
           </div>
           <div v-if="stats.recent.pending_reports.length" class="items-list">
             <div v-for="r in stats.recent.pending_reports" :key="r.id" class="list-item">
@@ -250,14 +219,14 @@ onMounted(() => {
         <!-- Recent VIP Purchases -->
         <div class="recent-card">
           <div class="recent-header">
-            <h3>💎 Giao dịch mua VIP gần nhất</h3>
-            <RouterLink to="/admin/vip-purchases" class="view-all-link">Xem tất cả →</RouterLink>
+            <h3><i class="fa-solid fa-receipt" aria-hidden="true"></i> Giao dịch mua VIP gần nhất</h3>
+            <RouterLink to="/admin/vip-purchases" class="view-all-link">Xem tất cả <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></RouterLink>
           </div>
           <div v-if="stats.recent.vip_purchases.length" class="items-list">
             <div v-for="p in stats.recent.vip_purchases" :key="p.id" class="list-item">
               <div class="item-info">
                 <strong>{{ p.comic?.title || 'Truyện VIP' }}</strong>
-                <span>Người mua: {{ p.user?.name || 'Độc giả' }}</span>
+                <span>Người mua: {{ p.user?.name || 'Người đọc' }}</span>
               </div>
               <div class="item-right">
                 <span v-if="p.status === 'refunded'" class="badge-refunded">Đã hoàn tiền</span>
@@ -379,47 +348,10 @@ a.breakdown-item:hover {
   color: #38bdf8;
 }
 
-.quick-actions-bar {
-  background: #1e293b;
-  border: 1px solid #334155;
-  border-radius: 12px;
-  padding: 20px;
-  margin-bottom: 28px;
-}
 
-.quick-actions-bar h3 {
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: 14px;
-}
 
-.actions-buttons-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-}
 
-.action-btn {
-  background: #0f172a;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: #e2e8f0;
-  text-decoration: none;
-  font-size: 13px;
-  font-weight: 600;
-  transition: all 0.2s;
-}
 
-.action-btn:hover {
-  border-color: #38bdf8;
-  background: rgba(56, 189, 248, 0.08);
-  color: #38bdf8;
-}
 
 .recent-grid {
   display: grid;

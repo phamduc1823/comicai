@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel } from '@/utils/labels'
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import { AdminService } from '@/services/adminService'
@@ -199,30 +200,30 @@ async function handleActionSubmit() {
 function formatTypeLabel(type: ReportableType): { label: string; icon: string; className: string } {
   switch (type) {
     case 'post':
-      return { label: 'Bài viết', icon: '📝', className: 'badge-post' }
+      return { label: 'Bài viết', icon: 'fa-solid fa-pen', className: 'badge-post' }
     case 'comment':
-      return { label: 'Bình luận', icon: '💬', className: 'badge-comment' }
+      return { label: 'Bình luận', icon: 'fa-solid fa-comment', className: 'badge-comment' }
     case 'comic':
-      return { label: 'Truyện', icon: '📚', className: 'badge-comic' }
+      return { label: 'Truyện', icon: 'fa-solid fa-book', className: 'badge-comic' }
     case 'chapter':
-      return { label: 'Chương', icon: '📑', className: 'badge-chapter' }
+      return { label: 'Chương', icon: 'fa-solid fa-file-lines', className: 'badge-chapter' }
     case 'user':
-      return { label: 'Người dùng', icon: '👤', className: 'badge-user' }
+      return { label: 'Người dùng', icon: 'fa-solid fa-user', className: 'badge-user' }
     default:
-      return { label: type, icon: '📌', className: 'badge-default' }
+      return { label: 'Khác', icon: 'fa-solid fa-thumbtack', className: 'badge-default' }
   }
 }
 
 function formatStatusBadge(status: ReportStatus): { label: string; icon: string; className: string } {
   switch (status) {
     case 'pending':
-      return { label: 'Chờ xử lý', icon: '⏳', className: 'status-pending' }
+      return { label: 'Chờ xử lý', icon: 'fa-solid fa-hourglass-half', className: 'status-pending' }
     case 'resolved':
-      return { label: 'Đã giải quyết', icon: '✅', className: 'status-resolved' }
+      return { label: 'Đã giải quyết', icon: 'fa-solid fa-circle-check', className: 'status-resolved' }
     case 'dismissed':
-      return { label: 'Đã bác bỏ', icon: '❌', className: 'status-dismissed' }
+      return { label: 'Đã bác bỏ', icon: 'fa-solid fa-circle-xmark', className: 'status-dismissed' }
     default:
-      return { label: status, icon: '•', className: 'status-default' }
+      return { label: 'Khác', icon: '•', className: 'status-default' }
   }
 }
 
@@ -292,9 +293,9 @@ onUnmounted(() => {
           :class="`toast-${toastMessage.type}`"
           role="alert"
         >
-          <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+          <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
           <span class="toast-text">{{ toastMessage.text }}</span>
-          <button type="button" class="toast-close" @click="dismissToast">✕</button>
+          <button type="button" class="toast-close" @click="dismissToast"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
       </Transition>
 
@@ -307,7 +308,7 @@ onUnmounted(() => {
           </div>
           <h1 class="page-title">Quản lý Báo cáo vi phạm</h1>
           <p class="page-subtitle">
-            Tiếp nhận, kiểm tra và giải quyết khiếu nại, báo cáo vi phạm nội dung từ cộng đồng độc giả.
+            Tiếp nhận, kiểm tra và giải quyết khiếu nại, báo cáo vi phạm nội dung từ cộng đồng người đọc.
           </p>
         </div>
         <div class="header-actions">
@@ -318,7 +319,7 @@ onUnmounted(() => {
             title="Tải lại danh sách"
             @click="fetchReports(currentPage)"
           >
-            <span class="btn-icon" :class="{ spinning: isLoading }">🔄</span>
+            <span class="btn-icon" :class="{ spinning: isLoading }"><i class="fa-solid fa-rotate-right" aria-hidden="true"></i></span>
             <span>Làm mới</span>
           </button>
         </div>
@@ -342,7 +343,7 @@ onUnmounted(() => {
             :class="{ active: statusFilter === 'pending' }"
             @click="statusFilter = 'pending'"
           >
-            <span>⏳ Chờ xử lý</span>
+            <span><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Chờ xử lý</span>
           </button>
           <button
             type="button"
@@ -350,7 +351,7 @@ onUnmounted(() => {
             :class="{ active: statusFilter === 'resolved' }"
             @click="statusFilter = 'resolved'"
           >
-            <span>✅ Đã giải quyết</span>
+            <span><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Đã giải quyết</span>
           </button>
           <button
             type="button"
@@ -358,7 +359,7 @@ onUnmounted(() => {
             :class="{ active: statusFilter === 'dismissed' }"
             @click="statusFilter = 'dismissed'"
           >
-            <span>❌ Đã bác bỏ</span>
+            <span><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i> Đã bác bỏ</span>
           </button>
         </div>
 
@@ -372,11 +373,11 @@ onUnmounted(() => {
               class="filter-select"
             >
               <option value="all">Tất cả các loại</option>
-              <option value="post">📝 Bài viết (Post)</option>
-              <option value="comment">💬 Bình luận (Comment)</option>
-              <option value="comic">📚 Bộ truyện (Comic)</option>
-              <option value="chapter">📑 Chương truyện (Chapter)</option>
-              <option value="user">👤 Người dùng (User)</option>
+              <option value="post">Bài viết</option>
+              <option value="comment">Bình luận</option>
+              <option value="comic">Bộ truyện</option>
+              <option value="chapter">Chương truyện</option>
+              <option value="user">Người dùng</option>
             </select>
           </div>
 
@@ -397,7 +398,7 @@ onUnmounted(() => {
                 title="Lọc theo lý do"
                 @click="applyReasonFilter"
               >
-                🔍
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -409,7 +410,7 @@ onUnmounted(() => {
             title="Đặt lại bộ lọc"
             @click="resetFilters"
           >
-            ✕ Xóa bộ lọc
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i> Xóa bộ lọc
           </button>
         </div>
       </div>
@@ -418,7 +419,7 @@ onUnmounted(() => {
       <div class="table-container-card">
         <!-- Error State -->
         <div v-if="errorMessage" class="error-banner">
-          <span class="error-icon">⚠️</span>
+          <span class="error-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <div class="error-content">
             <p class="error-text">{{ errorMessage }}</p>
             <button
@@ -439,7 +440,7 @@ onUnmounted(() => {
 
         <!-- Empty State -->
         <div v-else-if="reports.length === 0" class="empty-state">
-          <div class="empty-icon">🛡️</div>
+          <div class="empty-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></div>
           <h2 class="empty-title">Không có báo cáo vi phạm nào</h2>
           <p class="empty-desc">
             {{
@@ -491,7 +492,7 @@ onUnmounted(() => {
                     class="type-badge"
                     :class="formatTypeLabel(report.reportable_type).className"
                   >
-                    <span class="badge-icon">{{ formatTypeLabel(report.reportable_type).icon }}</span>
+                    <span class="badge-icon"><i :class="formatTypeLabel(report.reportable_type).icon" aria-hidden="true"></i></span>
                     <span>{{ formatTypeLabel(report.reportable_type).label }}</span>
                   </span>
                 </td>
@@ -541,7 +542,7 @@ onUnmounted(() => {
                     </div>
                     <div class="user-meta">
                       <span class="user-name">{{ report.reporter.name }}</span>
-                      <span class="user-role-tag">{{ report.reporter.role }}</span>
+                      <span class="user-role-tag">{{ roleLabel(report.reporter.role) }}</span>
                     </div>
                   </div>
                   <span v-else class="text-muted">Hệ thống</span>
@@ -553,7 +554,7 @@ onUnmounted(() => {
                     class="status-pill"
                     :class="formatStatusBadge(report.status).className"
                   >
-                    <span class="status-icon">{{ formatStatusBadge(report.status).icon }}</span>
+                    <span class="status-icon"><i :class="formatStatusBadge(report.status).icon" aria-hidden="true"></i></span>
                     <span>{{ formatStatusBadge(report.status).label }}</span>
                   </span>
                 </td>
@@ -572,7 +573,7 @@ onUnmounted(() => {
                       title="Xem chi tiết báo cáo"
                       @click="openDetailModal(report)"
                     >
-                      👁️ Xem
+                      <i class="fa-solid fa-eye" aria-hidden="true"></i> Xem
                     </button>
 
                     <button
@@ -582,7 +583,7 @@ onUnmounted(() => {
                       title="Xử lý báo cáo này"
                       @click="openActionModal(report)"
                     >
-                      ⚖️ Xử lý
+                      <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Xử lý
                     </button>
                   </div>
                 </td>
@@ -604,7 +605,7 @@ onUnmounted(() => {
               :disabled="currentPage <= 1 || isLoading"
               @click="goToPage(currentPage - 1)"
             >
-              ◀ Trước
+              <i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Trước
             </button>
             <button
               type="button"
@@ -612,7 +613,7 @@ onUnmounted(() => {
               :disabled="currentPage >= lastPage || isLoading"
               @click="goToPage(currentPage + 1)"
             >
-              Sau ▶
+              Sau <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             </button>
           </div>
         </div>
@@ -624,7 +625,7 @@ onUnmounted(() => {
           <div class="modal-card modal-detail" @click.stop>
             <div class="modal-header">
               <div class="modal-title-wrap">
-                <span class="modal-icon">🚩</span>
+                <span class="modal-icon"><i class="fa-solid fa-flag" aria-hidden="true"></i></span>
                 <h2 class="modal-title">Chi tiết Báo cáo vi phạm #{{ selectedReport.id }}</h2>
               </div>
               <button
@@ -633,7 +634,7 @@ onUnmounted(() => {
                 aria-label="Đóng cửa sổ"
                 @click="closeDetailModal"
               >
-                ✕
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -646,7 +647,7 @@ onUnmounted(() => {
                     class="status-pill"
                     :class="formatStatusBadge(selectedReport.status).className"
                   >
-                    <span>{{ formatStatusBadge(selectedReport.status).icon }}</span>
+                    <span><i :class="formatStatusBadge(selectedReport.status).icon" aria-hidden="true"></i></span>
                     <span>{{ formatStatusBadge(selectedReport.status).label }}</span>
                   </span>
                 </div>
@@ -657,7 +658,7 @@ onUnmounted(() => {
                     class="type-badge"
                     :class="formatTypeLabel(selectedReport.reportable_type).className"
                   >
-                    <span>{{ formatTypeLabel(selectedReport.reportable_type).icon }}</span>
+                    <span><i :class="formatTypeLabel(selectedReport.reportable_type).icon" aria-hidden="true"></i></span>
                     <span>{{ formatTypeLabel(selectedReport.reportable_type).label }}</span>
                   </span>
                 </div>
@@ -671,7 +672,7 @@ onUnmounted(() => {
                   <span class="detail-label">Người báo cáo:</span>
                   <div v-if="selectedReport.reporter" class="detail-user">
                     <strong>{{ selectedReport.reporter.name }}</strong>
-                    <span class="user-role-tag ml-1">({{ selectedReport.reporter.role }})</span>
+                    <span class="user-role-tag ml-1">({{ roleLabel(selectedReport.reporter.role) }})</span>
                   </div>
                   <span v-else class="detail-value">Hệ thống</span>
                 </div>
@@ -681,7 +682,7 @@ onUnmounted(() => {
               <div class="detail-section">
                 <h3 class="section-title">Lý do báo cáo</h3>
                 <div class="reason-banner">
-                  <span class="reason-tag">📌 {{ selectedReport.reason }}</span>
+                  <span class="reason-tag"><i class="fa-solid fa-thumbtack" aria-hidden="true"></i> {{ selectedReport.reason }}</span>
                 </div>
                 <div v-if="selectedReport.description" class="desc-box">
                   <p class="desc-title">Mô tả chi tiết từ người báo cáo:</p>
@@ -770,7 +771,7 @@ onUnmounted(() => {
                 class="btn btn-primary"
                 @click="openActionModal(selectedReport); closeDetailModal()"
               >
-                ⚖️ Xử lý báo cáo này
+                <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i> Xử lý báo cáo này
               </button>
               <button
                 type="button"
@@ -790,7 +791,7 @@ onUnmounted(() => {
           <div class="modal-card modal-action" @click.stop>
             <div class="modal-header">
               <div class="modal-title-wrap">
-                <span class="modal-icon">⚖️</span>
+                <span class="modal-icon"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
                 <h2 class="modal-title">Xử lý Báo cáo vi phạm #{{ actionReport.id }}</h2>
               </div>
               <button
@@ -800,7 +801,7 @@ onUnmounted(() => {
                 :disabled="isActionSubmitting"
                 @click="closeActionModal"
               >
-                ✕
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
 
@@ -836,9 +837,9 @@ onUnmounted(() => {
                         class="sr-only"
                       />
                       <div class="decision-content">
-                        <span class="decision-icon">✅</span>
+                        <span class="decision-icon"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></span>
                         <div class="decision-texts">
-                          <span class="decision-title">Xác nhận vi phạm (Resolved)</span>
+                          <span class="decision-title">Xác nhận vi phạm</span>
                           <span class="decision-desc">
                             Chấp thuận báo cáo. Nội dung đã xác định có vi phạm quy định cộng đồng.
                           </span>
@@ -858,9 +859,9 @@ onUnmounted(() => {
                         class="sr-only"
                       />
                       <div class="decision-content">
-                        <span class="decision-icon">❌</span>
+                        <span class="decision-icon"><i class="fa-solid fa-circle-xmark" aria-hidden="true"></i></span>
                         <div class="decision-texts">
-                          <span class="decision-title">Bác bỏ báo cáo (Dismissed)</span>
+                          <span class="decision-title">Bác bỏ báo cáo</span>
                           <span class="decision-desc">
                             Từ chối báo cáo. Nội dung hợp lệ hoặc không đủ bằng chứng vi phạm.
                           </span>
@@ -896,7 +897,7 @@ onUnmounted(() => {
 
                 <!-- Error feedback -->
                 <div v-if="actionError" class="modal-error-alert mt-3">
-                  <span>⚠️ {{ actionError }}</span>
+                  <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ actionError }}</span>
                 </div>
               </div>
 

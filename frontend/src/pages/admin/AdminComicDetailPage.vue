@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { roleLabel, statusLabel, ageRatingLabel } from '@/utils/labels'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AdminLayout from '@/layouts/AdminLayout.vue'
@@ -411,14 +412,14 @@ watch(
     <div class="admin-comic-detail-page">
       <!-- Toast Notification -->
       <div v-if="toastMessage" class="toast-wrapper" :class="toastMessage.type" role="status">
-        <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+        <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
         <span class="toast-text">{{ toastMessage.text }}</span>
       </div>
 
       <!-- Navigation & Breadcrumb -->
       <nav class="breadcrumb-bar" aria-label="Đường dẫn điều hướng">
         <RouterLink to="/admin/comics" class="breadcrumb-link">
-          ← Quay lại Danh sách truyện
+          <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Quay lại Danh sách truyện
         </RouterLink>
         <span class="breadcrumb-separator">/</span>
         <span class="breadcrumb-current">{{ comic?.title || `Truyện #${currentComicId}` }}</span>
@@ -432,7 +433,7 @@ watch(
 
       <!-- Error Comic -->
       <div v-else-if="comicErrorMessage" class="alert-error" role="alert">
-        <span>⚠️ {{ comicErrorMessage }}</span>
+        <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ comicErrorMessage }}</span>
         <button type="button" class="btn btn-sm btn-outline" @click="fetchComic">Thử lại</button>
       </div>
 
@@ -448,7 +449,7 @@ watch(
               class="comic-cover-img"
             />
             <div v-else class="comic-cover-placeholder">
-              <span>📚</span>
+              <span><i class="fa-solid fa-book" aria-hidden="true"></i></span>
             </div>
           </div>
 
@@ -458,10 +459,10 @@ watch(
                 <span class="approval-badge" :class="comic.approval_status">
                   {{ comic.approval_status === 'approved' ? 'Đã duyệt' : comic.approval_status === 'pending' ? 'Chờ duyệt' : comic.approval_status === 'draft' ? 'Bản nháp' : 'Từ chối' }}
                 </span>
-                <span class="status-pill">{{ comic.status }}</span>
-                <span v-if="comic.is_vip" class="vip-badge">💎 VIP ({{ comic.price }} Coin)</span>
+                <span class="status-pill">{{ statusLabel(comic.status) }}</span>
+                <span v-if="comic.is_vip" class="vip-badge"><i class="fa-solid fa-crown" aria-hidden="true"></i> VIP ({{ comic.price }} Coin)</span>
                 <span v-else class="free-badge">Miễn phí</span>
-                <span v-if="comic.is_featured" class="badge-featured">⭐ Nổi bật</span>
+                <span v-if="comic.is_featured" class="badge-featured"><i class="fa-solid fa-star" aria-hidden="true"></i> Nổi bật</span>
               </div>
 
               <div class="hero-actions">
@@ -472,8 +473,8 @@ watch(
                   :title="comic.is_featured ? 'Bỏ đánh dấu nổi bật' : 'Đánh dấu truyện nổi bật'"
                   @click="handleToggleFeaturedDetail"
                 >
-                  <span v-if="isUpdatingFeatured">⌛ Đang cập nhật...</span>
-                  <span v-else>{{ comic.is_featured ? '⭐ Bỏ nổi bật' : '☆ Đánh dấu nổi bật' }}</span>
+                  <span v-if="isUpdatingFeatured"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Đang cập nhật...</span>
+                  <span v-else><template v-if="comic.is_featured"><i class="fa-solid fa-star" aria-hidden="true"></i> Bỏ nổi bật</template><template v-else><i class="fa-regular fa-star" aria-hidden="true"></i> Đánh dấu nổi bật</template></span>
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" @click="openVipModal">
                   Cài đặt VIP
@@ -487,7 +488,7 @@ watch(
                   rel="noopener noreferrer"
                   class="btn btn-primary btn-sm btn-preview"
                 >
-                  🔗 Xem trang đọc ↗
+                  <i class="fa-solid fa-link" aria-hidden="true"></i> Xem trang đọc <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
                 </a>
               </div>
             </div>
@@ -502,28 +503,28 @@ watch(
               <span class="meta-dot">•</span>
               <span><strong>Đăng bởi:</strong> {{ comic.user?.name || 'Ẩn danh' }} ({{ comic.user?.email || 'N/A' }})</span>
               <span class="meta-dot">•</span>
-              <span><strong>Độ tuổi:</strong> {{ comic.age_rating }}</span>
+              <span><strong>Độ tuổi:</strong> {{ ageRatingLabel(comic.age_rating) }}</span>
             </div>
 
             <!-- Metric Stats Row -->
             <div class="stats-pills-row">
               <div class="stat-pill">
-                <span class="stat-icon">📚</span>
+                <span class="stat-icon"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
                 <span class="stat-value">{{ comic.chapters_count }}</span>
                 <span class="stat-label">Chương</span>
               </div>
               <div class="stat-pill">
-                <span class="stat-icon">👁️</span>
+                <span class="stat-icon"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
                 <span class="stat-value">{{ comic.views_count.toLocaleString() }}</span>
                 <span class="stat-label">Lượt xem</span>
               </div>
               <div class="stat-pill">
-                <span class="stat-icon">❤️</span>
+                <span class="stat-icon"><i class="fa-solid fa-heart" aria-hidden="true"></i></span>
                 <span class="stat-value">{{ comic.follows_count.toLocaleString() }}</span>
                 <span class="stat-label">Theo dõi</span>
               </div>
               <div class="stat-pill">
-                <span class="stat-icon">💎</span>
+                <span class="stat-icon"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
                 <span class="stat-value">{{ comic.purchases_count || 0 }}</span>
                 <span class="stat-label">Lượt mua VIP</span>
               </div>
@@ -541,7 +542,7 @@ watch(
             :aria-selected="activeTab === 'overview'"
             @click="switchTab('overview')"
           >
-            📖 Tổng quan truyện
+            <i class="fa-solid fa-book-open" aria-hidden="true"></i> Tổng quan truyện
           </button>
           <button
             type="button"
@@ -551,7 +552,7 @@ watch(
             :aria-selected="activeTab === 'chapters'"
             @click="switchTab('chapters')"
           >
-            📑 Quản lý chương ({{ totalChapters }})
+            <i class="fa-solid fa-file-lines" aria-hidden="true"></i> Quản lý chương ({{ totalChapters }})
           </button>
         </nav>
 
@@ -566,7 +567,7 @@ watch(
               </p>
 
               <div class="tags-section">
-                <span class="section-subtitle">Thể loại (Genres):</span>
+                <span class="section-subtitle">Thể loại:</span>
                 <div v-if="comic.genres && comic.genres.length > 0" class="chips-wrap">
                   <span v-for="g in comic.genres" :key="g.id" class="genre-chip">{{ g.name }}</span>
                 </div>
@@ -574,7 +575,7 @@ watch(
               </div>
 
               <div class="tags-section" style="margin-top: 16px;">
-                <span class="section-subtitle">Thẻ truyện (Tags):</span>
+                <span class="section-subtitle">Thẻ truyện:</span>
                 <div v-if="comic.tags && comic.tags.length > 0" class="chips-wrap">
                   <span v-for="t in comic.tags" :key="t.id" class="tag-chip">#{{ t.name }}</span>
                 </div>
@@ -593,7 +594,7 @@ watch(
                   <h4 class="creator-name">{{ comic.user?.name || 'Ẩn danh' }}</h4>
                   <p class="creator-email">{{ comic.user?.email || 'N/A' }}</p>
                   <div class="creator-meta-tags">
-                    <span class="badge-tag">Vai trò: {{ comic.user?.role || 'creator' }}</span>
+                    <span class="badge-tag">Vai trò: {{ roleLabel(comic.user?.role || 'creator') }}</span>
                     <span class="badge-tag" :class="comic.user?.is_active ? 'active' : 'locked'">
                       {{ comic.user?.is_active ? 'Đang hoạt động' : 'Tài khoản khóa' }}
                     </span>
@@ -609,7 +610,7 @@ watch(
                 <li>
                   <span class="audit-label">Trạng thái duyệt:</span>
                   <span class="approval-badge" :class="comic.approval_status">
-                    {{ comic.approval_status }}
+                    {{ statusLabel(comic.approval_status) }}
                   </span>
                 </li>
                 <li v-if="comic.approver">
@@ -646,7 +647,7 @@ watch(
                 @keyup.enter="handleChaptersSearch"
               />
               <button type="button" class="btn btn-secondary btn-sm" @click="handleChaptersSearch">
-                🔍 Tìm
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm
               </button>
             </div>
 
@@ -655,18 +656,18 @@ watch(
                 <label class="filter-label">Trạng thái:</label>
                 <select v-model="statusFilter" class="filter-select" @change="handleChaptersSearch">
                   <option value="all">Tất cả</option>
-                  <option value="published">Đã phát hành (Published)</option>
-                  <option value="pending">Chờ duyệt (Pending)</option>
-                  <option value="draft">Bản nháp (Draft)</option>
-                  <option value="rejected">Bị từ chối (Rejected)</option>
+                  <option value="published">Đã phát hành</option>
+                  <option value="pending">Chờ duyệt</option>
+                  <option value="draft">Bản nháp</option>
+                  <option value="rejected">Bị từ chối</option>
                 </select>
               </div>
 
               <div class="filter-item">
                 <label class="filter-label">Sắp xếp:</label>
                 <select v-model="sortOption" class="filter-select" @change="handleChaptersSearch">
-                  <option value="chapter_asc">Số chương: Tăng dần (1 → n)</option>
-                  <option value="chapter_desc">Số chương: Giảm dần (n → 1)</option>
+                  <option value="chapter_asc">Số chương: Tăng dần (1 n)</option>
+                  <option value="chapter_desc">Số chương: Giảm dần (n 1)</option>
                   <option value="created_desc">Ngày tạo: Mới nhất</option>
                   <option value="created_asc">Ngày tạo: Cũ nhất</option>
                 </select>
@@ -686,7 +687,7 @@ watch(
 
           <!-- Error Alert -->
           <div v-if="chaptersErrorMessage" class="alert-error" role="alert">
-            <span>⚠️ {{ chaptersErrorMessage }}</span>
+            <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ chaptersErrorMessage }}</span>
             <button type="button" class="btn btn-sm btn-outline" @click="fetchChapters">Thử lại</button>
           </div>
 
@@ -729,7 +730,7 @@ watch(
                       {{ chap.status === 'published' ? 'Đã phát hành' : chap.status === 'pending' ? 'Chờ duyệt' : chap.status === 'draft' ? 'Bản nháp' : 'Bị từ chối' }}
                     </span>
                     <div v-if="chap.rejection_reason && chap.status === 'rejected'" class="rejection-hint" :title="chap.rejection_reason">
-                      ⚠️ {{ chap.rejection_reason }}
+                      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ chap.rejection_reason }}
                     </div>
                   </td>
                   <td>
@@ -743,7 +744,7 @@ watch(
                         title="Xem trang ảnh và chi tiết chương"
                         @click="openChapterDetailModal(chap.id)"
                       >
-                        👁️ Chi tiết ảnh
+                        <i class="fa-solid fa-eye" aria-hidden="true"></i> Chi tiết ảnh
                       </button>
                       <button
                         type="button"
@@ -751,7 +752,7 @@ watch(
                         title="Cập nhật trạng thái chương"
                         @click="openChapterStatusModal(chap)"
                       >
-                        ⚙️ Đổi trạng thái
+                        <i class="fa-solid fa-gear" aria-hidden="true"></i> Đổi trạng thái
                       </button>
                     </div>
                   </td>
@@ -761,7 +762,7 @@ watch(
 
             <!-- Empty State -->
             <div v-else class="empty-state">
-              <span class="empty-icon">📑</span>
+              <span class="empty-icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
               <h3>Chưa tìm thấy chương nào</h3>
               <p>Bộ truyện chưa có chương nào hoặc không có chương nào khớp với bộ lọc hiện tại.</p>
             </div>
@@ -776,7 +777,7 @@ watch(
                   :disabled="currentPage <= 1 || isLoadingChapters"
                   @click="handlePageChange(currentPage - 1)"
                 >
-                  ← Trước
+                  <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
                 </button>
                 <button
                   type="button"
@@ -784,7 +785,7 @@ watch(
                   :disabled="currentPage >= totalPages || isLoadingChapters"
                   @click="handlePageChange(currentPage + 1)"
                 >
-                  Sau →
+                  Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
                 </button>
               </div>
             </div>
@@ -792,7 +793,7 @@ watch(
         </section>
       </div>
 
-      <!-- MODAL 1: CHAPTER DETAIL (Full Webtoon Gallery Viewer) -->
+      <!-- MODAL 1: CHAPTER DETAIL (Full Gallery Viewer) -->
       <div
         v-if="isChapterDetailModalOpen"
         class="modal-backdrop"
@@ -813,7 +814,7 @@ watch(
 
             <div class="header-controls">
               <span class="image-count-pill">
-                📑 {{ selectedChapter?.images?.length || 0 }} trang ảnh
+                <i class="fa-solid fa-file-lines" aria-hidden="true"></i> {{ selectedChapter?.images?.length || 0 }} trang ảnh
               </span>
 
               <!-- Width mode selector -->
@@ -853,7 +854,7 @@ watch(
                 title="Đóng (ESC)"
                 @click="isChapterDetailModalOpen = false"
               >
-                ✕
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </div>
           </div>
@@ -892,7 +893,7 @@ watch(
                 </div>
               </div>
 
-              <!-- Webtoon Scroll Viewer Strip -->
+              <!-- Scroll Viewer Strip -->
               <div class="webtoon-scroll-viewport webtoon-gallery">
                 <div
                   v-if="selectedChapter.images && selectedChapter.images.length > 0"
@@ -921,7 +922,7 @@ watch(
 
                     <!-- Error Fallback -->
                     <div v-else class="image-load-fallback" role="alert">
-                      <span class="fallback-icon">⚠️</span>
+                      <span class="fallback-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
                       <div class="fallback-text">
                         <strong>Trang {{ img.page_number }}: Không thể hiển thị ảnh</strong>
                         <span class="fallback-path">{{ img.image_path }}</span>
@@ -931,7 +932,7 @@ watch(
                 </div>
 
                 <div v-else class="empty-state">
-                  <span class="empty-icon">🖼️</span>
+                  <span class="empty-icon"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
                   <p>Chương này chưa có hình ảnh nào được tải lên.</p>
                 </div>
               </div>
@@ -941,7 +942,7 @@ watch(
           <!-- Sticky Footer -->
           <div class="modal-footer viewer-footer">
             <span class="viewer-hint text-muted text-xs">
-              💡 Cuộn dọc để duyệt toàn bộ trang ảnh chương truyện với độ phân giải gốc rõ nét.
+              <i class="fa-solid fa-lightbulb" aria-hidden="true"></i> Cuộn dọc để duyệt toàn bộ trang ảnh chương truyện với độ phân giải gốc rõ nét.
             </span>
             <div class="footer-actions">
               <button
@@ -949,7 +950,7 @@ watch(
                 class="btn btn-secondary btn-sm"
                 @click="openChapterStatusFromDetail"
               >
-                ⚙️ Đổi trạng thái chương
+                <i class="fa-solid fa-gear" aria-hidden="true"></i> Đổi trạng thái chương
               </button>
               <button
                 type="button"
@@ -972,17 +973,17 @@ watch(
         <div class="modal-box">
           <div class="modal-header">
             <h3>Cập nhật trạng thái Chương #{{ targetChapter?.chapter_number }}</h3>
-            <button type="button" class="btn-close" @click="isChapterStatusModalOpen = false">✕</button>
+            <button type="button" class="btn-close" @click="isChapterStatusModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
           </div>
           <form @submit.prevent="handleSaveChapterStatus">
             <div class="modal-body">
               <div class="form-group">
                 <label class="form-label">Trạng thái phát hành <span class="req">*</span></label>
                 <select v-model="chapterFormStatus" class="form-select" required>
-                  <option value="published">Đã phát hành (Published)</option>
-                  <option value="pending">Chờ duyệt (Pending)</option>
-                  <option value="draft">Bản nháp (Draft)</option>
-                  <option value="rejected">Từ chối / Gỡ bỏ (Rejected)</option>
+                  <option value="published">Đã phát hành</option>
+                  <option value="pending">Chờ duyệt</option>
+                  <option value="draft">Bản nháp</option>
+                  <option value="rejected">Từ chối / Gỡ bỏ</option>
                 </select>
               </div>
 
@@ -1014,12 +1015,12 @@ watch(
         <div class="modal-box">
           <div class="modal-header">
             <h3>Thiết lập VIP: {{ comic?.title }}</h3>
-            <button type="button" class="btn-close" @click="isVipModalOpen = false">✕</button>
+            <button type="button" class="btn-close" @click="isVipModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
           </div>
           <form @submit.prevent="handleSaveComicVip">
             <div class="modal-body">
               <p class="text-muted" style="margin-bottom: 16px; font-size: 13px">
-                Theo quy tắc <strong>COMIC_PURCHASE_ONLY</strong>, độc giả trả Coin 1 lần ở cấp truyện để đọc vĩnh viễn toàn bộ các chương hiện tại và tương lai.
+                Theo quy tắc <strong>COMIC_PURCHASE_ONLY</strong>, người đọc trả Coin 1 lần ở cấp truyện để đọc vĩnh viễn toàn bộ các chương hiện tại và tương lai.
               </p>
 
               <div class="form-group checkbox-group">
@@ -1058,33 +1059,33 @@ watch(
         <div class="modal-box">
           <div class="modal-header">
             <h3>Điều chỉnh Trạng thái & Duyệt: {{ comic?.title }}</h3>
-            <button type="button" class="btn-close" @click="isComicStatusModalOpen = false">✕</button>
+            <button type="button" class="btn-close" @click="isComicStatusModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
           </div>
           <form @submit.prevent="handleSaveComicStatus">
             <div class="modal-body">
               <div class="form-group">
                 <label class="form-label">Tiến độ xuất bản</label>
                 <select v-model="formComicStatus" class="form-select">
-                  <option value="ongoing">Đang tiến hành (Ongoing)</option>
-                  <option value="completed">Đã hoàn thành (Completed)</option>
-                  <option value="hiatus">Tạm ngưng (Hiatus)</option>
+                  <option value="ongoing">Đang tiến hành</option>
+                  <option value="completed">Đã hoàn thành</option>
+                  <option value="hiatus">Tạm ngưng</option>
                 </select>
               </div>
 
               <div class="form-group" style="margin-top: 12px;">
                 <label class="form-label">Trạng thái duyệt</label>
                 <select v-model="formApprovalStatus" class="form-select">
-                  <option value="approved">Đã duyệt (Approved)</option>
-                  <option value="pending">Chờ duyệt (Pending)</option>
-                  <option value="draft">Bản nháp (Draft)</option>
-                  <option value="rejected">Bị từ chối (Rejected)</option>
+                  <option value="approved">Đã duyệt</option>
+                  <option value="pending">Chờ duyệt</option>
+                  <option value="draft">Bản nháp</option>
+                  <option value="rejected">Bị từ chối</option>
                 </select>
               </div>
 
               <!-- Chapter selection when approving comic (CAI-ADMIN-03) -->
               <div v-if="formApprovalStatus === 'approved'" class="detail-chapters-approval-box">
                 <div class="box-title">Duyệt xuất bản chương cùng truyện (tùy chọn):</div>
-                <div v-if="isLoadingPendingDetailChapters" class="loading-mini">⏳ Đang tải chương chờ duyệt...</div>
+                <div v-if="isLoadingPendingDetailChapters" class="loading-mini"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Đang tải chương chờ duyệt...</div>
                 <div v-else-if="pendingChaptersForDetailStatus.length === 0" class="empty-mini">
                   Không có chương nào đang ở trạng thái chờ duyệt.
                 </div>
@@ -1128,7 +1129,7 @@ watch(
               <div class="form-group checkbox-group" style="margin-top: 14px;">
                 <label class="checkbox-label">
                   <input v-model="formIsFeatured" type="checkbox" />
-                  <span>⭐ Đặt làm truyện <strong>Nổi bật (Featured)</strong> trên trang chủ</span>
+                  <span><i class="fa-solid fa-star" aria-hidden="true"></i> Đặt làm truyện <strong>Nổi bật</strong> trên trang chủ</span>
                 </label>
               </div>
             </div>

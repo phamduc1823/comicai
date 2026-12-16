@@ -86,55 +86,55 @@ function formatRelativeTime(isoString: string | null): string {
 function getItemIcon(item: NotificationItem): string {
   switch (item.type) {
     case 'post_liked':
-      return '❤️'
+      return 'fa-solid fa-heart'
     case 'creator_application_approved':
-      return '✍️'
+      return 'fa-solid fa-pen-nib'
     case 'creator_application_rejected':
-      return '❌'
+      return 'fa-solid fa-circle-xmark'
     case 'creator_application_submitted':
-      return '📝'
+      return 'fa-solid fa-pen'
     case 'report_submitted':
-      return '🚩'
+      return 'fa-solid fa-flag'
     case 'comic_submitted_for_review':
     case 'comic_changes_submitted':
-      return '📚'
+      return 'fa-solid fa-book'
     case 'comic_changes_review_result':
-      return '📚'
+      return 'fa-solid fa-book'
     case 'chapter_submitted_for_review':
-      return '📑'
+      return 'fa-solid fa-file-lines'
     case 'error_feedback_submitted':
-      return '⚠️'
+      return 'fa-solid fa-triangle-exclamation'
     case 'content_violation_warning':
-      return '⚠️'
+      return 'fa-solid fa-triangle-exclamation'
     case 'report_processed':
-      return '📋'
+      return 'fa-solid fa-clipboard'
     case 'wallet_refund':
     case 'coin_payment_submitted':
     case 'coin_payment_approved':
-      return '🪙'
+      return 'fa-solid fa-coins'
     case 'account_status_changed':
-      return '🛡️'
+      return 'fa-solid fa-shield-halved'
     case 'creator_privilege_changed':
-      return '✍️'
+      return 'fa-solid fa-pen-nib'
     case 'user_followed':
-      return '👤'
+      return 'fa-solid fa-user'
     case 'new_chapter_published':
-      return '📖'
+      return 'fa-solid fa-book-open'
     case 'creator_revenue_received':
-      return '🪙'
+      return 'fa-solid fa-coins'
     case 'withdrawal_created':
     case 'withdrawal_cancelled':
     case 'withdrawal_processing':
-      return '🏦'
+      return 'fa-solid fa-building-columns'
     case 'withdrawal_paid':
-      return '💸'
+      return 'fa-solid fa-money-bill-transfer'
     case 'withdrawal_rejected':
     case 'withdrawal_failed':
-      return '❌'
+      return 'fa-solid fa-circle-xmark'
     case 'system_broadcast':
-      return '📢'
+      return 'fa-solid fa-bullhorn'
     default:
-      return '💬'
+      return 'fa-solid fa-comment'
   }
 }
 
@@ -405,19 +405,7 @@ function handleLoadMore() {
       title="Thông báo"
       @click.stop="togglePanel"
     >
-      <svg
-        class="bell-icon"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-      </svg>
+      <i class="fa-solid fa-bell bell-icon" aria-hidden="true"></i>
 
       <span
         v-if="notificationStore.unreadCount > 0"
@@ -485,7 +473,7 @@ function handleLoadMore() {
           class="panel-state panel-error"
           role="alert"
         >
-          <div class="state-icon" aria-hidden="true">⚠️</div>
+          <div class="state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></div>
           <p class="state-text">{{ notificationStore.error }}</p>
           <button type="button" class="btn-retry" @click="handleRetry">
             Thử lại
@@ -497,7 +485,7 @@ function handleLoadMore() {
           v-else-if="notificationStore.items.length === 0"
           class="panel-state panel-empty"
         >
-          <div class="state-icon" aria-hidden="true">🔔</div>
+          <div class="state-icon" aria-hidden="true"><i class="fa-solid fa-bell" aria-hidden="true"></i></div>
           <p class="state-title">Chưa có thông báo nào</p>
           <p class="state-subtitle">
             Khi có tin nhắn mới hoặc người khác thích bài viết của bạn, thông báo sẽ xuất hiện tại đây.
@@ -535,7 +523,7 @@ function handleLoadMore() {
                   }"
                   aria-hidden="true"
                 >
-                  {{ getItemIcon(item) }}
+                  <i :class="getItemIcon(item)" aria-hidden="true"></i>
                 </span>
               </div>
 
@@ -602,6 +590,9 @@ function handleLoadMore() {
 
 .bell-icon {
   width: 18px;
+  font-size: 16px;
+  line-height: 18px;
+  text-align: center;
   height: 18px;
 }
 

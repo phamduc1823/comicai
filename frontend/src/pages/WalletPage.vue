@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { transactionLabel, transactionDescription } from '@/utils/labels'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
@@ -164,7 +165,10 @@ function handleViewOrder(order: CoinPaymentOrder) {
   isQrModalOpen.value = true
 }
 
-function formatTransactionType(type: TransactionType): { label: string; isCredit: boolean } {
+function formatTransactionType(
+  type: TransactionType,
+  tx?: { reference_type?: string | null; description?: string }
+): { label: string; isCredit: boolean } {
   switch (type) {
     case 'welcome_bonus':
       return { label: 'Thưởng chào mừng', isCredit: true }
@@ -180,11 +184,16 @@ function formatTransactionType(type: TransactionType): { label: string; isCredit
     case 'bank_transfer_topup':
       return { label: 'Nạp Coin QR', isCredit: true }
     case 'creator_revenue':
-      return { label: 'Doanh thu tác giả', isCredit: true }
+      return { label: 'Doanh thu sáng tác', isCredit: true }
     case 'creator_clawback':
       return { label: 'Thu hồi doanh thu', isCredit: false }
+    case 'ai_usage_debit':
+      return { label: tx?.reference_type === 'ai_post_request' ? 'AI hỗ trợ viết bài' : tx?.reference_type === 'ai_search' ? 'Tìm kiếm bằng AI' : 'Chat với AI', isCredit: false }
+    case 'ai_usage_refund':
+      // A refund references its debit, so the feature is named in the description.
+      return { label: tx?.description?.includes('AI hỗ trợ viết bài') ? 'Hoàn Coin viết bài AI' : 'Hoàn Coin chat AI', isCredit: true }
     default:
-      return { label: type, isCredit: false }
+      return { label: transactionLabel(type), isCredit: false }
   }
 }
 
@@ -230,7 +239,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
     <section class="wallet-summary-card" aria-label="Số dư ví hiện tại">
       <div class="summary-left">
         <div class="summary-icon-wrap" aria-hidden="true">
-          <span class="summary-icon">🪙</span>
+          <span class="summary-icon"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
         </div>
         <div class="summary-info">
           <span class="summary-label">Số dư Coin khả dụng</span>
@@ -250,7 +259,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
           class="btn-view-rate"
           @click="isRateModalOpen = true"
         >
-          <span class="btn-icon" aria-hidden="true">ℹ️</span>
+          <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
           <span>Xem bảng quy đổi Coin</span>
         </button>
       </div>
@@ -289,7 +298,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
           <span v-if="pkg.badge" class="package-badge">{{ pkg.badge }}</span>
 
           <div class="package-coin-row">
-            <span class="coin-icon" aria-hidden="true">🪙</span>
+            <span class="coin-icon" aria-hidden="true"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
             <span class="coin-number">{{ pkg.coins }}</span>
             <span class="coin-unit">Coin</span>
           </div>
@@ -314,7 +323,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
       <div class="bank-qr-payment-card">
         <div class="bank-qr-method-info">
           <div class="bank-qr-logo-box" aria-hidden="true">
-            <span class="bank-qr-logo-icon">🏦</span>
+            <span class="bank-qr-logo-icon"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
           </div>
           <div class="bank-qr-text-wrap">
             <h3 class="bank-qr-method-name">Chuyển khoản Ngân hàng qua QR</h3>
@@ -344,13 +353,13 @@ function formatOrderStatus(status: string): { label: string; class: string } {
             @click="handleOpenPolicyModal"
           >
             <span>Xác nhận thanh toán qua QR chuyển khoản</span>
-            <span class="btn-arrow" aria-hidden="true">→</span>
+            <span class="btn-arrow" aria-hidden="true"><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></span>
           </button>
         </div>
 
         <!-- Payment Error Notice if any -->
         <div v-if="orderCreationError" class="payment-error-alert" role="alert">
-          <span class="alert-icon" aria-hidden="true">⚠️</span>
+          <span class="alert-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
           <span class="alert-text">{{ orderCreationError }}</span>
           <button
             type="button"
@@ -358,7 +367,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
             aria-label="Đóng thông báo"
             @click="orderCreationError = null"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -399,7 +408,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
             aria-label="Đóng modal"
             @click="isRateModalOpen = false"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -429,7 +438,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
                   :key="'rate-' + pkg.id"
                   :class="{ 'highlight-row': pkg.id === selectedPackageId }"
                 >
-                  <td class="font-semibold">🪙 {{ pkg.coins }} Coin</td>
+                  <td class="font-semibold"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ pkg.coins }} Coin</td>
                   <td class="text-right text-muted">{{ formatVND(pkg.original_price) }}</td>
                   <td class="text-center">
                     <span
@@ -447,11 +456,11 @@ function formatOrderStatus(status: string): { label: string; class: string } {
 
           <div class="modal-benefits-note">
             <p class="benefit-item">
-              <span class="benefit-bullet" aria-hidden="true">✓</span>
+              <span class="benefit-bullet" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
               <span><strong>Sở hữu vĩnh viễn:</strong> Chỉ cần thanh toán Coin 1 lần để sở hữu toàn bộ các chương hiện tại và tất cả các chương mới phát hành sau này của truyện VIP.</span>
             </p>
             <p class="benefit-item">
-              <span class="benefit-bullet" aria-hidden="true">✓</span>
+              <span class="benefit-bullet" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
               <span><strong>Ủng hộ tác giả:</strong> 70% doanh thu truyện VIP được phân phối trực tiếp đến ví của tác giả sáng tác.</span>
             </p>
           </div>
@@ -485,7 +494,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
           :disabled="isLoadingOrders"
           @click="loadPaymentOrders(ordersPage)"
         >
-          <span class="refresh-icon" :class="{ 'is-spinning': isLoadingOrders }">🔄</span>
+          <span class="refresh-icon" :class="{ 'is-spinning': isLoadingOrders }"><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i></span>
           <span>Làm mới</span>
         </button>
       </div>
@@ -498,7 +507,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
 
       <!-- Error State -->
       <div v-else-if="ordersError" class="transactions-error" role="alert">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <p>{{ ordersError }}</p>
         <button type="button" class="btn-retry" @click="loadPaymentOrders(ordersPage)">
           Thử lại
@@ -507,7 +516,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
 
       <!-- Empty State -->
       <div v-else-if="paymentOrders.length === 0" class="transactions-empty">
-        <span class="empty-icon" aria-hidden="true">💳</span>
+        <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-credit-card" aria-hidden="true"></i></span>
         <h3 class="empty-title">Chưa có đơn nạp Coin nào</h3>
         <p class="empty-desc">
           Các đơn hàng nạp Coin qua chuyển khoản ngân hàng sẽ được lưu vết và hiển thị chi tiết tại đây.
@@ -533,7 +542,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
                 <strong class="order-code-badge font-mono">#{{ order.order_code }}</strong>
               </td>
               <td class="col-package">
-                <span class="package-coins-text">🪙 {{ order.coin_amount }} Coin</span>
+                <span class="package-coins-text"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ order.coin_amount }} Coin</span>
               </td>
               <td class="col-amount text-right">
                 <strong class="order-amount-text">{{ formatVND(order.payment_amount) }}</strong>
@@ -621,7 +630,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
 
       <!-- Error State -->
       <div v-else-if="walletStore.transactionsError" class="transactions-error" role="alert">
-        <span class="error-icon" aria-hidden="true">⚠️</span>
+        <span class="error-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <p>{{ walletStore.transactionsError }}</p>
         <button type="button" class="btn-retry" @click="loadTransactions(currentPage)">
           Thử lại
@@ -630,7 +639,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
 
       <!-- Empty State -->
       <div v-else-if="walletStore.transactions.length === 0" class="transactions-empty">
-        <span class="empty-icon" aria-hidden="true">📭</span>
+        <span class="empty-icon" aria-hidden="true"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
         <h3 class="empty-title">Chưa có giao dịch nào</h3>
         <p class="empty-desc">
           {{ selectedType ? 'Không tìm thấy giao dịch thuộc loại này.' : 'Các biến động số dư Coin (thưởng, mở khóa VIP, hoàn tiền) sẽ xuất hiện tại đây.' }}
@@ -657,22 +666,22 @@ function formatOrderStatus(status: string): { label: string; class: string } {
                   class="tx-type-tag"
                   :class="'type-' + tx.type"
                 >
-                  {{ formatTransactionType(tx.type).label }}
+                  {{ formatTransactionType(tx.type, tx).label }}
                 </span>
               </td>
               <td class="col-amount text-right">
                 <span
                   class="amount-value"
-                  :class="formatTransactionType(tx.type).isCredit ? 'amount-credit' : 'amount-debit'"
+                  :class="formatTransactionType(tx.type, tx).isCredit ? 'amount-credit' : 'amount-debit'"
                 >
-                  {{ formatTransactionType(tx.type).isCredit ? '+' : '-' }}{{ tx.amount }} Coin
+                  {{ formatTransactionType(tx.type, tx).isCredit ? '+' : '-' }}{{ tx.amount }} Coin
                 </span>
               </td>
               <td class="col-balance text-right">
                 <span class="balance-after">{{ tx.balance_after }} Coin</span>
               </td>
               <td class="col-desc">
-                <span class="desc-text" :title="tx.description">{{ tx.description }}</span>
+                <span class="desc-text" :title="tx.description">{{ transactionDescription(tx.description) }}</span>
               </td>
             </tr>
           </tbody>

@@ -25,7 +25,7 @@ const pendingTotalVnd = computed(
   <section class="balance-cards-section" aria-label="Tổng quan số dư ví và rút tiền">
     <div v-if="error" class="section-error-box" role="alert">
       <div class="error-content">
-        <span aria-hidden="true">⚠️</span>
+        <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ error }}</span>
       </div>
       <button type="button" class="btn-retry" :disabled="isLoading" @click="emit('retry')">
@@ -46,7 +46,7 @@ const pendingTotalVnd = computed(
       <article class="metric-card highlight-card">
         <div class="card-header">
           <span class="card-label">Coin có thể rút</span>
-          <span class="card-badge coin-badge" aria-hidden="true">🪙</span>
+          <span class="card-badge coin-badge" aria-hidden="true"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
         </div>
         <div class="card-value coin-value">
           {{ formatCoin(balance?.withdrawable_balance_coins) }} <span class="unit">Coin</span>
@@ -60,7 +60,7 @@ const pendingTotalVnd = computed(
       <article class="metric-card">
         <div class="card-header">
           <span class="card-label">Số dư ví hiện tại</span>
-          <span class="card-badge" aria-hidden="true">👛</span>
+          <span class="card-badge" aria-hidden="true"><i class="fa-solid fa-wallet" aria-hidden="true"></i></span>
         </div>
         <div class="card-value">
           <span class="coin-accent">{{ formatCoin(balance?.wallet_balance_coins) }}</span>
@@ -75,7 +75,7 @@ const pendingTotalVnd = computed(
       <article class="metric-card">
         <div class="card-header">
           <span class="card-label">Đang chờ xử lý</span>
-          <span class="card-badge" aria-hidden="true">⏳</span>
+          <span class="card-badge" aria-hidden="true"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
         </div>
         <div class="card-value">
           {{ formatCoin(pendingTotalCoins) }} <span class="unit">Coin</span>
@@ -89,7 +89,7 @@ const pendingTotalVnd = computed(
       <article class="metric-card">
         <div class="card-header">
           <span class="card-label">Đã rút thành công</span>
-          <span class="card-badge success-badge" aria-hidden="true">✓</span>
+          <span class="card-badge success-badge" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         </div>
         <div class="card-value success-value">
           {{ formatVnd(balance?.total_paid_vnd) }}
@@ -105,8 +105,8 @@ const pendingTotalVnd = computed(
         :class="{ 'debt-alert-card': (balance?.debt_balance_coins ?? 0) > 0 }"
       >
         <div class="card-header">
-          <span class="card-label">Công nợ Creator</span>
-          <span class="card-badge" aria-hidden="true">⚖️</span>
+          <span class="card-label">Công nợ người sáng tác</span>
+          <span class="card-badge" aria-hidden="true"><i class="fa-solid fa-scale-balanced" aria-hidden="true"></i></span>
         </div>
         <div
           class="card-value"

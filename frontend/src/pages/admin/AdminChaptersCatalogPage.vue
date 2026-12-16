@@ -112,14 +112,14 @@ onMounted(() => {
     <div class="admin-chapters-catalog-page">
     <!-- Toast -->
     <div v-if="toastMessage" class="toast-wrapper" :class="toastMessage.type" role="status">
-      <span class="toast-icon">{{ toastMessage.type === 'success' ? '✅' : '⚠️' }}</span>
+      <span class="toast-icon"><i :class="toastMessage.type === 'success' ? 'fa-solid fa-circle-check' : 'fa-solid fa-triangle-exclamation'" aria-hidden="true"></i></span>
       <span class="toast-text">{{ toastMessage.text }}</span>
     </div>
 
     <!-- Header -->
     <header class="page-header">
       <div>
-        <h1 class="page-title">Kho Chương Webtoon (All Chapters Catalog)</h1>
+        <h1 class="page-title">Kho Chương</h1>
         <p class="page-subtitle">Quản lý toàn bộ danh mục chương, hỗ trợ gỡ bỏ hoặc điều chỉnh trạng thái khi có tranh chấp bản quyền ({{ totalChapters }} chương).</p>
       </div>
     </header>
@@ -134,24 +134,24 @@ onMounted(() => {
           placeholder="Tìm theo số chương, tiêu đề..."
           @keyup.enter="handleSearch"
         />
-        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch">🔍 Tìm</button>
+        <button type="button" class="btn btn-secondary btn-sm" @click="handleSearch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i> Tìm</button>
       </div>
 
       <div class="filter-group">
         <label class="filter-label">Trạng thái:</label>
         <select v-model="statusFilter" class="filter-select" @change="handleSearch">
           <option value="all">Tất cả trạng thái</option>
-          <option value="published">Đã phát hành (Published)</option>
-          <option value="pending">Chờ duyệt (Pending)</option>
-          <option value="draft">Bản nháp (Draft)</option>
-          <option value="rejected">Bị từ chối / Gỡ bỏ (Rejected)</option>
+          <option value="published">Đã phát hành</option>
+          <option value="pending">Chờ duyệt</option>
+          <option value="draft">Bản nháp</option>
+          <option value="rejected">Bị từ chối / Gỡ bỏ</option>
         </select>
       </div>
     </div>
 
     <!-- Error Alert -->
     <div v-if="errorMessage" class="alert-error" role="alert">
-      <span>⚠️ {{ errorMessage }}</span>
+      <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ errorMessage }}</span>
       <button type="button" class="btn btn-sm btn-outline" @click="fetchChapters">Thử lại</button>
     </div>
 
@@ -207,7 +207,7 @@ onMounted(() => {
                 title="Điều chỉnh trạng thái chương"
                 @click="openStatusModal(ch)"
               >
-                ⚙️
+                <i class="fa-solid fa-gear" aria-hidden="true"></i>
               </button>
             </td>
           </tr>
@@ -215,7 +215,7 @@ onMounted(() => {
       </table>
 
       <div v-else class="empty-state">
-        <span class="empty-icon">📑</span>
+        <span class="empty-icon"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
         <h3>Không tìm thấy chương nào</h3>
         <p>Thử điều chỉnh từ khóa tìm kiếm hoặc lọc theo trạng thái khác.</p>
       </div>
@@ -230,7 +230,7 @@ onMounted(() => {
             :disabled="currentPage <= 1"
             @click="handlePageChange(currentPage - 1)"
           >
-            ← Trước
+            <i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Trước
           </button>
           <button
             type="button"
@@ -238,7 +238,7 @@ onMounted(() => {
             :disabled="currentPage >= totalPages"
             @click="handlePageChange(currentPage + 1)"
           >
-            Sau →
+            Sau <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
           </button>
         </div>
       </div>
@@ -249,7 +249,7 @@ onMounted(() => {
       <div class="modal-box">
         <div class="modal-header">
           <h3>Điều chỉnh trạng thái Chương {{ targetChapter?.chapter_number }}</h3>
-          <button type="button" class="btn-close" @click="isStatusModalOpen = false">✕</button>
+          <button type="button" class="btn-close" @click="isStatusModalOpen = false"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
         <form @submit.prevent="handleSaveStatus">
           <div class="modal-body">
@@ -260,10 +260,10 @@ onMounted(() => {
             <div class="form-group">
               <label class="form-label">Trạng thái chương</label>
               <select v-model="formStatus" class="form-input">
-                <option value="published">Đã phát hành (Published - Độc giả có thể đọc)</option>
-                <option value="pending">Chờ kiểm duyệt (Pending)</option>
-                <option value="draft">Bản nháp (Draft - Ẩn khỏi độc giả)</option>
-                <option value="rejected">Gỡ bỏ / Từ chối (Rejected - Do vi phạm quy chuẩn)</option>
+                <option value="published">Đã phát hành (Người đọc có thể đọc)</option>
+                <option value="pending">Chờ kiểm duyệt</option>
+                <option value="draft">Bản nháp (Ẩn khỏi người đọc)</option>
+                <option value="rejected">Gỡ bỏ / Từ chối (Do vi phạm quy chuẩn)</option>
               </select>
             </div>
 

@@ -229,7 +229,7 @@ function handleConfirmDelete() {
               class="role-badge role-badge--creator"
               title="Tác giả truyện"
             >
-              Tác giả ✍️
+              Tác giả
             </span>
 
             <!-- Relative Time -->
@@ -259,7 +259,7 @@ function handleConfirmDelete() {
             :aria-label="comment.is_liked ? 'Bỏ thích bình luận' : 'Thích bình luận'"
             @click="handleLike"
           >
-            <span class="action-icon" aria-hidden="true">{{ comment.is_liked ? '❤️' : '🤍' }}</span>
+            <span class="action-icon" aria-hidden="true"><i :class="comment.is_liked ? 'fa-solid fa-heart' : 'fa-regular fa-heart'" aria-hidden="true"></i></span>
             <span v-if="comment.likes_count > 0" class="action-count">{{ comment.likes_count }}</span>
             <span class="action-label">Thích</span>
           </button>
@@ -273,7 +273,7 @@ function handleConfirmDelete() {
             :aria-label="`Trả lời bình luận của ${comment.user.name}`"
             @click="handleReply"
           >
-            <span class="action-icon" aria-hidden="true">💬</span>
+            <span class="action-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
             <span class="action-label">Trả lời</span>
           </button>
 
@@ -288,7 +288,7 @@ function handleConfirmDelete() {
               :aria-label="isReply ? 'Xóa phản hồi này' : 'Xóa bình luận này'"
               @click="isConfirmDeleteOpen = true"
             >
-              <span class="action-icon" aria-hidden="true">🗑️</span>
+              <span class="action-icon" aria-hidden="true"><i class="fa-solid fa-trash-can" aria-hidden="true"></i></span>
               <span class="action-label">Xóa</span>
             </button>
           </template>
@@ -303,7 +303,7 @@ function handleConfirmDelete() {
               :aria-label="`Báo cáo bình luận của ${comment.user.name}`"
               @click="isReportModalOpen = true"
             >
-              <span class="action-icon" aria-hidden="true">🚩</span>
+              <span class="action-icon" aria-hidden="true"><i class="fa-solid fa-flag" aria-hidden="true"></i></span>
               <span class="action-label">Báo cáo</span>
             </button>
           </template>
@@ -344,7 +344,7 @@ function handleConfirmDelete() {
           :aria-expanded="isExpanded"
           @click="isExpanded = !isExpanded"
         >
-          <span class="toggle-icon" aria-hidden="true">{{ isExpanded ? '▲' : '▼' }}</span>
+          <span class="toggle-icon" aria-hidden="true"><i :class="isExpanded ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" aria-hidden="true"></i></span>
           <span>
             {{ isExpanded ? 'Thu gọn phản hồi' : `Xem thêm ${remainingRepliesCount} phản hồi` }}
           </span>

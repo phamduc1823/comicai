@@ -77,7 +77,7 @@ onMounted(() => {
     <section class="ranking-card" aria-labelledby="top-liked-heading">
       <div class="ranking-header">
         <div class="ranking-title-group">
-          <span class="ranking-icon" aria-hidden="true">🔥</span>
+          <span class="ranking-icon" aria-hidden="true"><i class="fa-solid fa-fire" aria-hidden="true"></i></span>
           <h2 id="top-liked-heading" class="ranking-title">Top Yêu Thích Tuần</h2>
         </div>
         <span class="ranking-badge-sub">7 ngày qua</span>
@@ -140,7 +140,7 @@ onMounted(() => {
 
             <div class="interaction-meta">
               <span class="interaction-pill liked">
-                <span class="pill-icon" aria-hidden="true">❤️</span>
+                <span class="pill-icon" aria-hidden="true"><i class="fa-solid fa-heart" aria-hidden="true"></i></span>
                 <span class="pill-count">{{ post.weekly_count }} lượt thích tuần này</span>
               </span>
             </div>
@@ -153,7 +153,7 @@ onMounted(() => {
     <section class="ranking-card" aria-labelledby="top-commented-heading">
       <div class="ranking-header">
         <div class="ranking-title-group">
-          <span class="ranking-icon" aria-hidden="true">💬</span>
+          <span class="ranking-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
           <h2 id="top-commented-heading" class="ranking-title">Top Bình Luận Tuần</h2>
         </div>
         <span class="ranking-badge-sub">7 ngày qua</span>
@@ -216,7 +216,7 @@ onMounted(() => {
 
             <div class="interaction-meta">
               <span class="interaction-pill commented">
-                <span class="pill-icon" aria-hidden="true">💬</span>
+                <span class="pill-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
                 <span class="pill-count">{{ post.weekly_count }} bình luận tuần này</span>
               </span>
             </div>

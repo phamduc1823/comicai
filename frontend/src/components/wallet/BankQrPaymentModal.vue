@@ -178,18 +178,18 @@ function formatStatus(status: string): { label: string; class: string } {
           aria-label="Đóng"
           @click="emit('close')"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </div>
 
       <!-- Action Notices -->
       <div v-if="actionSuccess" class="alert-box alert-success" role="status">
-        <span class="alert-icon">✓</span>
+        <span class="alert-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
         <span>{{ actionSuccess }}</span>
       </div>
 
       <div v-if="actionError" class="alert-box alert-error" role="alert">
-        <span class="alert-icon">⚠️</span>
+        <span class="alert-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <span>{{ actionError }}</span>
       </div>
 
@@ -210,7 +210,7 @@ function formatStatus(status: string): { label: string; class: string } {
 
             <!-- Overlay if expired -->
             <div v-if="isExpired && order.status !== 'paid'" class="qr-expired-overlay">
-              <span class="expired-icon">⏳</span>
+              <span class="expired-icon"><i class="fa-solid fa-hourglass-half" aria-hidden="true"></i></span>
               <span class="expired-title">Mã QR đã hết hạn</span>
               <span class="expired-hint">Nếu bạn đã chuyển khoản, giao dịch vẫn sẽ được xử lý.</span>
             </div>
@@ -239,7 +239,7 @@ function formatStatus(status: string): { label: string; class: string } {
           <div class="overview-box">
             <div class="overview-item">
               <span class="item-label">Gói Coin nạp</span>
-              <strong class="item-val font-accent">🪙 {{ order.coin_amount }} Coin</strong>
+              <strong class="item-val font-accent"><i class="fa-solid fa-coins" aria-hidden="true"></i> {{ order.coin_amount }} Coin</strong>
             </div>
             <div class="overview-item">
               <span class="item-label">Số tiền cần chuyển</span>
@@ -276,7 +276,7 @@ function formatStatus(status: string): { label: string; class: string } {
                   :class="{ 'copied': copiedField === 'account_number' }"
                   @click="copyToClipboard(order.bank_account_number, 'account_number')"
                 >
-                  {{ copiedField === 'account_number' ? '✓ Đã chép' : 'Sao chép' }}
+                  <template v-if="copiedField === 'account_number'"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã chép</template><template v-else>Sao chép</template>
                 </button>
               </div>
             </div>
@@ -292,7 +292,7 @@ function formatStatus(status: string): { label: string; class: string } {
                   :class="{ 'copied': copiedField === 'amount' }"
                   @click="copyToClipboard(String(order.payment_amount), 'amount')"
                 >
-                  {{ copiedField === 'amount' ? '✓ Đã chép' : 'Sao chép' }}
+                  <template v-if="copiedField === 'amount'"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã chép</template><template v-else>Sao chép</template>
                 </button>
               </div>
             </div>
@@ -311,7 +311,7 @@ function formatStatus(status: string): { label: string; class: string } {
                   :class="{ 'copied': copiedField === 'transfer_content' }"
                   @click="copyToClipboard(order.transfer_content, 'transfer_content')"
                 >
-                  {{ copiedField === 'transfer_content' ? '✓ Đã sao chép' : 'Sao chép nội dung' }}
+                  <template v-if="copiedField === 'transfer_content'"><i class="fa-solid fa-check" aria-hidden="true"></i> Đã sao chép</template><template v-else>Sao chép nội dung</template>
                 </button>
               </div>
             </div>
@@ -319,7 +319,7 @@ function formatStatus(status: string): { label: string; class: string } {
 
           <!-- Bottom Instruction Note -->
           <div class="notice-card">
-            <span class="notice-icon" aria-hidden="true">ℹ️</span>
+            <span class="notice-icon" aria-hidden="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
             <p class="notice-text">
               Sau khi chuyển khoản thành công, giao dịch sẽ được xử lý. Coin sẽ được cộng vào ví trong thời gian tối đa <strong>24 giờ</strong>.
             </p>
@@ -363,14 +363,14 @@ function formatStatus(status: string): { label: string; class: string } {
             v-else-if="order.status === 'awaiting_verification'"
             class="awaiting-label"
           >
-            ⏳ Giao dịch đang được xử lý
+            <i class="fa-solid fa-hourglass-half" aria-hidden="true"></i> Giao dịch đang được xử lý
           </span>
 
           <span
             v-else-if="order.status === 'paid'"
             class="paid-label"
           >
-            ✓ Đã xác nhận & cộng {{ order.coin_amount }} Coin
+            <i class="fa-solid fa-check" aria-hidden="true"></i> Đã xác nhận & cộng {{ order.coin_amount }} Coin
           </span>
         </div>
       </div>

@@ -228,7 +228,7 @@ async function handleRejectRequest() {
         <!-- Message Request Action Banner -->
         <div v-if="chatStore.activeConversation?.is_pending_request" class="message-request-banner" role="alert">
           <div class="banner-text-group">
-            <span class="banner-icon" aria-hidden="true">📬</span>
+            <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
             <div class="banner-desc">
               <strong>Tin nhắn chờ:</strong> Người này muốn gửi tin nhắn cho bạn. Chấp nhận để tiếp tục trò chuyện hoặc từ chối để xóa tin nhắn chờ này.
             </div>

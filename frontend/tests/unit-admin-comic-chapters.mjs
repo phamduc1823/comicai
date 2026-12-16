@@ -49,7 +49,7 @@ describe('Admin Comic & Chapter Management Frontend Suite', () => {
   it('5. AdminComicsCatalogPage implements creator filter and navigation to comic detail', () => {
     const catalogFile = fs.readFileSync(path.join(projectRoot, 'src/pages/admin/AdminComicsCatalogPage.vue'), 'utf8')
     assert.match(catalogFile, /creatorQuery/, 'Must have creatorQuery filter state')
-    assert.match(catalogFile, /Lọc theo Creator/, 'Must have placeholder or label for creator filter')
+    assert.match(catalogFile, /Lọc theo người sáng tác/, 'Must have placeholder or label for creator filter')
     assert.match(catalogFile, /to="['"]\/admin\/comics\/['"]\s*\+\s*c\.id/, 'Must link directly to /admin/comics/:id')
     assert.match(catalogFile, /formatDate/, 'Must format dates properly')
   })

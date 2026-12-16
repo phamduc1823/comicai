@@ -58,7 +58,7 @@ async function fetchCreators() {
     lastPage.value = res.meta.last_page
     totalItems.value = res.meta.total
   } catch (err: unknown) {
-    errorMessage.value = getErrorMessage(err, 'Không thể tải danh sách Creator.')
+    errorMessage.value = getErrorMessage(err, 'Không thể tải danh sách người sáng tác.')
   } finally {
     isLoading.value = false
   }
@@ -89,7 +89,7 @@ async function handleExport() {
       status: statusFilter.value !== 'all' ? statusFilter.value : undefined,
       q: searchQuery.value.trim() || undefined,
     })
-    showToast('Xuất danh sách Creator ra Excel thành công!')
+    showToast('Xuất danh sách người sáng tác ra Excel thành công!')
   } catch (err: unknown) {
     errorMessage.value = getErrorMessage(err, 'Không thể xuất file Excel.')
   } finally {
@@ -126,7 +126,7 @@ watch(perPage, () => {
       <!-- Toast Notification -->
       <Transition name="fade">
         <div v-if="successToast" class="admin-toast success" role="status">
-          <span class="toast-icon">✓</span>
+          <span class="toast-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
           <span>{{ successToast }}</span>
         </div>
       </Transition>
@@ -134,7 +134,7 @@ watch(perPage, () => {
       <!-- Page Header -->
       <header class="page-header">
         <div class="header-left">
-          <h1 class="page-title">Quản lý Creator</h1>
+          <h1 class="page-title">Quản lý người sáng tác</h1>
           <p class="page-subtitle">
             Danh sách tất cả tác giả truyện tranh trên nền tảng, quản lý trạng thái hoạt động và thu hồi/cấp phép quyền.
           </p>
@@ -148,7 +148,7 @@ watch(perPage, () => {
             title="Xuất toàn bộ danh sách phù hợp bộ lọc ra file Excel"
           >
             <span v-if="isExporting" class="spinner-small" aria-hidden="true"></span>
-            <span v-else class="btn-icon">📊</span>
+            <span v-else class="btn-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
             <span>{{ isExporting ? 'Đang xuất Excel...' : 'Xuất Excel (.xlsx)' }}</span>
           </button>
         </div>
@@ -164,7 +164,7 @@ watch(perPage, () => {
           :aria-selected="statusFilter === 'all'"
           @click="setStatusFilter('all')"
         >
-          <span class="tab-label">Tất cả Creator</span>
+          <span class="tab-label">Tất cả người sáng tác</span>
           <span class="tab-count count-all">{{ stats.all }}</span>
         </button>
 
@@ -196,12 +196,12 @@ watch(perPage, () => {
       <!-- Filters & Search Toolbar -->
       <div class="toolbar-card">
         <form class="search-box" @submit.prevent="handleSearch">
-          <span class="search-icon" aria-hidden="true">🔍</span>
+          <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
           <input
             v-model="searchQuery"
             type="text"
             class="search-input"
-            placeholder="Tìm theo bút danh, tên tài khoản, email, mã Creator (CR-xxxxxx)..."
+            placeholder="Tìm theo bút danh, tên tài khoản, email, mã người sáng tác (CR-xxxxxx)..."
             aria-label="Tìm kiếm creator"
           />
           <button
@@ -211,7 +211,7 @@ watch(perPage, () => {
             aria-label="Xóa tìm kiếm"
             @click="searchQuery = ''; handleSearch()"
           >
-            ✕
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
           </button>
           <button type="submit" class="btn-search">Tìm kiếm</button>
         </form>
@@ -230,7 +230,7 @@ watch(perPage, () => {
 
       <!-- Error State -->
       <div v-if="errorMessage" class="error-banner" role="alert">
-        <span class="error-icon">⚠️</span>
+        <span class="error-icon"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <div class="error-content">
           <div class="error-text">{{ errorMessage }}</div>
           <button type="button" class="btn-retry" @click="fetchCreators">Thử lại</button>
@@ -242,15 +242,15 @@ watch(perPage, () => {
         <!-- Loading Indicator -->
         <div v-if="isLoading" class="table-loading">
           <div class="spinner"></div>
-          <p>Đang tải danh sách Creator...</p>
+          <p>Đang tải danh sách người sáng tác...</p>
         </div>
 
         <!-- Empty State -->
         <div v-else-if="creators.length === 0" class="table-empty">
-          <div class="empty-icon">🎨</div>
-          <h2 class="empty-title">Không tìm thấy Creator nào</h2>
+          <div class="empty-icon"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></div>
+          <h2 class="empty-title">Không tìm thấy người sáng tác nào</h2>
           <p class="empty-desc">
-            Không có Creator nào khớp với bộ lọc hoặc từ khóa tìm kiếm hiện tại.
+            Không có người sáng tác nào khớp với bộ lọc hoặc từ khóa tìm kiếm hiện tại.
           </p>
           <button
             v-if="searchQuery || statusFilter !== 'all'"
@@ -264,10 +264,10 @@ watch(perPage, () => {
 
         <!-- Table View -->
         <div v-else class="table-responsive">
-          <table class="data-table" aria-label="Bảng danh sách Creator">
+          <table class="data-table" aria-label="Bảng danh sách người sáng tác">
             <thead>
               <tr>
-                <th scope="col" class="th-code">Mã Creator</th>
+                <th scope="col" class="th-code">Mã người sáng tác</th>
                 <th scope="col" class="th-user">Tác giả</th>
                 <th scope="col" class="th-penname">Bút danh</th>
                 <th scope="col" class="th-comics">Số truyện</th>
@@ -318,7 +318,7 @@ watch(perPage, () => {
                 <!-- Pen Name -->
                 <td class="td-penname">
                   <span class="pen-name-badge">
-                    <span class="pen-icon">✍️</span>
+                    <span class="pen-icon"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
                     <strong>{{ creator.pen_name }}</strong>
                   </span>
                 </td>
@@ -326,7 +326,7 @@ watch(perPage, () => {
                 <!-- Comics Count -->
                 <td class="td-comics">
                   <span class="comics-count-badge" :title="`${creator.comics_count || 0} truyện`">
-                    📚 {{ creator.comics_count ?? 0 }}
+                    <i class="fa-solid fa-book" aria-hidden="true"></i> {{ creator.comics_count ?? 0 }}
                   </span>
                 </td>
 
@@ -376,7 +376,7 @@ watch(perPage, () => {
         <div v-if="lastPage > 1" class="table-pagination">
           <div class="pagination-info">
             Trang <strong>{{ currentPage }}</strong> / <strong>{{ lastPage }}</strong>
-            (Tổng cộng <strong>{{ totalItems }}</strong> Creator)
+            (Tổng cộng <strong>{{ totalItems }}</strong> người sáng tác)
           </div>
           <div class="pagination-buttons">
             <button

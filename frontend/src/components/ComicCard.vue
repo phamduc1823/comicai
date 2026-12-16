@@ -108,7 +108,7 @@ const badgeConfig = computed(() => {
   if (type === 'clue') {
     return {
       className: 'badge-clue',
-      icon: '🎯',
+      icon: 'fa-solid fa-bullseye',
       label: `Điểm phù hợp ${matchPercentage.value}%`,
       title: `Điểm phù hợp từ khóa/manh mối: ${matchPercentage.value}%`,
     }
@@ -117,7 +117,7 @@ const badgeConfig = computed(() => {
   if (type === 'hybrid') {
     return {
       className: 'badge-hybrid',
-      icon: '✨',
+      icon: 'fa-solid fa-wand-magic-sparkles',
       label: `Điểm phù hợp ${matchPercentage.value}%`,
       title: `Điểm phù hợp xếp hạng AI kết hợp: ${matchPercentage.value}%`,
     }
@@ -126,7 +126,7 @@ const badgeConfig = computed(() => {
   if (type === 'semantic') {
     return {
       className: 'badge-semantic',
-      icon: '✨',
+      icon: 'fa-solid fa-wand-magic-sparkles',
       label: `Điểm phù hợp ${matchPercentage.value}%`,
       title: `Điểm phù hợp ngữ nghĩa AI: ${matchPercentage.value}%`,
     }
@@ -136,7 +136,7 @@ const badgeConfig = computed(() => {
   // Neutral badge class and tooltip, not asserting semantic/clue/hybrid!
   return {
     className: 'badge-neutral',
-    icon: '✨',
+    icon: 'fa-solid fa-wand-magic-sparkles',
     label: `Điểm phù hợp ${matchPercentage.value}%`,
     title: `Điểm xếp hạng tìm kiếm AI: ${matchPercentage.value}%`,
   }
@@ -174,7 +174,7 @@ const coverSrc = computed(() => {
         />
         <div v-else class="comic-cover-fallback" aria-hidden="true">
           <div class="fallback-glow"></div>
-          <span class="fallback-icon">📖</span>
+          <span class="fallback-icon"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           <span class="fallback-title">{{ comic.title }}</span>
         </div>
 
@@ -191,7 +191,7 @@ const coverSrc = computed(() => {
             class="badge-featured"
             title="Truyện nổi bật"
           >
-            ★ Hot
+            <i class="fa-solid fa-star" aria-hidden="true"></i> Hot
           </span>
 
           <!-- VIP Tag -->
@@ -200,14 +200,14 @@ const coverSrc = computed(() => {
             class="badge-vip-tag badge-vip-owned"
             title="Bạn đã sở hữu bộ truyện VIP này"
           >
-            👑 Đã mua
+            <i class="fa-solid fa-crown" aria-hidden="true"></i> Đã mua
           </span>
           <span
             v-else-if="comic.is_vip"
             class="badge-vip-tag"
             title="Truyện VIP mở khóa bằng Coin"
           >
-            👑 VIP
+            <i class="fa-solid fa-crown" aria-hidden="true"></i> VIP
           </span>
 
           <!-- AI Relevance Score Badge -->
@@ -217,7 +217,7 @@ const coverSrc = computed(() => {
             :class="badgeConfig.className"
             :title="badgeConfig.title"
           >
-            <span class="badge-ai-sparkle" aria-hidden="true">{{ badgeConfig.icon }}</span>
+            <span class="badge-ai-sparkle" aria-hidden="true"><i :class="badgeConfig.icon" aria-hidden="true"></i></span>
             <span>{{ badgeConfig.label }}</span>
           </span>
         </div>
@@ -229,7 +229,7 @@ const coverSrc = computed(() => {
             class="badge-comic-price"
             :title="'Giá mở khóa trọn bộ: ' + comic.price + ' Coin'"
           >
-            <span class="coin-icon" aria-hidden="true">🪙</span>
+            <span class="coin-icon" aria-hidden="true"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
             <span>{{ comic.price }} Coin</span>
           </span>
 
@@ -254,12 +254,12 @@ const coverSrc = computed(() => {
           class="comic-match-reason"
           :title="comic.match_reason"
         >
-          <span class="reason-icon" aria-hidden="true">💡</span>
+          <span class="reason-icon" aria-hidden="true"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i></span>
           <span class="reason-text">{{ comic.match_reason }}</span>
         </div>
 
         <p v-if="comic.author_name" class="comic-author">
-          <span class="author-icon" aria-hidden="true">✍</span>
+          <span class="author-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
           <span class="author-name">{{ comic.author_name }}</span>
         </p>
 
@@ -281,19 +281,7 @@ const coverSrc = computed(() => {
             class="stat-item"
             :title="(comic.views_count || 0) + ' lượt xem'"
           >
-            <svg
-              class="stat-icon-svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
+            <i class="fa-regular fa-eye stat-icon-svg" aria-hidden="true"></i>
             <span class="stat-count">{{ formattedViews }}</span>
           </span>
           <span v-else class="stat-item-empty" aria-hidden="true">&nbsp;</span>
@@ -306,16 +294,7 @@ const coverSrc = computed(() => {
               :title="ratingTitle"
               :aria-label="ratingTitle"
             >
-              <svg
-                class="rating-star-icon"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                stroke="currentColor"
-                stroke-width="1.5"
-                aria-hidden="true"
-              >
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-              </svg>
+              <i class="fa-solid fa-star rating-star-icon" aria-hidden="true"></i>
               <span class="rating-val">{{ formattedRating }}</span>
             </div>
 
@@ -756,9 +735,12 @@ const coverSrc = computed(() => {
 
 .stat-icon-svg {
   width: 14px;
+  font-size: 12px;
+  line-height: 14px;
+  text-align: center;
   height: 14px;
   flex-shrink: 0;
-  stroke: var(--color-primary, #38bdf8);
+  color: var(--color-primary, #38bdf8);
   display: block;
 }
 
@@ -796,6 +778,9 @@ const coverSrc = computed(() => {
 
 .rating-star-icon {
   width: 12px;
+  font-size: 10px;
+  line-height: 12px;
+  text-align: center;
   height: 12px;
   color: #f59e0b;
   flex-shrink: 0;

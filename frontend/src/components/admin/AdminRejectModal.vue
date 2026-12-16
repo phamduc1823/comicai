@@ -114,7 +114,7 @@ onUnmounted(() => {
           <!-- Header -->
           <div class="modal-header">
             <div class="modal-icon-badge" aria-hidden="true">
-              ⚠️
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
             </div>
             <div class="modal-header-text">
               <h3 id="reject-modal-title" class="modal-title">
@@ -131,7 +131,7 @@ onUnmounted(() => {
               :disabled="isLoading"
               @click="handleClose"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </div>
 
@@ -163,7 +163,7 @@ onUnmounted(() => {
 
             <!-- Error Alerts -->
             <div v-if="localError || errorMessage" class="modal-error-alert" role="alert">
-              <span aria-hidden="true">⚠️</span>
+              <span aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
               <span>{{ localError || errorMessage }}</span>
             </div>
 

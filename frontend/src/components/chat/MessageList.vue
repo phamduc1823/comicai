@@ -149,7 +149,7 @@ function closeImageLightbox() {
         aria-label="Quay lại danh sách hội thoại"
         @click="emit('back')"
       >
-        ←
+        <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
       </button>
 
       <div class="header-avatar-container">
@@ -183,10 +183,10 @@ function closeImageLightbox() {
           >
             {{
               conversation.recipient.role === 'admin'
-                ? 'Admin'
+                ? 'Quản trị viên'
                 : conversation.recipient.role === 'creator'
-                ? 'Tác giả'
-                : 'Độc giả'
+                ? 'Người sáng tác'
+                : 'Người đọc'
             }}
           </span>
         </div>
@@ -207,7 +207,7 @@ function closeImageLightbox() {
 
     <!-- Empty State (No Conversation Selected) -->
     <div v-if="!conversation" class="no-conversation-selected">
-      <div class="empty-graphic" aria-hidden="true">💬</div>
+      <div class="empty-graphic" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></div>
       <h3 class="empty-title">Chọn một cuộc trò chuyện</h3>
       <p class="empty-desc">
         Chọn người dùng từ danh sách bên trái để bắt đầu trò chuyện trực tiếp.
@@ -224,7 +224,7 @@ function closeImageLightbox() {
           :disabled="isLoadingOlder"
           @click="handleLoadOlder"
         >
-          {{ isLoadingOlder ? 'Đang tải tin nhắn cũ...' : '↑ Tải tin nhắn cũ hơn' }}
+          <template v-if="isLoadingOlder">Đang tải tin nhắn cũ...</template><template v-else><i class="fa-solid fa-arrow-up" aria-hidden="true"></i> Tải tin nhắn cũ hơn</template>
         </button>
       </div>
 
@@ -236,7 +236,7 @@ function closeImageLightbox() {
 
       <!-- Empty Messages State -->
       <div v-else-if="messages.length === 0" class="messages-empty">
-        <div class="empty-bubble-icon" aria-hidden="true">👋</div>
+        <div class="empty-bubble-icon" aria-hidden="true"><i class="fa-solid fa-hand" aria-hidden="true"></i></div>
         <p class="empty-bubble-text">Chưa có tin nhắn nào. Hãy gửi lời chào đầu tiên!</p>
       </div>
 
@@ -274,7 +274,7 @@ function closeImageLightbox() {
           <!-- Attached Comic Card -->
           <div v-if="msg.attachments?.comic" class="msg-attached-comic-wrapper">
             <div v-if="msg.attachments.comic.is_unavailable" class="msg-attached-comic unavailable">
-              <span class="comic-icon" aria-hidden="true">📖</span>
+              <span class="comic-icon" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
               <div class="comic-info">
                 <span class="comic-title">Truyện không khả dụng hoặc đã bị gỡ</span>
               </div>
@@ -291,7 +291,7 @@ function closeImageLightbox() {
                   :src="msg.attachments.comic.cover_url"
                   :alt="msg.attachments.comic.title"
                 />
-                <span v-else>📖</span>
+                <span v-else><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
               </div>
               <div class="comic-info">
                 <span class="comic-badge">Truyện đính kèm</span>
@@ -305,7 +305,7 @@ function closeImageLightbox() {
           <!-- Attached Post Card -->
           <div v-if="msg.attachments?.post" class="msg-attached-post-wrapper">
             <div v-if="msg.attachments.post.is_unavailable" class="msg-attached-post unavailable">
-              <span class="post-icon" aria-hidden="true">💬</span>
+              <span class="post-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
               <div class="post-info">
                 <span class="post-title">Bài viết không khả dụng hoặc đã bị gỡ</span>
               </div>
@@ -330,10 +330,10 @@ function closeImageLightbox() {
           <div v-if="msg.body" class="message-body">{{ msg.body }}</div>
           <div class="message-meta">
             <span v-if="msg.status === 'sending'" class="message-status-sending" title="Đang gửi...">
-              ⏱ Đang gửi
+              <i class="fa-solid fa-clock" aria-hidden="true"></i> Đang gửi
             </span>
             <span v-else-if="msg.status === 'failed'" class="message-status-failed" title="Gửi thất bại">
-              ⚠️ Lỗi gửi
+              <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Lỗi gửi
             </span>
             <span v-else class="message-time">{{ formatMessageTime(msg.created_at) }}</span>
             <span
@@ -341,7 +341,7 @@ function closeImageLightbox() {
               class="message-read-receipt"
               title="Đã xem"
             >
-              ✓✓
+              <i class="fa-solid fa-check" aria-hidden="true"></i><i class="fa-solid fa-check" aria-hidden="true"></i>
             </span>
           </div>
         </div>
@@ -361,7 +361,7 @@ function closeImageLightbox() {
           aria-label="Đóng ảnh"
           @click="closeImageLightbox"
         >
-          ✕
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
         <img :src="lightboxImageUrl" alt="Ảnh phóng to" class="lightbox-full-img" />
       </div>
