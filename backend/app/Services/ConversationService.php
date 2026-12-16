@@ -51,6 +51,13 @@ class ConversationService
                   ->whereNotNull('conversations.initiator_id')
                   ->where('conversations.initiator_id', '!=', $user->id);
         } else {
+            // A request this user rejected disappears from their inbox
+            $query->where(function ($q) use ($user) {
+                $q->whereNull('conversations.status')
+                  ->orWhere('conversations.status', '!=', 'rejected')
+                  ->orWhere('conversations.initiator_id', $user->id);
+            });
+
             // Main tab: accepted conversations OR pending conversations initiated by self OR legacy conversations
             $query->where(function ($q) use ($user) {
                 $q->where('conversations.status', '!=', 'pending')
@@ -369,6 +376,13 @@ class ConversationService
                     });
             })
             ->where('conversation_participants.user_id', $user->id)
+            ->whereNotExists(function ($q) use ($user) {
+                $q->select(DB::raw(1))
+                    ->from('conversations')
+                    ->whereColumn('conversations.id', 'conversation_participants.conversation_id')
+                    ->where('conversations.status', 'rejected')
+                    ->where('conversations.initiator_id', '!=', $user->id);
+            })
             ->groupBy('conversation_participants.conversation_id')
             ->select([
                 'conversation_participants.conversation_id',

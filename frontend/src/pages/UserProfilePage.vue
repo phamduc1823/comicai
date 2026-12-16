@@ -11,6 +11,7 @@ import type { Post } from '@/types/community'
 import ComicCard from '@/components/ComicCard.vue'
 import PostCard from '@/components/community/PostCard.vue'
 import PostFormModal from '@/components/community/PostFormModal.vue'
+import ReportModal from '@/components/common/ReportModal.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -179,6 +180,7 @@ function handleStartMessage() {
 
 // Follow / Unfollow state & handler
 const isFollowActionLoading = ref(false)
+const isReportModalOpen = ref(false)
 const isFollowingUser = computed(() => Boolean(profile.value?.is_following))
 
 async function handleToggleFollowUser() {
@@ -432,6 +434,24 @@ onUnmounted(() => {
               <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></span>
               <span>Nhắn tin</span>
             </button>
+
+            <button
+              type="button"
+              class="btn-message"
+              aria-label="Báo cáo người dùng này"
+              @click="isReportModalOpen = true"
+            >
+              <span class="btn-icon" aria-hidden="true"><i class="fa-solid fa-flag" aria-hidden="true"></i></span>
+              <span>Báo cáo</span>
+            </button>
+
+            <ReportModal
+              :is-open="isReportModalOpen"
+              reportable-type="user"
+              :reportable-id="profile.id"
+              :target-title="profile.name"
+              @close="isReportModalOpen = false"
+            />
           </div>
 
           <!-- Action Buttons for Own Profile -->

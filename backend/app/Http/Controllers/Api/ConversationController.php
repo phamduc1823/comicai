@@ -175,6 +175,8 @@ class ConversationController extends Controller
         $this->authorize('view', $conversation);
 
         $updated = $this->conversationService->acceptConversation($request->user(), $conversation);
+        $updated->load(['participants.user:id,name,avatar_path,role', 'lastMessage']);
+        $updated->unread_count = $this->conversationService->calculateUnreadCount($updated, (int) $request->user()->id);
 
         return response()->json([
             'message' => 'Đã chấp nhận cuộc trò chuyện.',

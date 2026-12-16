@@ -154,7 +154,7 @@ export interface ChapterReader {
   bypass_reason?: string
 }
 
-export type ComicSortOption = 'latest' | 'views' | 'follows'
+export type ComicSortOption = 'updated' | 'views' | 'follows'
 
 export interface ListComicsParams {
   page?: number

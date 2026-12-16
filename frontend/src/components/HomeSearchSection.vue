@@ -121,7 +121,7 @@ function abortInFlightAiSearch() {
 
 // Sort options definition
 const sortOptions: { value: ComicSortOption; label: string }[] = [
-  { value: 'latest', label: 'Mới cập nhật' },
+  { value: 'updated', label: 'Mới cập nhật' },
   { value: 'views', label: 'Xem nhiều nhất' },
   { value: 'follows', label: 'Theo dõi nhiều nhất' },
 ]
@@ -436,7 +436,7 @@ function parseRouteQuery() {
   )
 
   const rawSorts = parseArray(route.query.sorts || route.query.sort)
-  const validSort: ComicSortOption[] = ['latest', 'views', 'follows']
+  const validSort: ComicSortOption[] = ['updated', 'views', 'follows']
   selectedSorts.value = rawSorts.filter((s): s is ComicSortOption =>
     validSort.includes(s as ComicSortOption)
   )

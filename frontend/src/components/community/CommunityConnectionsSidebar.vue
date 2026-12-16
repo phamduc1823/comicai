@@ -414,7 +414,7 @@ onMounted(() => {
   background: var(--color-bg-base, #f8fafc);
   border: 1px solid var(--color-border, #cbd5e1);
   border-radius: var(--radius-md, 8px);
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text);
   font-size: 0.85rem;
   transition: all var(--transition-fast, 0.15s ease);
 }
@@ -441,7 +441,7 @@ onMounted(() => {
 }
 
 .btn-clear-search-sidebar:hover {
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text);
 }
 
 .card-title-group {
@@ -457,7 +457,7 @@ onMounted(() => {
 .card-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text);
   margin: 0;
 }
 
@@ -474,7 +474,7 @@ onMounted(() => {
 .guest-cta-card {
   text-align: center;
   padding: var(--spacing-lg, 24px) var(--spacing-md, 16px);
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  background: var(--color-bg-card);
 }
 
 .guest-cta-icon {
@@ -485,7 +485,7 @@ onMounted(() => {
 .guest-cta-title {
   font-size: 1.1rem;
   font-weight: 700;
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text);
   margin: 0 0 8px 0;
 }
 
@@ -572,7 +572,7 @@ onMounted(() => {
 .user-name {
   font-size: 0.88rem;
   font-weight: 600;
-  color: var(--color-text-primary, #0f172a);
+  color: var(--color-text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
