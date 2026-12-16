@@ -128,5 +128,5 @@ Thumbs.db
 # 6. Internal Documentation & Agent Instructions (Loại trừ tài liệu nội bộ)
 # ------------------------------------------------------------------------------
 # Local project documentation and reports
-/AI/docs/
+/AI/
 /AGENTS.md
