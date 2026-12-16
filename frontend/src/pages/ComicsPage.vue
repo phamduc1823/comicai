@@ -3,7 +3,8 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ComicCard from '@/components/ComicCard.vue'
 import ShareRecipientModal from '@/components/chat/ShareRecipientModal.vue'
-import { CatalogService } from '@/services/catalogService'
+import { CatalogService, type AiSearchResponse } from '@/services/catalogService'
+import { readAiResult, saveAiResult } from '@/utils/aiSearchCache'
 import { getErrorMessage } from '@/services/httpClient'
 import { useAuthStore } from '@/stores/auth'
 import type {
@@ -381,6 +382,25 @@ function switchSearchMode(mode: 'normal' | 'ai') {
   onModeChange()
 }
 
+// Set by the search button / Enter only.
+let explicitSearch = false
+
+/** Put an AI answer (fresh or remembered) on screen. */
+function showAiResponse(response: AiSearchResponse) {
+  comics.value = response.data || []
+  aiFallbackNotice.value = response.meta?.fallback_notice || null
+  paginationMeta.value = {
+    current_page: 1,
+    last_page: 1,
+    per_page: 20,
+    total: response.meta?.total || response.data.length,
+    from: response.data.length > 0 ? 1 : null,
+    to: response.data.length,
+    links: [],
+    path: '/comics',
+  }
+}
+
 /**
  * Fetch comics list from API using current route query parameters.
  */
@@ -392,29 +412,32 @@ async function fetchComics() {
 
   // If AI search mode is active and there is a query string, invoke AI Search API
   if (searchMode.value === 'ai' && searchInput.value.trim()) {
+    const aiParams = {
+      q: searchInput.value.trim(),
+      mode: 'ai' as const,
+      reuse: 1 as const,
+      genre: selectedGenres.value.length > 0 ? selectedGenres.value.join(',') : undefined,
+      tag: selectedTags.value.length > 0 ? selectedTags.value.join(',') : undefined,
+      status: selectedStatuses.value.length > 0 ? selectedStatuses.value.join(',') : undefined,
+      limit: 20,
+    }
+    // Coming back shows the earlier answer. Only the search button asks the server again.
+    const signature = JSON.stringify(aiParams)
+    const cacheOwner = authStore.user?.id ?? 'guest'
+    const cached = explicitSearch ? null : readAiResult(cacheOwner, signature)
+    explicitSearch = false
+    if (cached) {
+      showAiResponse(cached)
+      isLoading.value = false
+      return
+    }
+
     try {
-      const response = await CatalogService.aiSearch({
-        q: searchInput.value.trim(),
-        mode: 'ai',
-        genre: selectedGenres.value.length > 0 ? selectedGenres.value.join(',') : undefined,
-        tag: selectedTags.value.length > 0 ? selectedTags.value.join(',') : undefined,
-        status: selectedStatuses.value.length > 0 ? selectedStatuses.value.join(',') : undefined,
-        limit: 20,
-      })
+      const response = await CatalogService.aiSearch(aiParams)
+      saveAiResult(cacheOwner, signature, response)
 
       if (requestId === latestRequestId) {
-        comics.value = response.data || []
-        aiFallbackNotice.value = response.meta?.fallback_notice || null
-        paginationMeta.value = {
-          current_page: 1,
-          last_page: 1,
-          per_page: 20,
-          total: response.meta?.total || response.data.length,
-          from: response.data.length > 0 ? 1 : null,
-          to: response.data.length,
-          links: [],
-          path: '/comics',
-        }
+        showAiResponse(response)
       }
     } catch (error: unknown) {
       if (requestId === latestRequestId) {
@@ -519,6 +542,7 @@ function submitSearch() {
   const cleanQuery = searchInput.value.trim()
   if (!cleanQuery && searchMode.value === 'ai') return
 
+  explicitSearch = true
   applyFilters({ resetPage: true })
 }
 
@@ -614,7 +638,7 @@ onUnmounted(() => {
               </select>
             </div>
 
-            <span class="search-icon" aria-hidden="true">{{ searchMode === 'ai' ? '✨' : '🔍' }}</span>
+            <span class="search-icon" aria-hidden="true"><i :class="searchMode === 'ai' ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-magnifying-glass'" aria-hidden="true"></i></span>
             <input
               v-model="searchInput"
               type="text"
@@ -633,7 +657,7 @@ onUnmounted(() => {
               aria-label="Xóa từ khóa tìm kiếm"
               @click="clearSearch"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
             <button
               type="submit"
@@ -648,20 +672,20 @@ onUnmounted(() => {
 
           <!-- AI Mode Helper/Hint Banner (Package 10.4D) -->
           <div v-if="searchMode === 'ai' && !aiFallbackNotice" class="ai-mode-hint-box" role="note">
-            <span class="ai-hint-sparkle" aria-hidden="true">✨</span>
+            <span class="ai-hint-sparkle" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
             <span class="ai-hint-desc">
-              Chế độ tìm kiếm AI ngữ nghĩa (Hybrid Semantic Search): Tìm theo nhân vật, cốt truyện, hoặc bối cảnh mơ hồ.
+              Chế độ tìm kiếm AI ngữ nghĩa: Tìm theo nhân vật, cốt truyện, hoặc bối cảnh mơ hồ.
             </span>
           </div>
 
           <!-- AI Loading State -->
           <div v-if="isLoading && searchMode === 'ai'" class="ai-loading-indicator" role="status">
-            <span class="ai-sparkle">✨</span> Đang phân tích truy vấn và đối chiếu ngữ nghĩa trong thư viện...
+            <span class="ai-sparkle"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span> Đang phân tích truy vấn và đối chiếu ngữ nghĩa trong thư viện...
           </div>
 
           <!-- AI Fallback Alert -->
           <div v-if="aiFallbackNotice && searchMode === 'ai'" class="ai-fallback-alert" role="alert">
-            <span class="fallback-icon">ℹ️</span>
+            <span class="fallback-icon"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></span>
             <div class="fallback-content">
               <strong>Thông báo chuyển hướng:</strong> {{ aiFallbackNotice }}
             </div>
@@ -690,7 +714,7 @@ onUnmounted(() => {
                 @click.stop="toggleDropdown('genre')"
               >
                 <span class="trigger-text">{{ genreTriggerLabel }}</span>
-                <span class="dropdown-chevron" aria-hidden="true">{{ activeDropdown === 'genre' ? '▴' : '▾' }}</span>
+                <span class="dropdown-chevron" aria-hidden="true"><i :class="activeDropdown === 'genre' ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" aria-hidden="true"></i></span>
               </button>
 
               <div
@@ -720,7 +744,7 @@ onUnmounted(() => {
                     @click="toggleGenre(genre.slug)"
                   >
                     <span class="checkbox-box" aria-hidden="true">
-                      <span v-if="selectedGenres.includes(genre.slug)" class="check-icon">✓</span>
+                      <span v-if="selectedGenres.includes(genre.slug)" class="check-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                     </span>
                     <span class="option-name">{{ genre.name }}</span>
                   </div>
@@ -734,7 +758,7 @@ onUnmounted(() => {
 
           <!-- Tag Multi-Select -->
           <div class="filter-group">
-            <label for="filter-tag" class="filter-label">Tag chủ đề</label>
+            <label for="filter-tag" class="filter-label">Thẻ chủ đề</label>
             <div class="multi-select-container">
               <button
                 id="filter-tag"
@@ -747,7 +771,7 @@ onUnmounted(() => {
                 @click.stop="toggleDropdown('tag')"
               >
                 <span class="trigger-text">{{ tagTriggerLabel }}</span>
-                <span class="dropdown-chevron" aria-hidden="true">{{ activeDropdown === 'tag' ? '▴' : '▾' }}</span>
+                <span class="dropdown-chevron" aria-hidden="true"><i :class="activeDropdown === 'tag' ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" aria-hidden="true"></i></span>
               </button>
 
               <div
@@ -777,7 +801,7 @@ onUnmounted(() => {
                     @click="toggleTag(tag.slug)"
                   >
                     <span class="checkbox-box" aria-hidden="true">
-                      <span v-if="selectedTags.includes(tag.slug)" class="check-icon">✓</span>
+                      <span v-if="selectedTags.includes(tag.slug)" class="check-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                     </span>
                     <span class="option-name">{{ tag.name }}</span>
                   </div>
@@ -804,7 +828,7 @@ onUnmounted(() => {
                 @click.stop="toggleDropdown('status')"
               >
                 <span class="trigger-text">{{ statusTriggerLabel }}</span>
-                <span class="dropdown-chevron" aria-hidden="true">{{ activeDropdown === 'status' ? '▴' : '▾' }}</span>
+                <span class="dropdown-chevron" aria-hidden="true"><i :class="activeDropdown === 'status' ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" aria-hidden="true"></i></span>
               </button>
 
               <div
@@ -825,7 +849,7 @@ onUnmounted(() => {
                     @click="toggleStatus(opt.value)"
                   >
                     <span class="checkbox-box" aria-hidden="true">
-                      <span v-if="selectedStatuses.includes(opt.value)" class="check-icon">✓</span>
+                      <span v-if="selectedStatuses.includes(opt.value)" class="check-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                     </span>
                     <span class="option-name">{{ opt.label }}</span>
                   </div>
@@ -849,7 +873,7 @@ onUnmounted(() => {
                 @click.stop="toggleDropdown('sort')"
               >
                 <span class="trigger-text">{{ sortTriggerLabel }}</span>
-                <span class="dropdown-chevron" aria-hidden="true">{{ activeDropdown === 'sort' ? '▴' : '▾' }}</span>
+                <span class="dropdown-chevron" aria-hidden="true"><i :class="activeDropdown === 'sort' ? 'fa-solid fa-chevron-up' : 'fa-solid fa-chevron-down'" aria-hidden="true"></i></span>
               </button>
 
               <div
@@ -872,7 +896,7 @@ onUnmounted(() => {
                     @click="toggleSort(opt.value)"
                   >
                     <span class="checkbox-box" aria-hidden="true">
-                      <span v-if="selectedSorts.includes(opt.value)" class="check-icon">✓</span>
+                      <span v-if="selectedSorts.includes(opt.value)" class="check-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                     </span>
                     <span class="option-name">{{ opt.label }}</span>
                     <span
@@ -892,7 +916,7 @@ onUnmounted(() => {
                     @click="toggleFeatured"
                   >
                     <span class="checkbox-box" aria-hidden="true">
-                      <span v-if="isFeatured" class="check-icon">✓</span>
+                      <span v-if="isFeatured" class="check-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                     </span>
                     <span class="option-name">Truyện nổi bật</span>
                   </div>
@@ -906,7 +930,7 @@ onUnmounted(() => {
                     @click="toggleVipFilter"
                   >
                     <span class="checkbox-box" aria-hidden="true">
-                      <span v-if="isVipFilter" class="check-icon">✓</span>
+                      <span v-if="isVipFilter" class="check-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
                     </span>
                     <span class="option-name">Truyện VIP</span>
                   </div>
@@ -923,7 +947,7 @@ onUnmounted(() => {
               aria-label="Xóa tất cả bộ lọc và đặt lại mặc định"
               @click="resetAllFilters"
             >
-              <span class="reset-icon" aria-hidden="true">↺</span>
+              <span class="reset-icon" aria-hidden="true"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i></span>
               <span>Đặt lại</span>
             </button>
           </div>
@@ -945,7 +969,7 @@ onUnmounted(() => {
                 :aria-label="'Xóa ' + chip.label"
                 @click="chip.onRemove"
               >
-                ✕
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
               </button>
             </span>
             <button
@@ -988,7 +1012,7 @@ onUnmounted(() => {
 
       <!-- Error State -->
       <div v-else-if="errorMessage" class="state-container error-state" role="alert">
-        <span class="state-icon" aria-hidden="true">⚠️</span>
+        <span class="state-icon" aria-hidden="true"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i></span>
         <h2 class="state-title">Không thể tải danh sách truyện</h2>
         <p class="state-desc">{{ errorMessage }}</p>
         <button
@@ -1003,7 +1027,7 @@ onUnmounted(() => {
 
       <!-- Empty State -->
       <div v-else-if="comics.length === 0" class="state-container empty-state">
-        <span class="state-icon" aria-hidden="true">{{ searchMode === 'ai' ? '✨' : '🔍' }}</span>
+        <span class="state-icon" aria-hidden="true"><i :class="searchMode === 'ai' ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-magnifying-glass'" aria-hidden="true"></i></span>
         <h2 class="state-title">
           {{ searchMode === 'ai' ? 'Chưa tìm thấy truyện phù hợp với mô tả AI' : 'Không tìm thấy truyện phù hợp' }}
         </h2>

@@ -601,6 +601,22 @@ export class AdminService {
   }
 
   // =========================================================
+  // AI feature switches, prices and free allowance
+  static async getAiSettings(): Promise<{ data: import('@/types/admin').AdminAiSettings }> {
+    const response = await httpClient.get<{ data: import('@/types/admin').AdminAiSettings }>('/admin/settings/ai')
+    return response.data
+  }
+
+  static async updateAiSettings(
+    features: Record<string, { enabled: boolean; price: number; free_limit: number; free_reset_hours: number }>
+  ): Promise<{ message?: string; data: import('@/types/admin').AdminAiSettings }> {
+    const response = await httpClient.put<{ message?: string; data: import('@/types/admin').AdminAiSettings }>(
+      '/admin/settings/ai',
+      { features }
+    )
+    return response.data
+  }
+
   // Module H: System Broadcast Notifications
   // =========================================================
   static async broadcastNotification(

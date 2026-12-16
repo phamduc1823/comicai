@@ -549,17 +549,31 @@ export interface AdminBroadcastPayload {
 
 export interface AdminBroadcastHistoryItem {
   id: string
-  type: string
-  data: {
-    kind: string
-    title: string
-    body: string
-    broadcast_type: string
-    is_broadcast: boolean
-    target?: { url: string }
-    actor?: { name: string }
-  }
+  title: string
+  body: string
+  broadcast_type: string
+  /** Null for sends made before the audience was recorded. */
+  target_audience: 'all' | 'readers' | 'creators' | null
+  action_url: string
+  sender_name: string | null
   created_at: string
+  recipients_count: number
+  read_count: number
+}
+
+export interface AdminAiFeature {
+  key: 'search' | 'chatbot' | 'post_generator'
+  label: string
+  enabled: boolean
+  price: number
+  free_limit: number
+  free_reset_hours: number
+}
+
+export interface AdminAiSettings {
+  ai_enabled: boolean
+  provider_ready: boolean
+  features: AdminAiFeature[]
 }
 
 

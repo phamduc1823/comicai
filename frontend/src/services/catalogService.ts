@@ -24,6 +24,17 @@ export interface AiSearchParams {
   statuses?: string[]
   age_rating?: string
   limit?: number
+  /** 1 = reuse my own analysis of the same question from the last minutes (no new turn). */
+  reuse?: 1
+}
+
+export interface AiSearchStatus {
+  ai_available: boolean
+  free_limit: number
+  free_remaining: number
+  free_reset_hours: number
+  price: number
+  balance: number | null
 }
 
 export interface AiSearchMeta {
@@ -39,6 +50,7 @@ export interface AiSearchMeta {
   quota_exhausted?: boolean
   insufficient_coins?: boolean
   required_coins?: number | null
+  charged?: number
 }
 
 export interface AiSearchResponse {
@@ -108,6 +120,11 @@ export class CatalogService {
       params,
     })
     return response.data
+  }
+
+  static async aiSearchStatus(): Promise<AiSearchStatus> {
+    const response = await httpClient.get<{ data: AiSearchStatus }>('/ai-search/status')
+    return response.data.data
   }
 
   /**
