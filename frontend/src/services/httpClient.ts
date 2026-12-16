@@ -246,9 +246,21 @@ export function isBadRequestError(error: unknown): boolean {
 /**
  * Extract human-readable error message from unknown error.
  */
+const STATUS_MESSAGES: Record<number, string> = {
+  401: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  403: 'Bạn không có quyền thực hiện thao tác này.',
+  404: 'Không tìm thấy nội dung yêu cầu.',
+  413: 'Tệp tải lên quá lớn.',
+  419: 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.',
+  429: 'Bạn thao tác quá nhanh. Vui lòng đợi một chút rồi thử lại.',
+}
+
 export function getErrorMessage(error: unknown, fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại.'): string {
   if (isAxiosError<{ message?: string; status?: string }>(error)) {
-    return error.response?.data?.message || error.message || fallback
+    // Framework and network errors arrive in English; only messages written in Vietnamese are shown.
+    const message = error.response?.data?.message
+    if (message && /[À-ỹ]/.test(message)) return message
+    return STATUS_MESSAGES[error.response?.status ?? 0] ?? fallback
   }
   if (error instanceof Error) {
     return error.message

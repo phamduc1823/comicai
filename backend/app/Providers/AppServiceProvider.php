@@ -183,6 +183,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Thông báo lỗi hiển thị cho người dùng luôn là tiếng Việt, không phụ thuộc APP_LOCALE.
+        $this->app->setLocale('vi');
+
         RateLimiter::for('ai-search', function (Request $request) {
             $limit = max(1, (int) config('ai.quota.features.search.ip_throttle_per_minute', 20));
             $key = $request->user('sanctum')?->id

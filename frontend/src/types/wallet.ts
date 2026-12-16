@@ -12,6 +12,8 @@ export type TransactionType =
   | 'creator_clawback'
   | 'top_up'
   | 'bank_transfer_topup'
+  | 'ai_usage_debit'
+  | 'ai_usage_refund'
 
 export interface TopUpPackage {
   id: string
