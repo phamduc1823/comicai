@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Chapter;
 use App\Models\Comic;
+use App\Services\ChapterLockService;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -201,8 +201,12 @@ class AdminComicCatalogController extends Controller
      * Unpublish or change approval status directly with reason.
      * CAI-ADMIN-03: Supports optionally approving selected chapters alongside the comic.
      */
-    public function updateApprovalStatus(Request $request, int $id, NotificationService $notificationService): JsonResponse
-    {
+    public function updateApprovalStatus(
+        Request $request,
+        int $id,
+        NotificationService $notificationService,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $comic = Comic::findOrFail($id);
 
         $validated = $request->validate([
@@ -212,60 +216,80 @@ class AdminComicCatalogController extends Controller
             'chapter_ids.*' => ['integer', 'distinct'],
         ]);
 
-        $selectedChapterIds = [];
-        if (! empty($validated['chapter_ids']) && $validated['approval_status'] === 'approved') {
-            $selectedChapterIds = array_values(array_unique(array_map('intval', $validated['chapter_ids'])));
-            $chapters = Chapter::whereIn('id', $selectedChapterIds)->get();
+        $selectedChapterIds = (! empty($validated['chapter_ids']) && $validated['approval_status'] === 'approved')
+            ? array_values(array_unique(array_map('intval', $validated['chapter_ids'])))
+            : [];
 
-            if ($chapters->count() !== count($selectedChapterIds)) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Một hoặc nhiều chương được chọn không tồn tại.',
-                ], 422);
-            }
+        $statusError = null;
 
-            foreach ($chapters as $chap) {
-                if ((int) $chap->comic_id !== (int) $comic->id) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => 'Một hoặc nhiều chương không thuộc bộ truyện này.',
-                    ], 422);
-                }
-
-                if ($chap->status !== 'pending') {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => "Chỉ có thể duyệt các chương đang chờ duyệt (Chương #{$chap->chapter_number} đang ở trạng thái '{$chap->status}').",
-                    ], 422);
-                }
-            }
-        }
-
-        DB::transaction(function () use ($comic, $validated, $request, $selectedChapterIds) {
+        DB::transaction(function () use (
+            $comic,
+            $validated,
+            $request,
+            $selectedChapterIds,
+            $lockService,
+            &$statusError
+        ): void {
             $lockedComic = Comic::where('id', $comic->id)->lockForUpdate()->firstOrFail();
-            $lockedComic->approval_status = $validated['approval_status'];
+            $newApprovalStatus = (string) $validated['approval_status'];
 
-            if ($validated['approval_status'] === 'approved') {
+            if ($selectedChapterIds !== [] && $newApprovalStatus === 'approved') {
+                $lockService->withLockedChapters(
+                    $selectedChapterIds,
+                    function ($lockedChapters, array $sortedIds) use ($lockedComic, $request, &$statusError): void {
+                        if ($lockedChapters->count() !== count($sortedIds)) {
+                            $statusError = 'Một hoặc nhiều chương được chọn không tồn tại.';
+
+                            return;
+                        }
+
+                        foreach ($lockedChapters as $chap) {
+                            if ((int) $chap->comic_id !== (int) $lockedComic->id) {
+                                $statusError = 'Một hoặc nhiều chương không thuộc bộ truyện này.';
+
+                                return;
+                            }
+
+                            if ($chap->status !== 'pending') {
+                                $statusError = "Chỉ có thể duyệt các chương đang chờ duyệt (Chương #{$chap->chapter_number} đang ở trạng thái '{$chap->status}').";
+
+                                return;
+                            }
+                        }
+
+                        foreach ($lockedChapters as $chap) {
+                            $chap->status = 'published';
+                            $chap->rejection_reason = null;
+                            $chap->approved_by = $request->user()->id;
+                            $chap->approved_at = now();
+                            $chap->save();
+                        }
+                    }
+                );
+
+                if ($statusError !== null) {
+                    return;
+                }
+            }
+
+            $lockedComic->approval_status = $newApprovalStatus;
+
+            if ($newApprovalStatus === 'approved') {
                 $lockedComic->approved_by = $request->user()->id;
                 $lockedComic->approved_at = now();
                 $lockedComic->rejection_reason = null;
-            } elseif ($validated['approval_status'] === 'rejected') {
+            } elseif ($newApprovalStatus === 'rejected') {
                 $lockedComic->rejection_reason = $validated['rejection_reason'] ?? 'Bị từ chối hoặc thu hồi bởi Quản trị viên';
             }
             $lockedComic->save();
-
-            if (! empty($selectedChapterIds) && $validated['approval_status'] === 'approved') {
-                Chapter::whereIn('id', $selectedChapterIds)
-                    ->lockForUpdate()
-                    ->update([
-                        'status' => 'published',
-                        'rejection_reason' => null,
-                        'approved_by' => $request->user()->id,
-                        'approved_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-            }
         });
+
+        if ($statusError !== null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $statusError,
+            ], 422);
+        }
 
         $comic->refresh();
 

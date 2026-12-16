@@ -2,27 +2,31 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
+use App\Services\AI\AiProviderManager;
+use App\Services\AI\DTO\AiRequestOptions;
+use App\Services\AI\PromptManager;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class GeminiQueryUnderstandingService
 {
-    protected ?string $apiKey;
-    protected string $model;
+    protected ?string $apiKeyOverride;
+    protected ?string $modelOverride;
     protected int $timeout;
-    protected string $baseUrl;
+    protected ?string $baseUrlOverride;
 
     public function __construct(
         ?string $apiKey = null,
         ?string $model = null,
         ?int $timeout = null,
-        ?string $baseUrl = null
+        ?string $baseUrl = null,
+        protected ?AiProviderManager $providerManager = null,
+        protected ?PromptManager $promptManager = null
     ) {
-        $this->apiKey = $apiKey ?? config('ai.gemini.api_key');
-        $this->model = $model ?? config('ai.gemini.model', 'gemini-2.5-flash');
-        $this->timeout = $timeout ?? (int) config('ai.gemini.timeout', 8);
-        $this->baseUrl = rtrim($baseUrl ?? config('ai.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        $this->apiKeyOverride = $apiKey;
+        $this->modelOverride = $model;
+        $this->timeout = $timeout ?? (int) config('ai.gemini.timeout', config('ai.timeout', 8));
+        $this->baseUrlOverride = $baseUrl ? rtrim($baseUrl, '/') : null;
     }
 
     /**
@@ -30,79 +34,136 @@ class GeminiQueryUnderstandingService
      */
     public function isConfigured(): bool
     {
-        return ! empty($this->apiKey);
+        if ($this->apiKeyOverride !== null) {
+            return trim($this->apiKeyOverride) !== '';
+        }
+
+        return $this->resolveProviderManager()->isProviderReady();
     }
 
     /**
      * Analyze a natural language Vietnamese query using Gemini to extract structured clues.
      *
      * @param string $query Natural language search query
-     * @return array<string, mixed>|null Structured clues or null if failed/timeout/unconfigured
+     * @param array<string, mixed> $telemetryContext Optional actor/reference context
+     * @return array<string, mixed>|null Structured clues or null if disabled/failed/timeout/unconfigured
      */
-    public function understand(string $query): ?array
+    public function understand(string $query, array $telemetryContext = []): ?array
+    {
+        return $this->understandDetailed($query, $telemetryContext)['clues'];
+    }
+
+    /**
+     * Execute query understanding and return explicit status so quota reservations can
+     * distinguish upstream Gemini failures from post-Gemini processing.
+     *
+     * @param array<string, mixed> $telemetryContext
+     * @return array{
+     *   status: 'ok'|'invalid_input'|'disabled'|'upstream_error'|'invalid_response',
+     *   clues: array<string, mixed>|null,
+     *   error_code: ?string
+     * }
+     */
+    public function understandDetailed(string $query, array $telemetryContext = []): array
     {
         $normalizedQuery = trim($query);
 
         if (mb_strlen($normalizedQuery) < 2) {
-            return null;
+            return [
+                'status' => 'invalid_input',
+                'clues' => null,
+                'error_code' => 'QUERY_TOO_SHORT',
+            ];
+        }
+
+        $providerManager = $this->resolveProviderManager();
+
+        if (! $providerManager->isFeatureEnabled('search')) {
+            Log::info('Gemini query understanding skipped: AI search feature is disabled.');
+
+            return [
+                'status' => 'disabled',
+                'clues' => null,
+                'error_code' => 'AI_DISABLED',
+            ];
         }
 
         if (! $this->isConfigured()) {
             Log::info('Gemini query understanding skipped: API key is not configured.');
-            return null;
+
+            return [
+                'status' => 'disabled',
+                'clues' => null,
+                'error_code' => 'AI_KEY_MISSING',
+            ];
         }
 
         try {
-            $prompt = $this->buildPrompt($normalizedQuery);
-            $url = "{$this->baseUrl}/models/{$this->model}:generateContent?key={$this->apiKey}";
+            $promptSpec = $this->resolvePromptManager()->build('query_understanding', [
+                'query' => $normalizedQuery,
+            ]);
+
+            $model = $this->modelOverride ?? $providerManager->resolveModel($promptSpec['model_role'], 'generateContent');
+            if ($this->modelOverride !== null) {
+                $providerManager->assertModelAllowed($model, 'generateContent');
+            }
+
+            $client = $providerManager->client();
+            if (($this->apiKeyOverride !== null || $this->baseUrlOverride !== null) && method_exists($client, 'withConfig')) {
+                $client = $client->withConfig($this->apiKeyOverride, $this->baseUrlOverride);
+            }
 
             // Enforce real network socket timeout (max 8 seconds per CAI-002F)
             $effectiveTimeout = max(1, min(8, $this->timeout));
 
-            $verifySsl = config('ai.gemini.verify_ssl');
-            $shouldVerify = $verifySsl !== false && ! ($verifySsl === null && app()->isLocal() && empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile')));
+            $response = $client->generateContent(new AiRequestOptions(
+                taskType: $promptSpec['task'],
+                model: $model,
+                parts: [
+                    ['text' => $promptSpec['user_text']],
+                ],
+                systemInstruction: $promptSpec['system_instruction'],
+                promptVersion: $promptSpec['version'],
+                maxOutputTokens: $promptSpec['max_output_tokens'],
+                responseMimeType: $promptSpec['response_mime_type'],
+                responseSchema: $promptSpec['response_schema'],
+                temperature: 0.1,
+                thinkingLevel: $promptSpec['thinking_level'],
+                timeoutSeconds: $effectiveTimeout,
+                maxRetries: 0,
+                telemetryContext: $telemetryContext,
+                requestId: is_string($telemetryContext['request_id'] ?? null) ? $telemetryContext['request_id'] : null,
+            ));
 
-            $httpClient = Http::timeout($effectiveTimeout)
-                ->withHeaders(['Content-Type' => 'application/json']);
-
-            if (! $shouldVerify) {
-                $httpClient = $httpClient->withoutVerifying();
-            }
-
-            $response = $httpClient->post($url, [
-                    'contents' => [
-                        [
-                            'parts' => [
-                                ['text' => $prompt],
-                            ],
-                        ],
-                    ],
-                    'generationConfig' => [
-                        'temperature' => 0.1,
-                        'response_mime_type' => 'application/json',
-                    ],
-                ]);
-
-            if (! $response->successful()) {
-                Log::warning('Gemini API query understanding returned error status', [
-                    'status' => $response->status(),
-                    'query_length' => mb_strlen($normalizedQuery),
-                ]);
-                return null;
-            }
-
-            $rawText = $response->json('candidates.0.content.parts.0.text');
-
-            if (! is_string($rawText) || empty(trim($rawText))) {
+            if (! is_string($response->text) || trim($response->text) === '') {
                 Log::warning('Gemini API returned empty text part');
-                return null;
+
+                return [
+                    'status' => 'invalid_response',
+                    'clues' => null,
+                    'error_code' => 'AI_EMPTY_RESPONSE',
+                ];
             }
 
-            return $this->parseAndNormalizeResponse($rawText);
+            $parsed = $this->parseAndNormalizeResponse($response->text);
+            if ($parsed === null) {
+                return [
+                    'status' => 'invalid_response',
+                    'clues' => null,
+                    'error_code' => 'AI_INVALID_JSON',
+                ];
+            }
 
+            return [
+                'status' => 'ok',
+                'clues' => $parsed,
+                'error_code' => null,
+            ];
         } catch (Throwable $e) {
-            // Sanitize any possible API key occurrence in URLs or exception messages
-            $sanitizedMessage = preg_replace('/key=[a-zA-Z0-9_\-]+/', 'key=[REDACTED]', $e->getMessage());
+            $client = $providerManager->client();
+            $sanitizedMessage = method_exists($client, 'sanitizeSecret')
+                ? $client->sanitizeSecret($e->getMessage())
+                : (preg_replace('/key=[a-zA-Z0-9_\-]+/', 'key=[REDACTED]', $e->getMessage()) ?? $e->getMessage());
 
             Log::warning('Gemini query understanding exception occurred', [
                 'error_type' => get_class($e),
@@ -110,50 +171,32 @@ class GeminiQueryUnderstandingService
                 'query_length' => mb_strlen($normalizedQuery),
             ]);
 
-            return null;
+            return [
+                'status' => 'upstream_error',
+                'clues' => null,
+                'error_code' => property_exists($e, 'errorCode') ? (string) $e->errorCode : 'AI_UPSTREAM_ERROR',
+            ];
         }
     }
 
-    /**
-     * Build system and instruction prompt for Gemini query extraction.
-     */
-    protected function buildPrompt(string $query): string
+    protected function resolveProviderManager(): AiProviderManager
     {
-        return <<<PROMPT
-Bạn là trợ lý AI chuyên phân tích trí nhớ và câu hỏi của độc giả để tìm truyện tranh (Manga, Manhwa, Manhua, Webtoon, Comic).
-Người dùng nhớ mang máng một chi tiết hoặc tình huống truyện bằng tiếng Việt:
-"{$query}"
+        return $this->providerManager ??= app(AiProviderManager::class);
+    }
 
-Nhiệm vụ của bạn là trích xuất các manh mối tìm kiếm thành một JSON duy nhất có cấu trúc:
-{
-  "series": "Tên bộ truyện hoặc tác phẩm được người dùng nhắc tới hoặc suy đoán (string hoặc null)",
-  "characters": ["Danh sách tên các nhân vật được nhắc tới"],
-  "remembered_events": ["Danh sách các sự kiện, tình huống, hành động cốt truyện được nhớ lại"],
-  "opponent_description": "Mô tả đối thủ, quái vật, phản diện nếu có (string hoặc null)",
-  "visual_clues": ["Danh sách các chi tiết nhận dạng thị giác như màu sắc, trang phục, vũ khí"],
-  "time_reference": "Mốc thời gian nếu có nhắc tới (string hoặc null)",
-  "keywords": ["Danh sách các từ khóa tiếng Việt then chốt nhất để tìm kiếm trong CSDL truyện"],
-  "search_intent": "comic_or_chapter",
-  "uncertainty_notes": ["Những điểm mơ hồ người dùng chưa chắc chắn"]
-}
-
-QUY TẮC BẮT BUỘC:
-1. Chỉ trả về một đối tượng JSON hợp lệ, không bọc markdown ```json, không thêm bất kỳ văn bản nào khác.
-2. Nếu không có thông tin của trường nào, hãy để null hoặc []. Tuyệt đối không tự bịa đặt thông tin.
-PROMPT;
+    protected function resolvePromptManager(): PromptManager
+    {
+        return $this->promptManager ??= app(PromptManager::class);
     }
 
     /**
      * Parse, validate, and normalize the raw JSON response from Gemini.
      *
-     * @param string $rawJson
      * @return array<string, mixed>|null
      */
     protected function parseAndNormalizeResponse(string $rawJson): ?array
     {
-        // Clean potential markdown code blocks if provider added them
-        $cleaned = trim(preg_replace('/^```(?:json)?\s*|\s*```$/iu', '', trim($rawJson)));
-
+        $cleaned = trim(preg_replace('/^```(?:json)?\s*|\s*```$/iu', '', trim($rawJson)) ?? '');
         $data = json_decode($cleaned, true);
 
         if (! is_array($data)) {
@@ -161,7 +204,6 @@ PROMPT;
             return null;
         }
 
-        // Normalize each field to expected types
         $series = isset($data['series']) && is_string($data['series']) ? trim($data['series']) : null;
         if ($series === '') {
             $series = null;
@@ -206,7 +248,6 @@ PROMPT;
     /**
      * Helper to guarantee an array of trimmed non-empty strings.
      *
-     * @param mixed $input
      * @return array<int, string>
      */
     protected function normalizeStringArray(mixed $input): array

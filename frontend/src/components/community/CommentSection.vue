@@ -19,6 +19,7 @@ export interface CommentSectionProps {
   comicAuthorId?: number | null
   isVip?: boolean
   isPurchased?: boolean
+  totalCommentsCount?: number | null
 }
 
 interface ActiveReplyTarget {
@@ -31,6 +32,7 @@ const props = withDefaults(defineProps<CommentSectionProps>(), {
   comicAuthorId: null,
   isVip: false,
   isPurchased: false,
+  totalCommentsCount: null,
 })
 
 const emit = defineEmits<{
@@ -100,6 +102,15 @@ const mustPurchaseVip = computed(() => {
 })
 
 const totalCountDisplay = computed(() => {
+  if (props.totalCommentsCount !== null && props.totalCommentsCount !== undefined) {
+    return props.totalCommentsCount
+  }
+  if (pagination.value && pagination.value.last_page <= 1) {
+    return comments.value.reduce(
+      (sum, c) => sum + 1 + Math.max(c.replies_count ?? 0, c.replies?.length ?? 0),
+      0
+    )
+  }
   if (pagination.value) {
     return pagination.value.total
   }
@@ -149,7 +160,9 @@ async function fetchComments(page = 1) {
     }
 
     pagination.value = res.meta
-    emit('comment-count-change', res.meta.total)
+    if (props.totalCommentsCount === null || props.totalCommentsCount === undefined) {
+      emit('comment-count-change', totalCountDisplay.value)
+    }
   } catch (err: unknown) {
     if (!isComponentMounted || fetchId !== activeFetchId) {
       return
@@ -208,8 +221,8 @@ async function handleCreateComment(content: string) {
     // Update pagination count
     if (pagination.value) {
       pagination.value.total += 1
-      emit('comment-count-change', pagination.value.total)
     }
+    emit('comment-count-change', totalCountDisplay.value + 1)
   } catch (err: unknown) {
     if (isRateLimitError(err)) {
       const retryAfter = getRetryAfterSeconds(err)
@@ -275,6 +288,8 @@ async function handleReplySubmit(content: string) {
       // If root comment is missing in local page state, reload
       await fetchComments(pagination.value?.current_page || 1)
     }
+
+    emit('comment-count-change', totalCountDisplay.value + 1)
 
     // Close reply form on success
     activeReplyTarget.value = null
@@ -357,11 +372,16 @@ async function handleDeleteComment(commentId: number) {
     // Check if deleting a root comment
     const rootIndex = comments.value.findIndex((c) => c.id === commentId)
     if (rootIndex !== -1) {
+      const removedRoot = comments.value[rootIndex]
+      const removedReplies = Math.max(
+        removedRoot?.replies_count ?? 0,
+        removedRoot?.replies?.length ?? 0
+      )
       comments.value.splice(rootIndex, 1)
       if (pagination.value) {
         pagination.value.total = Math.max(0, pagination.value.total - 1)
-        emit('comment-count-change', pagination.value.total)
       }
+      emit('comment-count-change', Math.max(0, totalCountDisplay.value - (1 + removedReplies)))
     } else {
       // Check if deleting a level-2 reply
       for (const root of comments.value) {
@@ -370,6 +390,7 @@ async function handleDeleteComment(commentId: number) {
           if (replyIndex !== -1) {
             root.replies.splice(replyIndex, 1)
             root.replies_count = Math.max(0, root.replies_count - 1)
+            emit('comment-count-change', Math.max(0, totalCountDisplay.value - 1))
             break
           }
         }

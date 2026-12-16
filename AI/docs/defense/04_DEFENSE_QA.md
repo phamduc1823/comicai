@@ -141,7 +141,7 @@ Tài liệu này tổng hợp các câu hỏi chất vấn điển hình mà H�
 ### Câu hỏi 10.1: Em đóng gói hệ thống như thế nào? Nếu triển khai lên server thật cần làm những gì?
 **Trả lời mẫu**:
 - Hệ thống đã được đóng gói hoàn chỉnh bằng **Docker Compose gồm 7 dịch vụ**: `mysql`, `redis`, `backend` (PHP-FPM), `queue-worker`, `reverb`, `frontend` (Vue SPA), và `nginx` (Gateway).
-- Toàn bộ quy trình triển khai, biến môi trường mẫu (`.env.example`, `.env.staging.example`), kịch bản sao lưu CSDL và cấu hình SSL/TLS đã được biên soạn chi tiết trong tài liệu `docs/DEPLOYMENT_GUIDE.md`.
+- Toàn bộ quy trình triển khai, biến môi trường mẫu (`.env.example`, `.env.staging.example`), kịch bản sao lưu CSDL và cấu hình SSL/TLS đã được biên soạn chi tiết trong tài liệu `AI/docs/DEPLOYMENT_GUIDE.md`.
 - Để triển khai lên server thật, chỉ cần cài Docker & Docker Compose, cấu hình file `.env` với mật khẩu production, sau đó chạy lệnh `docker compose up -d` và cấu hình tên miền qua Nginx.
 
 ### Câu hỏi 10.2: Hạn chế lớn nhất của đồ án hiện tại là gì và em sẽ khắc phục như thế nào?

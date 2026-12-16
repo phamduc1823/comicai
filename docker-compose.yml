@@ -25,7 +25,6 @@ services:
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
-      - --default-authentication-plugin=caching_sha2_password
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${DB_ROOT_PASSWORD:-root_secret_change_me}"]
       interval: 10s
@@ -87,21 +86,51 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_secret_change_me}
+      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-90}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       REVERB_APP_ID: ${REVERB_APP_ID:-comicai_app}
       REVERB_APP_KEY: ${REVERB_APP_KEY:-comicai_key}
       REVERB_APP_SECRET: ${REVERB_APP_SECRET:-reverb_secret_change_me}
       REVERB_HOST: "0.0.0.0"
       REVERB_PORT: 8080
       REVERB_SCHEME: http
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
       AI_SEARCH_ENABLED: ${AI_SEARCH_ENABLED:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      GEMINI_TIER: ${GEMINI_TIER:-free}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_COMPLEX_MODEL: ${GEMINI_COMPLEX_MODEL:-gemini-3.8-flash}
+      GEMINI_EXPERIMENTAL_MODEL: ${GEMINI_EXPERIMENTAL_MODEL:-gemini-4-hydrogen}
+      GEMINI_EXPERIMENTAL_ENABLED: ${GEMINI_EXPERIMENTAL_ENABLED:-false}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_DIMENSIONS: ${GEMINI_EMBEDDING_DIMENSIONS:-768}
+      AI_REQUEST_TIMEOUT: ${AI_REQUEST_TIMEOUT:-8}
+      AI_ASYNC_TIMEOUT: ${AI_ASYNC_TIMEOUT:-30}
+      AI_VERIFY_SSL: ${AI_VERIFY_SSL:-true}
+      AI_QUOTA_TIMEZONE: ${AI_QUOTA_TIMEZONE:-Asia/Ho_Chi_Minh}
+      AI_SEARCH_FREE_DAILY_LIMIT: ${AI_SEARCH_FREE_DAILY_LIMIT:-2}
+      AI_SEARCH_USER_RPM: ${AI_SEARCH_USER_RPM:-3}
+      AI_SEARCH_IP_THROTTLE: ${AI_SEARCH_IP_THROTTLE:-20}
+      AI_QUEUE_HIGH: ${AI_QUEUE_HIGH:-ai-high}
+      AI_QUEUE_DEFAULT: ${AI_QUEUE_DEFAULT:-ai-default}
+      AI_QUEUE_LOW: ${AI_QUEUE_LOW:-ai-low}
+      AI_ORCHESTRATOR_LOCK_WAIT: ${AI_ORCHESTRATOR_LOCK_WAIT:-2}
+      AI_QUEUE_RETRY_AFTER: ${AI_QUEUE_RETRY_AFTER:-150}
+      AI_QUEUE_WORKER_TIMEOUT: ${AI_QUEUE_WORKER_TIMEOUT:-60}
+      AI_MAX_CONCURRENT_JOBS: ${AI_MAX_CONCURRENT_JOBS:-2}
+      AI_HYBRID_ALPHA: ${AI_HYBRID_ALPHA:-0.55}
+      AI_SEMANTIC_THRESHOLD: ${AI_SEMANTIC_THRESHOLD:-0.35}
+      AI_HYBRID_CANDIDATE_LIMIT: ${AI_HYBRID_CANDIDATE_LIMIT:-100}
+      AI_QUERY_EMBEDDING_CACHE_TTL: ${AI_QUERY_EMBEDDING_CACHE_TTL:-604800}
     volumes:
       - storage_data:/var/www/html/storage/app/public
     networks:
       - comicai_network
 
   # ----------------------------------------------------------------------------
-  # 4. Asynchronous Queue Worker: Background Jobs & Vector Embeddings
+  # 4. Asynchronous Queue Worker: Business Jobs (Default Queue Isolated)
   # ----------------------------------------------------------------------------
   queue-worker:
     build:
@@ -111,7 +140,7 @@ services:
         APP_ENV: ${APP_ENV:-production}
     container_name: comicai_queue_worker
     restart: unless-stopped
-    command: ["php", "artisan", "queue:work", "--tries=3", "--timeout=60", "--sleep=3"]
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--tries=3", "--timeout=60", "--sleep=3"]
     depends_on:
       backend:
         condition: service_started
@@ -130,11 +159,113 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-comicai_secret_change_me}
       CACHE_STORE: redis
       QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_secret_change_me}
+      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-90}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
       AI_SEARCH_ENABLED: ${AI_SEARCH_ENABLED:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      GEMINI_TIER: ${GEMINI_TIER:-free}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_COMPLEX_MODEL: ${GEMINI_COMPLEX_MODEL:-gemini-3.8-flash}
+      GEMINI_EXPERIMENTAL_MODEL: ${GEMINI_EXPERIMENTAL_MODEL:-gemini-4-hydrogen}
+      GEMINI_EXPERIMENTAL_ENABLED: ${GEMINI_EXPERIMENTAL_ENABLED:-false}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_DIMENSIONS: ${GEMINI_EMBEDDING_DIMENSIONS:-768}
+      AI_REQUEST_TIMEOUT: ${AI_REQUEST_TIMEOUT:-8}
+      AI_ASYNC_TIMEOUT: ${AI_ASYNC_TIMEOUT:-30}
+      AI_VERIFY_SSL: ${AI_VERIFY_SSL:-true}
+      AI_QUOTA_TIMEZONE: ${AI_QUOTA_TIMEZONE:-Asia/Ho_Chi_Minh}
+      AI_SEARCH_FREE_DAILY_LIMIT: ${AI_SEARCH_FREE_DAILY_LIMIT:-2}
+      AI_SEARCH_USER_RPM: ${AI_SEARCH_USER_RPM:-3}
+      AI_SEARCH_IP_THROTTLE: ${AI_SEARCH_IP_THROTTLE:-20}
+      AI_QUEUE_HIGH: ${AI_QUEUE_HIGH:-ai-high}
+      AI_QUEUE_DEFAULT: ${AI_QUEUE_DEFAULT:-ai-default}
+      AI_QUEUE_LOW: ${AI_QUEUE_LOW:-ai-low}
+      AI_ORCHESTRATOR_LOCK_WAIT: ${AI_ORCHESTRATOR_LOCK_WAIT:-2}
+      AI_QUEUE_RETRY_AFTER: ${AI_QUEUE_RETRY_AFTER:-150}
+      AI_QUEUE_WORKER_TIMEOUT: ${AI_QUEUE_WORKER_TIMEOUT:-60}
+      AI_MAX_CONCURRENT_JOBS: ${AI_MAX_CONCURRENT_JOBS:-2}
+      AI_HYBRID_ALPHA: ${AI_HYBRID_ALPHA:-0.55}
+      AI_SEMANTIC_THRESHOLD: ${AI_SEMANTIC_THRESHOLD:-0.35}
+      AI_HYBRID_CANDIDATE_LIMIT: ${AI_HYBRID_CANDIDATE_LIMIT:-100}
+      AI_QUERY_EMBEDDING_CACHE_TTL: ${AI_QUERY_EMBEDDING_CACHE_TTL:-604800}
+    volumes:
+      - storage_data:/var/www/html/storage/app/public
+    networks:
+      - comicai_network
+
+  # ----------------------------------------------------------------------------
+  # 4b. Dedicated AI Queue Worker (ai-high, ai-default, ai-low Isolated)
+  # ----------------------------------------------------------------------------
+  ai-queue-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        APP_ENV: ${APP_ENV:-production}
+    container_name: comicai_ai_queue_worker
+    restart: unless-stopped
+    command: ["php", "artisan", "queue:work", "redis_ai", "--queue=ai-high,ai-default,ai-low", "--tries=3", "--timeout=60", "--sleep=3", "--max-jobs=500", "--max-time=3600"]
+    depends_on:
+      backend:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_KEY: ${APP_KEY}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-comicai}
+      DB_USERNAME: ${DB_USERNAME:-comicai_user}
+      DB_PASSWORD: ${DB_PASSWORD:-comicai_secret_change_me}
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis_secret_change_me}
+      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-90}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_PROVIDER: ${AI_PROVIDER:-gemini}
+      AI_SEARCH_ENABLED: ${AI_SEARCH_ENABLED:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_BASE_URL: ${GEMINI_BASE_URL:-https://generativelanguage.googleapis.com/v1beta}
+      GEMINI_TIER: ${GEMINI_TIER:-free}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      GEMINI_COMPLEX_MODEL: ${GEMINI_COMPLEX_MODEL:-gemini-3.8-flash}
+      GEMINI_EXPERIMENTAL_MODEL: ${GEMINI_EXPERIMENTAL_MODEL:-gemini-4-hydrogen}
+      GEMINI_EXPERIMENTAL_ENABLED: ${GEMINI_EXPERIMENTAL_ENABLED:-false}
+      GEMINI_EMBEDDING_MODEL: ${GEMINI_EMBEDDING_MODEL:-gemini-embedding-001}
+      GEMINI_EMBEDDING_DIMENSIONS: ${GEMINI_EMBEDDING_DIMENSIONS:-768}
+      AI_REQUEST_TIMEOUT: ${AI_REQUEST_TIMEOUT:-8}
+      AI_ASYNC_TIMEOUT: ${AI_ASYNC_TIMEOUT:-30}
+      AI_VERIFY_SSL: ${AI_VERIFY_SSL:-true}
+      AI_QUOTA_TIMEZONE: ${AI_QUOTA_TIMEZONE:-Asia/Ho_Chi_Minh}
+      AI_SEARCH_FREE_DAILY_LIMIT: ${AI_SEARCH_FREE_DAILY_LIMIT:-2}
+      AI_SEARCH_USER_RPM: ${AI_SEARCH_USER_RPM:-3}
+      AI_SEARCH_IP_THROTTLE: ${AI_SEARCH_IP_THROTTLE:-20}
+      AI_QUEUE_HIGH: ${AI_QUEUE_HIGH:-ai-high}
+      AI_QUEUE_DEFAULT: ${AI_QUEUE_DEFAULT:-ai-default}
+      AI_QUEUE_LOW: ${AI_QUEUE_LOW:-ai-low}
+      AI_ORCHESTRATOR_LOCK_WAIT: ${AI_ORCHESTRATOR_LOCK_WAIT:-2}
+      AI_QUEUE_RETRY_AFTER: ${AI_QUEUE_RETRY_AFTER:-150}
+      AI_QUEUE_WORKER_TIMEOUT: ${AI_QUEUE_WORKER_TIMEOUT:-60}
+      AI_MAX_CONCURRENT_JOBS: ${AI_MAX_CONCURRENT_JOBS:-2}
+      AI_HYBRID_ALPHA: ${AI_HYBRID_ALPHA:-0.55}
+      AI_SEMANTIC_THRESHOLD: ${AI_SEMANTIC_THRESHOLD:-0.35}
+      AI_HYBRID_CANDIDATE_LIMIT: ${AI_HYBRID_CANDIDATE_LIMIT:-100}
+      AI_QUERY_EMBEDDING_CACHE_TTL: ${AI_QUERY_EMBEDDING_CACHE_TTL:-604800}
     volumes:
       - storage_data:/var/www/html/storage/app/public
     networks:

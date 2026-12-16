@@ -147,16 +147,17 @@ class RoleMiddlewareTest extends TestCase
     }
 
     /**
-     * 7. Admin can access creator route via administrative inheritance according to audit matrix.
+     * 7. Admin cannot bypass creator-only role middleware (BUG-R1-001 / Decision 01).
+     * Routes requiring both creator and admin must explicitly declare role:creator,admin.
      */
-    public function test_admin_can_access_creator_route(): void
+    public function test_admin_cannot_bypass_creator_only_role_middleware(): void
     {
         $response = $this->actingAs($this->admin)->getJson('/api/test-role/creator-only');
 
-        $response->assertStatus(200);
+        $response->assertStatus(403);
         $response->assertJson([
-            'status' => 'ok',
-            'message' => 'creator_endpoint',
+            'status' => 'error',
+            'message' => 'Bạn không có quyền thực hiện hành động này.',
         ]);
     }
 

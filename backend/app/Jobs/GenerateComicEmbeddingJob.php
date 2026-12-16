@@ -5,6 +5,9 @@ namespace App\Jobs;
 use App\Exceptions\NonRetryableEmbeddingException;
 use App\Exceptions\TransientEmbeddingException;
 use App\Models\Comic;
+use App\Services\AI\AiJobOrchestrator;
+use App\Services\AI\AiProviderManager;
+use App\Services\AI\AiUsageTracker;
 use App\Services\Contracts\EmbeddingServiceInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -13,12 +16,14 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 class GenerateComicEmbeddingJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public int $comicId;
+    public ?string $requestId = null;
 
     /**
      * The number of times the job may be attempted.
@@ -37,9 +42,12 @@ class GenerateComicEmbeddingJob implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct(int $comicId)
+    public function __construct(int $comicId, ?string $requestId = null)
     {
         $this->comicId = $comicId;
+        $cleanRequestId = is_string($requestId) ? trim($requestId) : '';
+        $this->requestId = $cleanRequestId !== '' ? $cleanRequestId : (string) Str::uuid();
+        $this->queue = (string) config('ai.orchestrator.queues.low', 'ai-low');
     }
 
     /**
@@ -55,8 +63,17 @@ class GenerateComicEmbeddingJob implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(EmbeddingServiceInterface $embeddingService): void
-    {
+    public function handle(
+        EmbeddingServiceInterface $embeddingService,
+        ?AiJobOrchestrator $orchestrator = null,
+        ?AiProviderManager $providerManager = null,
+        ?AiUsageTracker $usageTracker = null
+    ): void {
+        $orchestrator ??= app(AiJobOrchestrator::class);
+        $providerManager ??= app(AiProviderManager::class);
+        $usageTracker ??= app(AiUsageTracker::class);
+        $embeddingModel = (string) config('ai.gemini.embedding_model', 'gemini-embedding-001');
+
         // 1. Fetch comic: strictly approved
         $comic = Comic::with(['genres', 'tags'])
             ->where('id', $this->comicId)
@@ -68,29 +85,40 @@ class GenerateComicEmbeddingJob implements ShouldQueue
             return;
         }
 
-        // 2. Check if AI embedding is enabled per CAI-002F and config/ai.php
-        if (! config('ai.enabled', false)) {
-            Log::info("GenerateComicEmbeddingJob: AI embedding is disabled by configuration (ai.enabled=false). Skipping.");
+        // 2. Check if AI embedding is enabled per CAI-002F and config/ai.php (AI_ENABLED & AI_SEARCH_ENABLED)
+        if (! $providerManager->isFeatureEnabled('search')) {
+            Log::info("GenerateComicEmbeddingJob: AI embedding is disabled by configuration (ai.enabled / ai.features.search). Skipping.");
             return;
         }
 
-        // 2. Build corpus from approved data ONLY (never pending_changes)
+        $gate = $orchestrator->canDispatchOrRun('search', $embeddingModel);
+        if (! $gate['can_run']) {
+            if ($gate['release_seconds'] > 0) {
+                Log::warning("GenerateComicEmbeddingJob: Orchestrator deferred Comic {$this->comicId} ({$gate['reason']}). Releasing {$gate['release_seconds']}s.");
+                $this->release($gate['release_seconds']);
+                return;
+            }
+            Log::info("GenerateComicEmbeddingJob: Skipping Comic {$this->comicId} ({$gate['reason']}).");
+            return;
+        }
+
+        // 3. Build corpus from approved data ONLY (never pending_changes)
         $corpus = $this->buildCorpus($comic);
         if (empty(trim($corpus))) {
             Log::info("GenerateComicEmbeddingJob: Comic {$this->comicId} has empty corpus. Skipping.");
             return;
         }
 
-        // 3. Compute SHA-256 hash from the exact corpus to be embedded
+        // 4. Compute SHA-256 hash from the exact corpus to be embedded
         $hash = hash('sha256', $corpus);
 
-        // 4. Idempotency check: if embedding exists and hash matches, skip
+        // 5. Idempotency check: if embedding exists and hash matches, skip
         if ($comic->embedding_hash === $hash && ! empty($comic->embedding)) {
             Log::info("GenerateComicEmbeddingJob: Comic {$this->comicId} embedding is already up to date. Skipping.");
             return;
         }
 
-        // 5. Concurrency lock to prevent duplicate concurrent executions
+        // 6. Concurrency lock to prevent duplicate concurrent executions for same comic
         $lock = Cache::lock("comic_embedding_{$this->comicId}", 60);
         if (! $lock->get()) {
             Log::warning("GenerateComicEmbeddingJob: Lock already held for Comic {$this->comicId}. Releasing back to queue.");
@@ -98,16 +126,48 @@ class GenerateComicEmbeddingJob implements ShouldQueue
             return;
         }
 
+        $concurrencySlot = null;
+        $quotaReservationId = null;
+
         try {
-            // 6. Call embedding service
-            $vector = $embeddingService->embed($corpus);
+            $concurrencySlot = $orchestrator->acquireConcurrencySlot('embedding', 60);
+            if ($concurrencySlot === null) {
+                Log::info("GenerateComicEmbeddingJob: Max concurrent embedding slots busy for Comic {$this->comicId}. Releasing 10s.");
+                $this->release(10);
+                return;
+            }
+
+            $pacingDelay = $orchestrator->reservePacingDelaySeconds($embeddingModel);
+            if ($pacingDelay > 0) {
+                Log::info("GenerateComicEmbeddingJob: Pacing delay {$pacingDelay}s for Comic {$this->comicId}.");
+                $this->release($pacingDelay);
+                return;
+            }
+
+            $quotaDecision = $orchestrator->reserveJobQuota($embeddingModel);
+            if (! $quotaDecision['allowed']) {
+                Log::warning("GenerateComicEmbeddingJob: Global model quota blocked for Comic {$this->comicId} ({$quotaDecision['reason']}). Releasing 15s.");
+                $this->release(15);
+                return;
+            }
+            $quotaReservationId = $quotaDecision['reservation_id'];
+
+            $correlationId = $usageTracker->resolveRequestId($this->requestId);
+            $this->requestId = $correlationId;
+
+            // 7. Call embedding service within unified AI correlation request_id scope
+            $vector = $usageTracker->runWithRequestId($correlationId, fn () => $embeddingService->embed($corpus));
 
             if ($vector === null) {
+                $orchestrator->releaseJobQuota($quotaReservationId);
                 Log::info("GenerateComicEmbeddingJob: Embedding service returned null (unconfigured/empty). Skipping update.");
                 return;
             }
 
-            // 7. Verify comic content did not change during in-flight API call
+            // Upstream Gemini request succeeded -> lock in global quota consumption
+            $orchestrator->commitJobQuota($quotaReservationId);
+
+            // 8. Verify comic content did not change during in-flight API call
             $freshComic = Comic::with(['genres', 'tags'])
                 ->where('id', $this->comicId)
                 ->where('approval_status', 'approved')
@@ -123,24 +183,31 @@ class GenerateComicEmbeddingJob implements ShouldQueue
 
             if ($freshHash !== $hash) {
                 Log::warning("GenerateComicEmbeddingJob: Comic {$this->comicId} content changed during API call. Discarding stale vector and dispatching new job.");
-                self::dispatch($this->comicId);
+                self::dispatch($this->comicId, $correlationId);
                 return;
             }
 
-            // 8. Atomic update: save vector and hash together
+            // 9. Atomic update: save vector and hash together
             $freshComic->embedding = $vector;
             $freshComic->embedding_hash = $hash;
             $freshComic->save();
 
             Log::info("GenerateComicEmbeddingJob: Successfully updated embedding for Comic {$this->comicId}.");
-
         } catch (TransientEmbeddingException $e) {
+            // Failed upstream call still attempted Google API -> count toward global daily/RPM cap so retries cannot exceed upstream limits
+            if ($quotaReservationId !== null) {
+                $orchestrator->commitJobQuota($quotaReservationId);
+            }
             Log::warning("GenerateComicEmbeddingJob: Transient error for Comic {$this->comicId} (attempt {$this->attempts()}): {$e->getMessage()}");
             throw $e;
         } catch (NonRetryableEmbeddingException $e) {
+            if ($quotaReservationId !== null) {
+                $orchestrator->commitJobQuota($quotaReservationId);
+            }
             Log::error("GenerateComicEmbeddingJob: Permanent error for Comic {$this->comicId}: {$e->getMessage()}. Failing job.");
             $this->fail($e);
         } finally {
+            $concurrencySlot?->release();
             $lock->release();
         }
     }

@@ -3,7 +3,6 @@ import { ref, computed, toRef } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationRealtime } from '@/composables/useNotificationRealtime'
-import NotificationBell from '@/components/NotificationBell.vue'
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -127,9 +126,7 @@ function closeMobileSidebar() {
             <span class="breadcrumb-current">{{ currentSectionTitle }}</span>
           </div>
         </div>
-        <div class="topbar-right">
-          <NotificationBell />
-        </div>
+        <!-- The single notification bell lives in the main AppHeader (App.vue wraps every page in DefaultLayout). -->
       </header>
 
       <!-- Page Content -->

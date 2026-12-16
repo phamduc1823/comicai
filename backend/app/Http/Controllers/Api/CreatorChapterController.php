@@ -12,6 +12,7 @@ use App\Http\Resources\CreatorChapterResource;
 use App\Models\Chapter;
 use App\Models\ChapterImage;
 use App\Models\Comic;
+use App\Services\ChapterLockService;
 use App\Services\NotificationService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -326,15 +327,17 @@ class CreatorChapterController extends Controller
         $createdImages = [];
 
         try {
-            DB::transaction(function () use ($chapter, $files, &$newPaths, &$createdImages) {
-                $currentMax = ChapterImage::where('chapter_id', $chapter->id)
+            app(ChapterLockService::class)->withLockedChapter($chapter->id, function (Chapter $lockedChapter) use ($files, &$newPaths, &$createdImages): void {
+                $this->authorize('manageImages', $lockedChapter);
+
+                $currentMax = ChapterImage::where('chapter_id', $lockedChapter->id)
                     ->lockForUpdate()
                     ->max('page_number') ?? 0;
 
                 foreach ($files as $file) {
                     $extension = $file->guessExtension() ?: 'webp';
                     $filename = Str::random(40) . '.' . $extension;
-                    $path = $file->storeAs('chapters/' . $chapter->id, $filename, 'public');
+                    $path = $file->storeAs('chapters/' . $lockedChapter->id, $filename, 'public');
                     $newPaths[] = $path;
 
                     $width = null;
@@ -350,7 +353,7 @@ class CreatorChapterController extends Controller
 
                     $currentMax++;
                     $image = new ChapterImage();
-                    $image->chapter_id = $chapter->id;
+                    $image->chapter_id = $lockedChapter->id;
                     $image->page_number = $currentMax;
                     $image->image_path = $path;
                     $image->width = $width;
@@ -359,6 +362,8 @@ class CreatorChapterController extends Controller
 
                     $createdImages[] = $image;
                 }
+
+                $lockedChapter->touch();
             });
         } catch (\Throwable $e) {
             foreach ($newPaths as $path) {
@@ -391,35 +396,38 @@ class CreatorChapterController extends Controller
             $orderedIds = array_column($orders, 'id');
         }
 
-        $existingImages = ChapterImage::where('chapter_id', $chapter->id)->get()->keyBy('id');
+        $validationError = null;
 
-        if ($existingImages->isEmpty()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Chương chưa có ảnh nào để sắp xếp.',
-            ], 422);
-        }
-
-        // Validate that all submitted IDs belong to this chapter
-        foreach ($orderedIds as $imgId) {
-            if (! $existingImages->has($imgId)) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Danh sách chứa ảnh không thuộc về chương này.',
-                ], 422);
-            }
-        }
-
-        if (count(array_unique($orderedIds)) !== $existingImages->count()) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Danh sách sắp xếp phải chứa đúng và đủ tất cả các ảnh hiện có của chương.',
-            ], 422);
-        }
-
-        // Atomically reorder using temporary large offset to prevent unique constraint collisions (uk_chapter_images_page)
+        // Atomically lock parent chapter and reorder using temporary large offset to prevent unique constraint collisions (uk_chapter_images_page)
         // Note: page_number is unsignedInteger, so negative numbers cause MySQL error 1264 Out of range.
-        DB::transaction(function () use ($orderedIds) {
+        app(ChapterLockService::class)->withLockedChapter($chapter->id, function (Chapter $lockedChapter) use ($orderedIds, &$validationError): void {
+            $this->authorize('manageImages', $lockedChapter);
+
+            $existingImages = ChapterImage::where('chapter_id', $lockedChapter->id)
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
+            if ($existingImages->isEmpty()) {
+                $validationError = 'Chương chưa có ảnh nào để sắp xếp.';
+
+                return;
+            }
+
+            foreach ($orderedIds as $imgId) {
+                if (! $existingImages->has($imgId)) {
+                    $validationError = 'Danh sách chứa ảnh không thuộc về chương này.';
+
+                    return;
+                }
+            }
+
+            if (count(array_unique($orderedIds)) !== $existingImages->count()) {
+                $validationError = 'Danh sách sắp xếp phải chứa đúng và đủ tất cả các ảnh hiện có của chương.';
+
+                return;
+            }
+
             $tempOffset = 100000;
 
             foreach ($orderedIds as $index => $imgId) {
@@ -429,7 +437,16 @@ class CreatorChapterController extends Controller
             foreach ($orderedIds as $index => $imgId) {
                 ChapterImage::where('id', $imgId)->update(['page_number' => $index + 1]);
             }
+
+            $lockedChapter->touch();
         });
+
+        if ($validationError !== null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $validationError,
+            ], 422);
+        }
 
         $images = ChapterImage::where('chapter_id', $chapter->id)->orderBy('page_number', 'asc')->get();
 
@@ -448,21 +465,30 @@ class CreatorChapterController extends Controller
         $chapter = Chapter::with('comic:id,title,slug,user_id')->findOrFail($id);
         $this->authorize('manageImages', $chapter);
 
-        $image = ChapterImage::where('chapter_id', $chapter->id)->where('id', $imageId)->first();
-        if (! $image) {
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Ảnh không tồn tại hoặc không thuộc chương này.',
-            ], 404);
-        }
+        $notFound = false;
 
-        $pathToDelete = $image->image_path;
+        app(ChapterLockService::class)->withLockedChapter($chapter->id, function (Chapter $lockedChapter) use ($imageId, &$notFound): void {
+            $this->authorize('manageImages', $lockedChapter);
 
-        DB::transaction(function () use ($chapter, $image) {
+            $image = ChapterImage::where('chapter_id', $lockedChapter->id)
+                ->where('id', $imageId)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $image) {
+                $notFound = true;
+
+                return;
+            }
+
+            $pathToDelete = $image->image_path;
             $image->delete();
 
             // Re-index remaining images sequentially to avoid gaps and avoid unique collisions
-            $remaining = ChapterImage::where('chapter_id', $chapter->id)->orderBy('page_number', 'asc')->get();
+            $remaining = ChapterImage::where('chapter_id', $lockedChapter->id)
+                ->orderBy('page_number', 'asc')
+                ->lockForUpdate()
+                ->get();
             $tempOffset = 100000;
             foreach ($remaining as $idx => $img) {
                 $img->page_number = $tempOffset + $idx + 1;
@@ -472,10 +498,20 @@ class CreatorChapterController extends Controller
                 $img->page_number = $idx + 1;
                 $img->save();
             }
+
+            $lockedChapter->touch();
+            DB::afterCommit(static function () use ($pathToDelete): void {
+                if ($pathToDelete && str_starts_with($pathToDelete, 'chapters/')) {
+                    Storage::disk('public')->delete($pathToDelete);
+                }
+            });
         });
 
-        if ($pathToDelete && str_starts_with($pathToDelete, 'chapters/')) {
-            Storage::disk('public')->delete($pathToDelete);
+        if ($notFound) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Ảnh không tồn tại hoặc không thuộc chương này.',
+            ], 404);
         }
 
         return response()->json([
@@ -502,11 +538,21 @@ class CreatorChapterController extends Controller
         }
 
         $isResubmission = $chapter->status === 'rejected' || ! empty($chapter->rejection_reason);
-
         DB::transaction(function () use ($id, &$chapter) {
-            $locked = Chapter::where('id', $id)->lockForUpdate()->firstOrFail();
+            $locked = Chapter::with('comic:id,title,slug,user_id')
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $this->authorize('submitReview', $locked);
+
             if (! in_array($locked->status, ['draft', 'rejected'], true)) {
                 throw new \DomainException('Chỉ có thể gửi duyệt chương ở trạng thái bản nháp hoặc bị từ chối.');
+            }
+
+            $lockedImages = $locked->images()->orderBy('page_number')->orderBy('id')->get();
+            if ($lockedImages->isEmpty()) {
+                throw new \DomainException('Chương truyện phải có ít nhất một ảnh trước khi gửi duyệt.');
             }
 
             $locked->status = 'pending';
@@ -544,8 +590,12 @@ class CreatorChapterController extends Controller
     /**
      * Bulk submit review for multiple draft/rejected chapters of a comic.
      */
-    public function bulkSubmitReview(Request $request, int|string $comicId, NotificationService $notificationService): JsonResponse
-    {
+    public function bulkSubmitReview(
+        Request $request,
+        int|string $comicId,
+        NotificationService $notificationService,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $comic = Comic::findOrFail($comicId);
         $this->authorize('bulkSubmitReview', [Chapter::class, $comic]);
 
@@ -559,54 +609,69 @@ class CreatorChapterController extends Controller
         ]);
 
         $selectedChapterIds = array_values(array_unique(array_map('intval', $validated['chapter_ids'])));
-        $chapters = Chapter::withCount('images')
-            ->whereIn('id', $selectedChapterIds)
-            ->get();
+        $validationError = null;
+        $hasRejected = false;
+        $submittedIds = [];
 
-        if ($chapters->count() !== count($selectedChapterIds)) {
+        $lockService->withLockedChapters(
+            $selectedChapterIds,
+            function ($lockedChapters, array $sortedIds) use (
+                $comic,
+                &$validationError,
+                &$hasRejected,
+                &$submittedIds
+            ): void {
+                if ($lockedChapters->count() !== count($sortedIds)) {
+                    $validationError = 'Một hoặc nhiều chương được chọn không tồn tại.';
+
+                    return;
+                }
+
+                foreach ($lockedChapters as $chapter) {
+                    if ((int) $chapter->comic_id !== (int) $comic->id) {
+                        $validationError = 'Một hoặc nhiều chương không thuộc bộ truyện này.';
+
+                        return;
+                    }
+
+                    $chapNum = rtrim(rtrim((string) $chapter->chapter_number, '0'), '.');
+                    if (! in_array($chapter->status, ['draft', 'rejected'], true)) {
+                        $validationError = "Chỉ có thể gửi duyệt các chương ở trạng thái bản nháp hoặc bị từ chối (Chương #{$chapNum} đang ở trạng thái '{$chapter->status}').";
+
+                        return;
+                    }
+
+                    $imgs = $chapter->images()->orderBy('page_number')->orderBy('id')->get();
+                    if ($imgs->isEmpty()) {
+                        $validationError = "Chương #{$chapNum} phải có ít nhất một ảnh trước khi gửi duyệt.";
+
+                        return;
+                    }
+
+                    if ($chapter->status === 'rejected' || ! empty($chapter->rejection_reason)) {
+                        $hasRejected = true;
+                    }
+                }
+
+                foreach ($lockedChapters as $locked) {
+                    $locked->status = 'pending';
+                    $locked->rejection_reason = null;
+                    $locked->save();
+
+                    $cid = (int) $locked->id;
+                    $submittedIds[] = $cid;
+                }
+            }
+        );
+
+        if ($validationError !== null) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Một hoặc nhiều chương được chọn không tồn tại.',
+                'message' => $validationError,
             ], 422);
         }
 
-        foreach ($chapters as $chapter) {
-            if ((int) $chapter->comic_id !== (int) $comic->id) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Một hoặc nhiều chương không thuộc bộ truyện này.',
-                ], 422);
-            }
-
-            $chapNum = rtrim(rtrim((string) $chapter->chapter_number, '0'), '.');
-            if (! in_array($chapter->status, ['draft', 'rejected'], true)) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => "Chỉ có thể gửi duyệt các chương ở trạng thái bản nháp hoặc bị từ chối (Chương #{$chapNum} đang ở trạng thái '{$chapter->status}').",
-                ], 422);
-            }
-
-            if ($chapter->images_count === 0) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => "Chương #{$chapNum} phải có ít nhất một ảnh trước khi gửi duyệt.",
-                ], 422);
-            }
-        }
-
-        $hasRejected = $chapters->contains(fn ($ch) => $ch->status === 'rejected' || ! empty($ch->rejection_reason));
-
-        DB::transaction(function () use ($selectedChapterIds) {
-            Chapter::whereIn('id', $selectedChapterIds)
-                ->lockForUpdate()
-                ->update([
-                    'status' => 'pending',
-                    'rejection_reason' => null,
-                    'updated_at' => now(),
-                ]);
-        });
-
-        $submittedCount = count($selectedChapterIds);
+        $submittedCount = count($submittedIds);
         $creator = $request->user();
         if ($creator) {
             $batchKey = (string) Str::uuid();
@@ -628,7 +693,7 @@ class CreatorChapterController extends Controller
             'message' => "Đã gửi duyệt {$submittedCount} chương thành công.",
             'data' => [
                 'submitted_count' => $submittedCount,
-                'chapter_ids' => $selectedChapterIds,
+                'chapter_ids' => $submittedIds,
             ],
         ]);
     }
@@ -636,13 +701,14 @@ class CreatorChapterController extends Controller
     /**
      * Cancel/withdraw review request, moving chapter from pending back to draft.
      */
-    public function cancelReview(int|string $id): JsonResponse
+    public function cancelReview(int|string $id, ChapterLockService $lockService): JsonResponse
     {
         $chapter = Chapter::with(['comic:id,title,slug,user_id', 'images'])->findOrFail($id);
         $this->authorize('cancelReview', $chapter);
 
-        DB::transaction(function () use ($id, &$chapter) {
-            $locked = Chapter::where('id', $id)->lockForUpdate()->firstOrFail();
+        $lockService->withLockedChapter($id, function (Chapter $locked) use (&$chapter): void {
+            $this->authorize('cancelReview', $locked);
+
             if ($locked->status !== 'pending') {
                 throw new \DomainException('Chỉ có thể rút yêu cầu duyệt khi chương đang chờ duyệt.');
             }
@@ -667,13 +733,14 @@ class CreatorChapterController extends Controller
     /**
      * Recall a published chapter back to draft.
      */
-    public function recall(int|string $id): JsonResponse
+    public function recall(int|string $id, ChapterLockService $lockService): JsonResponse
     {
         $chapter = Chapter::with(['comic:id,title,slug,user_id', 'images'])->findOrFail($id);
         $this->authorize('recall', $chapter);
 
-        DB::transaction(function () use ($id, &$chapter) {
-            $locked = Chapter::where('id', $id)->lockForUpdate()->firstOrFail();
+        $lockService->withLockedChapter($id, function (Chapter $locked) use (&$chapter): void {
+            $this->authorize('recall', $locked);
+
             if ($locked->status !== 'published') {
                 throw new \DomainException('Chỉ có thể thu hồi chương đã phát hành.');
             }

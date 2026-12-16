@@ -1627,7 +1627,7 @@ class CreatorWithdrawalService implements CreatorWithdrawalServiceInterface
 
     protected function ensureActiveCreator(User $creator): void
     {
-        if (! $creator->is_active || ! in_array((string) $creator->role, ['creator', 'admin'], true)) {
+        if (! $creator->is_active || (string) $creator->role !== 'creator') {
             abort(403, 'Chỉ Creator đang hoạt động mới có quyền truy cập chức năng rút tiền.');
         }
     }

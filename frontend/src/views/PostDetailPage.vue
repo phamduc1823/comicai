@@ -189,6 +189,7 @@ onUnmounted(() => {
         <CommentSection
           target-type="post"
           :target-id="post.id"
+          :total-comments-count="post.comments_count"
           @comment-count-change="handleCommentCountChange"
         />
       </section>

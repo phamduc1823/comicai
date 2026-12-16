@@ -28,6 +28,7 @@ class GenerateComicEmbeddingJobTest extends TestCase
         parent::setUp();
         Http::preventStrayRequests();
         \Illuminate\Support\Facades\Config::set('ai.enabled', true);
+        \Illuminate\Support\Facades\Config::set('ai.features.search', true);
         $this->creator = User::factory()->create(['role' => 'creator']);
     }
 

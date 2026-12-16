@@ -7,7 +7,9 @@ use App\Http\Requests\StoreCreatorComicRequest;
 use App\Http\Requests\UpdateCreatorComicRequest;
 use App\Http\Resources\CreatorComicResource;
 use App\Models\Chapter;
+use App\Models\ChapterImage;
 use App\Models\Comic;
+use App\Services\ChapterLockService;
 use App\Services\NotificationService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -421,8 +423,12 @@ class CreatorComicController extends Controller
      * Submit a draft or rejected comic for admin review.
      * CAI-ADMIN-03: Supports selecting optional chapters to submit alongside the comic.
      */
-    public function submitReview(Request $request, int|string $id, NotificationService $notificationService): JsonResponse
-    {
+    public function submitReview(
+        Request $request,
+        int|string $id,
+        NotificationService $notificationService,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $comic = Comic::with(['genres', 'tags', 'user:id,name,avatar_path', 'approver:id,name'])->findOrFail($id);
         $this->authorize('submitReview', $comic);
 
@@ -439,68 +445,98 @@ class CreatorComicController extends Controller
             'chapter_ids.*' => ['integer', 'distinct'],
         ]);
 
-        $selectedChapterIds = [];
-        if (! empty($validated['chapter_ids'])) {
-            $selectedChapterIds = array_values(array_unique(array_map('intval', $validated['chapter_ids'])));
-            $chapters = Chapter::withCount('images')
-                ->whereIn('id', $selectedChapterIds)
-                ->get();
+        $selectedChapterIds = ! empty($validated['chapter_ids'])
+            ? array_values(array_unique(array_map('intval', $validated['chapter_ids'])))
+            : [];
 
-            // 1. Validate all chapter IDs exist
-            if ($chapters->count() !== count($selectedChapterIds)) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Một hoặc nhiều chương được chọn không tồn tại.',
-                ], 422);
+        $isResubmission = false;
+        $chapterValidationError = null;
+        $submittedChapterIds = [];
+
+        DB::transaction(function () use (
+            $comic,
+            $selectedChapterIds,
+            $lockService,
+            &$isResubmission,
+            &$chapterValidationError,
+            &$submittedChapterIds,
+        ): void {
+            $lockedComic = Comic::with(['genres', 'tags'])->where('id', $comic->id)->lockForUpdate()->firstOrFail();
+            $this->authorize('submitReview', $lockedComic);
+
+            if (empty($lockedComic->title) || empty($lockedComic->author_name) || empty($lockedComic->cover_path) || $lockedComic->genres->isEmpty()) {
+                $chapterValidationError = 'Bộ truyện phải có đầy đủ tiêu đề, tên tác giả, ảnh bìa và ít nhất một thể loại trước khi gửi duyệt.';
+
+                return;
             }
 
-            // 2. Validate chapters belong to this comic and have valid reviewable status
-            foreach ($chapters as $chapter) {
-                if ((int) $chapter->comic_id !== (int) $comic->id) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => 'Một hoặc nhiều chương không thuộc bộ truyện này.',
-                    ], 422);
-                }
+            $isResubmission = $lockedComic->approval_status === 'rejected' || ! empty($lockedComic->rejection_reason);
 
-                $chapNum = rtrim(rtrim((string) $chapter->chapter_number, '0'), '.');
-                if (! in_array($chapter->status, ['draft', 'rejected'], true)) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => "Chỉ có thể gửi duyệt các chương ở trạng thái bản nháp hoặc bị từ chối (Chương #{$chapNum} đang ở trạng thái '{$chapter->status}').",
-                    ], 422);
-                }
+            if ($selectedChapterIds !== []) {
+                $lockService->withLockedChapters(
+                    $selectedChapterIds,
+                    function ($lockedChapters, array $sortedIds) use (
+                        $lockedComic,
+                        &$chapterValidationError,
+                        &$submittedChapterIds
+                    ): void {
+                        if ($lockedChapters->count() !== count($sortedIds)) {
+                            $chapterValidationError = 'Một hoặc nhiều chương được chọn không tồn tại.';
 
-                if ($chapter->images_count === 0) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => "Chương #{$chapNum} phải có ít nhất một ảnh trước khi gửi duyệt.",
-                    ], 422);
+                            return;
+                        }
+
+                        foreach ($lockedChapters as $chapter) {
+                            if ((int) $chapter->comic_id !== (int) $lockedComic->id) {
+                                $chapterValidationError = 'Một hoặc nhiều chương không thuộc bộ truyện này.';
+
+                                return;
+                            }
+
+                            $chapNum = rtrim(rtrim((string) $chapter->chapter_number, '0'), '.');
+                            if (! in_array($chapter->status, ['draft', 'rejected'], true)) {
+                                $chapterValidationError = "Chỉ có thể gửi duyệt các chương ở trạng thái bản nháp hoặc bị từ chối (Chương #{$chapNum} đang ở trạng thái '{$chapter->status}').";
+
+                                return;
+                            }
+
+                            $imgs = $chapter->images()->orderBy('page_number')->orderBy('id')->get();
+                            if ($imgs->isEmpty()) {
+                                $chapterValidationError = "Chương #{$chapNum} phải có ít nhất một ảnh trước khi gửi duyệt.";
+
+                                return;
+                            }
+                        }
+
+                        foreach ($lockedChapters as $chapter) {
+                            $chapter->status = 'pending';
+                            $chapter->rejection_reason = null;
+                            $chapter->save();
+
+                            $submittedChapterIds[] = (int) $chapter->id;
+                        }
+                    }
+                );
+
+                if ($chapterValidationError !== null) {
+                    return;
                 }
             }
-        }
 
-        $isResubmission = $comic->approval_status === 'rejected' || ! empty($comic->rejection_reason);
-
-        DB::transaction(function () use ($comic, $selectedChapterIds) {
-            $lockedComic = Comic::where('id', $comic->id)->lockForUpdate()->firstOrFail();
             $lockedComic->approval_status = 'pending';
             $lockedComic->rejection_reason = null;
             $lockedComic->save();
-
-            if (! empty($selectedChapterIds)) {
-                Chapter::whereIn('id', $selectedChapterIds)
-                    ->lockForUpdate()
-                    ->update([
-                        'status' => 'pending',
-                        'rejection_reason' => null,
-                        'updated_at' => now(),
-                    ]);
-            }
         });
 
+        if ($chapterValidationError !== null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $chapterValidationError,
+            ], 422);
+        }
+
         $comic->refresh();
-        $submittedCount = count($selectedChapterIds);
+        $submittedCount = count($submittedChapterIds);
 
         // Notify admins with consolidated notification per comic submission batch
         $creator = $request->user();
@@ -553,22 +589,79 @@ class CreatorComicController extends Controller
     /**
      * Delete a draft or rejected comic.
      */
-    public function destroy(int|string $id): JsonResponse
-    {
+    public function destroy(
+        int|string $id,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $comic = Comic::findOrFail($id);
         $this->authorize('delete', $comic);
 
-        $coverPath = $comic->cover_path;
+        DB::transaction(function () use ($comic, $lockService): void {
+            $lockedComic = Comic::where('id', $comic->id)->lockForUpdate()->firstOrFail();
+            $this->authorize('delete', $lockedComic);
 
-        $comic->delete();
+            $chapterIds = Chapter::where('comic_id', $lockedComic->id)
+                ->orderBy('id', 'asc')
+                ->pluck('id')
+                ->map(static fn ($cid): int => (int) $cid)
+                ->all();
 
-        if ($coverPath && str_starts_with($coverPath, 'comics/covers/')) {
-            Storage::disk('public')->delete($coverPath);
-        }
+            $imagePaths = [];
+            if ($chapterIds !== []) {
+                $lockService->withLockedChapters(
+                    $chapterIds,
+                    function ($lockedChapters) use (&$imagePaths): void {
+                        $lockedIds = $lockedChapters->pluck('id')->all();
+                        if ($lockedIds !== []) {
+                            $imagePaths = ChapterImage::whereIn('chapter_id', $lockedIds)
+                                ->pluck('image_path')
+                                ->filter(static fn ($p): bool => is_string($p) && $p !== '')
+                                ->values()
+                                ->all();
+                        }
+                    }
+                );
+            }
+
+            $coverPath = $lockedComic->cover_path;
+            $lockedComic->delete();
+
+            DB::afterCommit(static function () use ($chapterIds, $imagePaths, $coverPath): void {
+                self::deleteChapterImageFiles($chapterIds, $imagePaths);
+                if ($coverPath && str_starts_with($coverPath, 'comics/covers/')) {
+                    Storage::disk('public')->delete($coverPath);
+                }
+            });
+        });
 
         return response()->json([
             'status' => 'success',
             'message' => 'Xóa bộ truyện thành công.',
         ]);
+    }
+
+    /**
+     * Remove the page files of chapters that were deleted with their comic. A file still referenced by a
+     * surviving ChapterImage row is kept, and a chapter folder is removed only once it is empty.
+     *
+     * @param  array<int, int>  $chapterIds
+     * @param  array<int, string>  $imagePaths
+     */
+    private static function deleteChapterImageFiles(array $chapterIds, array $imagePaths): void
+    {
+        $storage = Storage::disk('public');
+
+        foreach (array_unique($imagePaths) as $path) {
+            if (str_starts_with($path, 'chapters/') && ! ChapterImage::where('image_path', $path)->exists()) {
+                $storage->delete($path);
+            }
+        }
+
+        foreach ($chapterIds as $chapterId) {
+            $directory = "chapters/{$chapterId}";
+            if ($storage->directoryExists($directory) && $storage->allFiles($directory) === []) {
+                $storage->deleteDirectory($directory);
+            }
+        }
     }
 }

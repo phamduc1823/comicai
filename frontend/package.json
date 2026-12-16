@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "type-check": "vue-tsc -b --noEmit",
     "test:chat": "node tests/unit-chat-echo.mjs && node tests/unit-chat-ui.mjs",
-    "test:ai-search": "node tests/unit-ai-search-ui.mjs",
+    "test:ai-search": "node tests/unit-ai-search-ui.mjs && node tests/unit-ai-search-hardening.mjs",
     "test:wallet": "node tests/unit-wallet.mjs",
     "test:admin-banners": "node tests/unit-admin-banners.mjs",
     "test:reports": "node tests/unit-reports.mjs",

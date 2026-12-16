@@ -4,31 +4,38 @@ namespace App\Services;
 
 use App\Exceptions\NonRetryableEmbeddingException;
 use App\Exceptions\TransientEmbeddingException;
+use App\Services\AI\AiProviderManager;
+use App\Services\AI\AiUsageTracker;
+use App\Services\AI\Exceptions\AiNonRetryableException;
+use App\Services\AI\Exceptions\AiTransientException;
+use App\Services\AI\GeminiClient;
 use App\Services\Contracts\EmbeddingServiceInterface;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class GeminiEmbeddingService implements EmbeddingServiceInterface
 {
-    protected ?string $apiKey;
+    protected ?string $apiKeyOverride;
     protected string $model;
     protected int $defaultDimensions;
     protected int $timeout;
-    protected string $baseUrl;
+    protected ?string $baseUrlOverride;
 
     public function __construct(
         ?string $apiKey = null,
         ?string $model = null,
         ?int $defaultDimensions = null,
         ?int $timeout = null,
-        ?string $baseUrl = null
+        ?string $baseUrl = null,
+        protected ?GeminiClient $geminiClient = null,
+        protected ?AiProviderManager $providerManager = null,
+        protected ?AiUsageTracker $usageTracker = null
     ) {
-        $this->apiKey = $apiKey ?? config('ai.gemini.api_key');
-        $this->model = $model ?? config('ai.gemini.embedding_model', 'gemini-embedding-001');
+        $this->apiKeyOverride = $apiKey;
+        $this->model = $model ?? (string) config('ai.gemini.embedding_model', 'gemini-embedding-001');
         $this->defaultDimensions = $defaultDimensions ?? (int) config('ai.gemini.embedding_dimensions', 768);
         $this->timeout = $timeout ?? (int) config('ai.gemini.timeout', 8);
-        $this->baseUrl = rtrim($baseUrl ?? config('ai.gemini.base_url', 'https://generativelanguage.googleapis.com/v1beta'), '/');
+        $this->baseUrlOverride = $baseUrl ? rtrim($baseUrl, '/') : null;
     }
 
     /**
@@ -36,14 +43,12 @@ class GeminiEmbeddingService implements EmbeddingServiceInterface
      */
     public function isConfigured(): bool
     {
-        return ! empty($this->apiKey);
+        return $this->resolveClient()->isConfigured();
     }
 
     /**
      * Generate an L2-normalized vector embedding for a given text.
      *
-     * @param string $text Input text
-     * @param int|null $dimensions Optional target dimensions
      * @return array<int, float>|null L2-normalized vector or null if unconfigured/empty
      *
      * @throws TransientEmbeddingException
@@ -57,7 +62,9 @@ class GeminiEmbeddingService implements EmbeddingServiceInterface
             return null;
         }
 
-        if (! $this->isConfigured()) {
+        $client = $this->resolveClient();
+
+        if (! $client->isConfigured()) {
             Log::info('Gemini embedding generation skipped: API key is not configured.');
             return null;
         }
@@ -66,78 +73,50 @@ class GeminiEmbeddingService implements EmbeddingServiceInterface
         $effectiveTimeout = max(1, min(8, $this->timeout)); // Cap at 8s per CAI-002F
 
         try {
-            $url = "{$this->baseUrl}/models/{$this->model}:embedContent";
+            ($this->providerManager ?? app(AiProviderManager::class))->assertModelAllowed($this->model, 'embedContent');
 
-            $verifySsl = config('ai.gemini.verify_ssl');
-            $shouldVerify = $verifySsl !== false && ! ($verifySsl === null && app()->isLocal() && empty(ini_get('curl.cainfo')) && empty(ini_get('openssl.cafile')));
+            $tracker = $this->usageTracker ?? app(AiUsageTracker::class);
+            $scopedActor = $tracker->getCurrentActorContext();
+            $telemetryContext = array_merge([
+                'task_type' => 'embedding',
+                'actor_type' => 'system_job',
+            ], $scopedActor);
 
-            $httpClient = Http::timeout($effectiveTimeout)
-                ->withHeaders([
-                    'Content-Type' => 'application/json',
-                    'x-goog-api-key' => $this->apiKey,
-                ]);
-
-            if (! $shouldVerify) {
-                $httpClient = $httpClient->withoutVerifying();
-            }
-
-            $response = $httpClient->post($url, [
-                    'model' => "models/{$this->model}",
-                    'content' => [
-                        'parts' => [
-                            ['text' => $normalizedText],
-                        ],
-                    ],
-                    'outputDimensionality' => $targetDimensions,
-                ]);
-
-            if ($response->status() === 429) {
-                Log::warning('Gemini Embedding API rate limit exceeded (HTTP 429)', [
-                    'content_length' => mb_strlen($normalizedText),
-                ]);
-                throw new TransientEmbeddingException('Gemini Embedding API rate limit exceeded (HTTP 429).');
-            }
-
-            if ($response->status() >= 500) {
-                Log::warning('Gemini Embedding API server error', [
-                    'status' => $response->status(),
-                    'content_length' => mb_strlen($normalizedText),
-                ]);
-                throw new TransientEmbeddingException("Gemini Embedding API server error (HTTP {$response->status()}).");
-            }
-
-            if (! $response->successful()) {
-                Log::warning('Gemini Embedding API client error', [
-                    'status' => $response->status(),
-                    'content_length' => mb_strlen($normalizedText),
-                ]);
-                throw new NonRetryableEmbeddingException("Gemini Embedding API client error (HTTP {$response->status()}).");
-            }
-
-            $rawValues = $response->json('embedding.values');
+            $rawValues = $client->embedContent(
+                text: $normalizedText,
+                model: $this->model,
+                dimensions: $targetDimensions,
+                timeoutSeconds: $effectiveTimeout,
+                telemetryContext: $telemetryContext
+            );
 
             return $this->validateAndNormalizeVector($rawValues, $targetDimensions);
-
+        } catch (AiTransientException $e) {
+            throw new TransientEmbeddingException($e->getMessage(), 0, $e);
+        } catch (AiNonRetryableException $e) {
+            throw new NonRetryableEmbeddingException($e->getMessage(), 0, $e);
         } catch (TransientEmbeddingException | NonRetryableEmbeddingException $e) {
             throw $e;
         } catch (Throwable $e) {
-            $sanitizedMessage = preg_replace('/key=[a-zA-Z0-9_\-]+/', 'key=[REDACTED]', $e->getMessage());
-
-            Log::warning('Gemini embedding generation connection/timeout exception', [
-                'error_type' => get_class($e),
-                'error_message' => $sanitizedMessage,
-                'content_length' => mb_strlen($normalizedText),
-            ]);
-
+            $sanitizedMessage = $client->sanitizeSecret($e->getMessage());
             throw new TransientEmbeddingException('Gemini Embedding API connection or timeout failure: ' . $sanitizedMessage, 0, $e);
         }
+    }
+
+    protected function resolveClient(): GeminiClient
+    {
+        $client = $this->geminiClient ?? app(GeminiClient::class);
+
+        if ($this->apiKeyOverride !== null || $this->baseUrlOverride !== null) {
+            return $client->withConfig($this->apiKeyOverride, $this->baseUrlOverride);
+        }
+
+        return $client;
     }
 
     /**
      * Validate raw vector values and perform L2 normalization.
      *
-     * @param mixed $rawValues
-     * @param int $expectedDimensions
      * @return array<int, float>
      *
      * @throws NonRetryableEmbeddingException
@@ -166,12 +145,10 @@ class GeminiEmbeddingService implements EmbeddingServiceInterface
         }
 
         $norm = sqrt($sumSquares);
-        // Reject vectors with zero norm (all zeros), NaN or Infinite norm
         if ($norm <= 1e-9 || is_nan($norm) || is_infinite($norm)) {
             throw new NonRetryableEmbeddingException('Vector Euclidean norm is zero or degenerate.');
         }
 
-        // L2 normalize: each element divided by Euclidean norm
         $normalized = [];
         foreach ($rawValues as $val) {
             $normalized[] = (float) (((float) $val) / $norm);

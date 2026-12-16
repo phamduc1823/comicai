@@ -1,4 +1,4 @@
-import { httpClient } from './httpClient'
+import { createClientRequestId, httpClient } from './httpClient'
 import type {
   Genre,
   Tag,
@@ -12,6 +12,46 @@ import type {
   SingleResponse,
   PaginatedResponse,
 } from '@/types/catalog'
+
+export interface AiSearchParams {
+  q: string
+  mode?: 'normal' | 'ai'
+  genre?: string | string[]
+  genres?: string[]
+  tag?: string | string[]
+  tags?: string[]
+  status?: string | string[]
+  statuses?: string[]
+  age_rating?: string
+  limit?: number
+}
+
+export interface AiSearchMeta {
+  total: number
+  query: string
+  limit: number
+  mode?: string
+  is_fallback?: boolean
+  ai_used?: boolean
+  fallback_notice?: string | null
+  request_id?: string | null
+  remaining_free_today?: number | null
+  quota_exhausted?: boolean
+  insufficient_coins?: boolean
+  required_coins?: number | null
+}
+
+export interface AiSearchResponse {
+  data: ComicListItem[]
+  meta: AiSearchMeta
+}
+
+export interface AiSearchRequestOptions {
+  signal?: AbortSignal
+  requestId?: string
+  idempotencyKey?: string
+  timeoutMs?: number
+}
 
 export class CatalogService {
   /**
@@ -74,41 +114,24 @@ export class CatalogService {
    * Search comics using AI search / Gemini query understanding or normal fallback.
    * GET /api/ai-search
    */
-  static async aiSearch(params: {
-    q: string
-    mode?: 'normal' | 'ai'
-    genre?: string | string[]
-    genres?: string[]
-    tag?: string | string[]
-    tags?: string[]
-    status?: string | string[]
-    statuses?: string[]
-    age_rating?: string
-    limit?: number
-  }): Promise<{
-    data: ComicListItem[]
-    meta: {
-      total: number
-      query: string
-      limit: number
-      mode?: string
-      is_fallback?: boolean
-      ai_used?: boolean
-      fallback_notice?: string | null
+  static async aiSearch(
+    params: AiSearchParams,
+    options: AiSearchRequestOptions = {}
+  ): Promise<AiSearchResponse> {
+    const requestId = options.requestId || createClientRequestId()
+    const headers: Record<string, string> = {
+      'X-Request-Id': requestId,
     }
-  }> {
-    const response = await httpClient.get<{
-      data: ComicListItem[]
-      meta: {
-        total: number
-        query: string
-        limit: number
-        mode?: string
-        is_fallback?: boolean
-        ai_used?: boolean
-        fallback_notice?: string | null
-      }
-    }>('/ai-search', { params })
+    if (options.idempotencyKey) {
+      headers['X-Idempotency-Key'] = options.idempotencyKey
+    }
+
+    const response = await httpClient.get<AiSearchResponse>('/ai-search', {
+      params,
+      signal: options.signal,
+      timeout: options.timeoutMs ?? 12000,
+      headers,
+    })
     return response.data
   }
 

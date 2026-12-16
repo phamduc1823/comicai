@@ -351,10 +351,14 @@ class AiSearchApiTest extends TestCase
             'description' => 'Một nhóm bạn trẻ cùng nữ sinh Sonoko khám phá bí ẩn về quái vật màu hồng trong trường.',
         ]);
 
-        config(['ai.gemini.api_key' => 'mock-test-key']);
+        config([
+            'ai.enabled' => true,
+            'ai.features.search' => true,
+            'ai.gemini.api_key' => 'mock-test-key',
+        ]);
 
         Http::fake([
-            'https://generativelanguage.googleapis.com/*' => Http::response([
+            'https://generativelanguage.googleapis.com/*generateContent*' => Http::response([
                 'candidates' => [
                     [
                         'content' => [
@@ -377,6 +381,11 @@ class AiSearchApiTest extends TestCase
                     ],
                 ],
             ], 200),
+            'https://generativelanguage.googleapis.com/*embedContent*' => Http::response([
+                'embedding' => [
+                    'values' => array_fill(0, 768, 0.1),
+                ],
+            ], 200),
         ]);
 
         $response = $this->getJson('/api/ai-search?q=Toi+nho+co+Sonoko+va+quai+vat+mau+hong&mode=ai');
@@ -392,7 +401,8 @@ class AiSearchApiTest extends TestCase
         $this->assertFalse($response->json('data.0.is_fallback'));
         $this->assertStringContainsString('AI phân tích manh mối', $response->json('data.0.match_reason'));
 
-        Http::assertSentCount(1);
+        Http::assertSent(fn ($request) => str_contains($request->url(), ':generateContent'));
+        Http::assertSentCount(2);
     }
 
     /**
@@ -402,7 +412,11 @@ class AiSearchApiTest extends TestCase
     {
         $comic = $this->createComic(['title' => 'Truyện Tìm Bằng Từ Khóa An Toàn']);
 
-        config(['ai.gemini.api_key' => 'mock-test-key']);
+        config([
+            'ai.enabled' => true,
+            'ai.features.search' => true,
+            'ai.gemini.api_key' => 'mock-test-key',
+        ]);
 
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response([
@@ -439,7 +453,11 @@ class AiSearchApiTest extends TestCase
     {
         $comic = $this->createComic(['title' => 'Truyện Chống Network Timeout']);
 
-        config(['ai.gemini.api_key' => 'mock-test-key']);
+        config([
+            'ai.enabled' => true,
+            'ai.features.search' => true,
+            'ai.gemini.api_key' => 'mock-test-key',
+        ]);
 
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => function () {
@@ -464,7 +482,11 @@ class AiSearchApiTest extends TestCase
     {
         $comic = $this->createComic(['title' => 'Truyện Chống Quota Exhaustion']);
 
-        config(['ai.gemini.api_key' => 'mock-test-key']);
+        config([
+            'ai.enabled' => true,
+            'ai.features.search' => true,
+            'ai.gemini.api_key' => 'mock-test-key',
+        ]);
 
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response([
@@ -514,7 +536,11 @@ class AiSearchApiTest extends TestCase
         $approved = $this->createComic(['title' => 'Truyện Duyệt Hợp Lệ', 'approval_status' => 'approved', 'description' => 'Hiệp sĩ rồng cứu công chúa.']);
         $draft = $this->createComic(['title' => 'Truyện Nháp Không Duyệt', 'approval_status' => 'draft', 'description' => 'Hiệp sĩ rồng cứu công chúa.']);
 
-        config(['ai.gemini.api_key' => 'mock-test-key']);
+        config([
+            'ai.enabled' => true,
+            'ai.features.search' => true,
+            'ai.gemini.api_key' => 'mock-test-key',
+        ]);
 
         Http::fake([
             'https://generativelanguage.googleapis.com/*' => Http::response([

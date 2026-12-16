@@ -311,4 +311,31 @@ class PolicyAuthorizationTest extends TestCase
         $this->assertFalse(Gate::forUser($this->creatorA)->allows('update', $orphanedChapter));
         $this->assertFalse(Gate::forUser($this->creatorA)->allows('manageImages', $orphanedChapter));
     }
+
+    /**
+     * 11. D-01: Admin CANNOT directly modify images of 'pending' or 'published' chapters.
+     * Allowed ONLY on 'draft' or 'rejected' chapters while retaining approve/reject/review powers.
+     */
+    public function test_admin_cannot_modify_images_when_chapter_is_pending_or_published_under_d01(): void
+    {
+        $this->chapterA->status = 'draft';
+        $this->chapterA->save();
+        $this->assertTrue(Gate::forUser($this->admin)->allows('manageImages', $this->chapterA));
+
+        $this->chapterA->status = 'rejected';
+        $this->chapterA->save();
+        $this->assertTrue(Gate::forUser($this->admin)->allows('manageImages', $this->chapterA));
+
+        $this->chapterA->status = 'pending';
+        $this->chapterA->save();
+        $this->assertFalse(Gate::forUser($this->admin)->allows('manageImages', $this->chapterA));
+        $this->assertTrue(Gate::forUser($this->admin)->allows('approve', $this->chapterA));
+        $this->assertTrue(Gate::forUser($this->admin)->allows('reject', $this->chapterA));
+
+        $this->chapterA->status = 'published';
+        $this->chapterA->save();
+        $this->assertFalse(Gate::forUser($this->admin)->allows('manageImages', $this->chapterA));
+        $this->assertTrue(Gate::forUser($this->admin)->allows('recall', $this->chapterA));
+        $this->assertTrue(Gate::forUser($this->admin)->allows('update', $this->chapterA));
+    }
 }

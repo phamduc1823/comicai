@@ -184,6 +184,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_hybrid_ranking_combines_high_semantic_and_high_keyword_scores(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         // Comic 1: Exact keyword match ('Võ Đạo Độc Tôn') AND High semantic match
         $comicBothHigh = $this->createApprovedComic(['title' => 'Võ Đạo Độc Tôn']);
@@ -220,6 +221,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_comic_with_keyword_match_but_no_embedding_is_preserved(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         // Comic without embedding (null embedding)
         $comicNoEmbedding = $this->createApprovedComic([
@@ -249,6 +251,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_semantic_match_below_threshold_is_discarded_when_keyword_score_is_zero(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.threshold', 0.40);
 
         // Comic has completely different title (no keyword match), and low semantic similarity (0.25)
@@ -277,6 +280,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_alpha_and_threshold_are_loaded_dynamically_from_config(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.alpha', 0.80); // 80% semantic, 20% keyword
         Config::set('ai.hybrid.threshold', 0.20);
 
@@ -307,6 +311,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_strictly_excludes_draft_pending_and_rejected_comics_from_semantic_search(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         $vector = $this->createUnitVector(0);
 
@@ -345,6 +350,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_query_embedding_null_falls_back_to_keyword_search(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         $comic = $this->createApprovedComic(['title' => 'Truyện Keyword Cứu Hộ']);
 
@@ -365,6 +371,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_query_embedding_exception_falls_back_without_throwing_500(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         $comic = $this->createApprovedComic(['title' => 'Truyện Chống Exception']);
 
@@ -384,6 +391,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_search_when_no_comics_have_embeddings_still_returns_keyword_results(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         // Comics in DB have NO embeddings
         $comic = $this->createApprovedComic([
@@ -412,6 +420,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_controller_ai_mode_returns_hybrid_retrieval_with_meta(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         $comic = $this->createApprovedComic([
             'title' => 'Pháp Sư Huyền Thoại',
@@ -516,6 +525,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_alpha_zero_operates_as_pure_keyword_search_excluding_semantic_only_results(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.alpha', 0.0); // Pure keyword weight
 
         // Comic A matches keyword
@@ -547,6 +557,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_alpha_one_operates_as_pure_semantic_search_excluding_unembedded_keyword_results(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.alpha', 1.0); // Pure semantic weight
         Config::set('ai.hybrid.threshold', 0.35);
 
@@ -585,6 +596,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_filters_age_rating_and_status_strictly_applied_to_semantic_candidates(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         // Comic A: 18+, completed
         $comicA = $this->createApprovedComic([
@@ -624,6 +636,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_pagination_with_page_and_limit_slices_correctly_after_hybrid_ranking(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         // Create 3 comics with different scores
         $comic1 = $this->createApprovedComic(['title' => 'Truyện Xếp Hạng Nhất', 'views_count' => 300]);
@@ -652,6 +665,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_query_embedding_is_called_at_most_once_per_ai_search_request(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         $comic = $this->createApprovedComic(['title' => 'Truyện Test Số Lần Gọi Embed']);
         $this->attachEmbedding($comic, $this->createUnitVector(0));
@@ -693,6 +707,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_catalog_larger_than_candidate_limit_correctly_retrieves_high_semantic_comic_outside_keyword_candidates(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.candidate_limit', 30); // Set lower floor to simulate large catalog easily
 
         // Create 35 approved comics matching keyword "Tu Tiên" in title, with NO embeddings
@@ -739,6 +754,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_meta_total_reflects_current_page_count_in_api_contract(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
 
         for ($i = 1; $i <= 5; $i++) {
             $this->createApprovedComic(['title' => "Truyện Kiếm Đạo {$i}"]);
@@ -756,6 +772,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_hybrid_search_assigns_structured_match_types_accurately(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.alpha', 0.55);
 
         // 1. Comic with both keyword match and semantic match -> 'hybrid'
@@ -797,6 +814,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_alpha_zero_edge_case_semantic_exists_keyword_zero_is_strictly_excluded_and_hybrid_typed_clue(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.alpha', 0.0); // alpha = 0: pure keyword weighting
 
         // 1. Comic with keyword match and NO embedding -> included as 'clue'
@@ -845,6 +863,7 @@ class HybridSemanticSearchTest extends TestCase
     public function test_hybrid_search_when_semantic_below_threshold_preserves_comic_as_clue_without_semantic_contribution(): void
     {
         Config::set('ai.enabled', true);
+        Config::set('ai.features.search', true);
         Config::set('ai.hybrid.alpha', 0.55);
         Config::set('ai.hybrid.threshold', 0.40);
 

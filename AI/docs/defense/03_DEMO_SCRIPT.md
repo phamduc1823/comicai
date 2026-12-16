@@ -202,7 +202,7 @@ Kịch bản được thiết kế tuần tự theo luồng nghiệp vụ tự n
    - Giới thiệu ngắn gọn cụm 7 dịch vụ được liên kết qua network bridge: `mysql`, `redis`, `backend`, `queue-worker`, `reverb`, `frontend`, và `nginx`.
 3. Mở tệp [docker/nginx/default.conf](file:///d:/Study/UTC/ky4/doan/comicai/docker/nginx/default.conf):
    - Trình bày kiến trúc cổng ngõ Gateway định tuyến thống nhất SPA, API và WebSocket trên cùng một cổng.
-4. Mở tài liệu [docs/DEPLOYMENT_GUIDE.md](file:///d:/Study/UTC/ky4/doan/comicai/docs/DEPLOYMENT_GUIDE.md):
+4. Mở tài liệu [AI/docs/DEPLOYMENT_GUIDE.md](file:///d:/Study/UTC/ky4/doan/comicai/AI/docs/DEPLOYMENT_GUIDE.md):
    - Nêu tóm tắt quy trình staging, chiến lược giảm thiểu thời gian gián đoạn (downtime minimization), và phương án sao lưu dự phòng CSDL.
 
 ### 7.2 Kết quả mong đợi (Expected Results)

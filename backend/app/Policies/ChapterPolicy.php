@@ -112,24 +112,23 @@ class ChapterPolicy
 
     /**
      * Determine whether the user can upload, reorder, or delete page images of the chapter.
-     * - Admin can manage images anytime.
-     * - Creator can only manage images if they own the comic AND chapter status is 'draft' or 'rejected'.
-     * - Tamper-proofing: 'pending' and 'published' chapters CANNOT have images modified.
+     * - Tamper-proofing (D-01): 'pending' and 'published' chapters CANNOT have images modified by ANY role (including Admin).
+     * - Only 'draft' or 'rejected' chapters may have images modified, by Admin or the owning Creator.
      */
     public function manageImages(User $user, Chapter $chapter): bool
     {
+        if (! in_array($chapter->status, ['draft', 'rejected'], true)) {
+            return false;
+        }
+
         if ($user->role === 'admin') {
             return true;
         }
 
         if ($user->role === 'creator') {
             $comic = $this->resolveComic($chapter);
-            if (! $comic || (int) $comic->user_id !== (int) $user->id) {
-                return false;
-            }
 
-            // Strictly prohibited when pending review or published
-            return in_array($chapter->status, ['draft', 'rejected'], true);
+            return $comic !== null && (int) $comic->user_id === (int) $user->id;
         }
 
         return false;

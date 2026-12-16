@@ -92,13 +92,13 @@ test('CAI-HOME-04: Update Homepage Discovery Order & Featured Catalog Navigation
     )
   })
 
-  await t.test('4. Limit strictly to 6 comics per section and deduplicate', () => {
-    const perPageMatches = discoveryFile.match(/per_page:\s*6/g)
+  await t.test('4. Limit strictly to 5 comics per section and deduplicate (aligned with 5-col VIP layout contract)', () => {
+    const perPageMatches = discoveryFile.match(/per_page:\s*5/g)
     assert.ok(
-      perPageMatches && perPageMatches.length === 4,
-      'Exactly 4 discovery sections must each request per_page: 6'
+      perPageMatches && perPageMatches.length === 5,
+      'All 5 discovery sections must each request per_page: 5 under the 5-column discovery layout contract'
     )
-    assert.match(discoveryFile, /dedupeAndLimit\(.*,\s*6\)/)
+    assert.match(discoveryFile, /dedupeAndLimit\(.*,\s*5\)/)
   })
 
   await t.test('5. Catalog filter "Truyện nổi bật" checkbox in HomeSearchSection and ComicsPage', () => {

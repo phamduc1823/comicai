@@ -73,6 +73,15 @@ return [
             'after_commit' => false,
         ],
 
+        'redis_ai' => [
+            'driver' => 'redis',
+            'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
+            'queue' => env('AI_QUEUE_DEFAULT', 'ai-default'),
+            'retry_after' => (int) env('AI_QUEUE_RETRY_AFTER', 150),
+            'block_for' => null,
+            'after_commit' => false,
+        ],
+
         'deferred' => [
             'driver' => 'deferred',
         ],

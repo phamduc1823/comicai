@@ -820,7 +820,8 @@ class ReadingHistoryApiTest extends TestCase
         $response = $this->getJson("/api/comics/{$this->approvedComic1->id}/reading-history");
 
         $response->assertStatus(200);
-        $this->assertSame('1.00', $response->json('data.chapter_number'));
+        // Official contract per 2026_11_27_000002_convert_chapter_number_to_integer & Chapter::casts('integer'): serialized as string integer ('1')
+        $this->assertSame('1', $response->json('data.chapter_number'));
         $this->assertIsString($response->json('data.chapter_number'));
     }
 }

@@ -7,12 +7,12 @@ use App\Http\Requests\RejectChapterRequest;
 use App\Http\Resources\AdminModerationChapterResource;
 use App\Models\Chapter;
 use App\Models\Comic;
+use App\Services\ChapterLockService;
 use App\Services\NotificationService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\DB;
 
 class AdminChapterModerationController extends Controller
 {
@@ -54,8 +54,12 @@ class AdminChapterModerationController extends Controller
      * Approve and publish a pending chapter.
      * Prerequisite: Parent comic must be approved.
      */
-    public function approve(Request $request, int|string $id, NotificationService $notificationService): JsonResponse
-    {
+    public function approve(
+        Request $request,
+        int|string $id,
+        NotificationService $notificationService,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $chapter = Chapter::with('comic')->findOrFail($id);
 
         if ($chapter->status !== 'pending') {
@@ -69,38 +73,39 @@ class AdminChapterModerationController extends Controller
 
         $statusError = null;
         $updatedChapter = null;
+        $lockService->withLockedChapter(
+            $id,
+            function (Chapter $lockedChapter) use ($request, &$statusError, &$updatedChapter): void {
+                $lockedComic = $lockedChapter->comic;
+                if (! $lockedComic || $lockedComic->approval_status !== 'approved') {
+                    $statusLabel = $lockedComic ? $lockedComic->approval_status : 'unknown';
+                    $statusError = [
+                        'status' => 422,
+                        'message' => 'Không thể duyệt xuất bản chương khi bộ truyện chưa được duyệt (trạng thái hiện tại: ' . $statusLabel . ').',
+                    ];
 
-        DB::transaction(function () use ($chapter, $id, $request, &$statusError, &$updatedChapter) {
-            // Lock parent comic first to enforce consistent hierarchical lock order and check status
-            $lockedComic = Comic::where('id', $chapter->comic_id)->lockForUpdate()->firstOrFail();
+                    return;
+                }
 
-            if ($lockedComic->approval_status !== 'approved') {
-                $statusError = [
-                    'status' => 422,
-                    'message' => 'Không thể duyệt xuất bản chương khi bộ truyện chưa được duyệt (trạng thái hiện tại: ' . $lockedComic->approval_status . ').',
-                ];
-                return;
-            }
+                if ($lockedChapter->status !== 'pending') {
+                    $statusError = [
+                        'status' => 422,
+                        'message' => 'Chỉ có thể duyệt chương truyện đang trong trạng thái chờ duyệt.',
+                    ];
 
-            // Lock chapter second
-            $lockedChapter = Chapter::where('id', $id)->lockForUpdate()->firstOrFail();
+                    return;
+                }
 
-            if ($lockedChapter->status !== 'pending') {
-                $statusError = [
-                    'status' => 422,
-                    'message' => 'Chỉ có thể duyệt chương truyện đang trong trạng thái chờ duyệt.',
-                ];
-                return;
-            }
+                $lockedChapter->status = 'published';
+                $lockedChapter->rejection_reason = null;
+                $lockedChapter->approved_by = $request->user()->id;
+                $lockedChapter->approved_at = now();
+                $lockedChapter->save();
 
-            $lockedChapter->status = 'published';
-            $lockedChapter->rejection_reason = null;
-            $lockedChapter->approved_by = $request->user()->id;
-            $lockedChapter->approved_at = now();
-            $lockedChapter->save();
-
-            $updatedChapter = $lockedChapter;
-        });
+                $updatedChapter = $lockedChapter;
+            },
+            lockParentComic: true
+        );
 
         if ($statusError !== null) {
             return response()->json([
@@ -138,8 +143,12 @@ class AdminChapterModerationController extends Controller
     /**
      * Reject a pending chapter with reason.
      */
-    public function reject(RejectChapterRequest $request, int|string $id, NotificationService $notificationService): JsonResponse
-    {
+    public function reject(
+        RejectChapterRequest $request,
+        int|string $id,
+        NotificationService $notificationService,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $chapter = Chapter::with('comic')->findOrFail($id);
 
         if ($chapter->status !== 'pending') {
@@ -155,25 +164,27 @@ class AdminChapterModerationController extends Controller
         $statusError = null;
         $updatedChapter = null;
 
-        DB::transaction(function () use ($id, $request, $validated, &$statusError, &$updatedChapter) {
-            $lockedChapter = Chapter::where('id', $id)->lockForUpdate()->firstOrFail();
+        $lockService->withLockedChapter(
+            $id,
+            function (Chapter $lockedChapter) use ($request, $validated, &$statusError, &$updatedChapter): void {
+                if ($lockedChapter->status !== 'pending') {
+                    $statusError = [
+                        'status' => 422,
+                        'message' => 'Chỉ có thể từ chối chương truyện đang trong trạng thái chờ duyệt.',
+                    ];
 
-            if ($lockedChapter->status !== 'pending') {
-                $statusError = [
-                    'status' => 422,
-                    'message' => 'Chỉ có thể từ chối chương truyện đang trong trạng thái chờ duyệt.',
-                ];
-                return;
+                    return;
+                }
+
+                $lockedChapter->status = 'rejected';
+                $lockedChapter->rejection_reason = $validated['rejection_reason'];
+                $lockedChapter->approved_by = $request->user()->id;
+                $lockedChapter->approved_at = now();
+                $lockedChapter->save();
+
+                $updatedChapter = $lockedChapter;
             }
-
-            $lockedChapter->status = 'rejected';
-            $lockedChapter->rejection_reason = $validated['rejection_reason'];
-            $lockedChapter->approved_by = $request->user()->id;
-            $lockedChapter->approved_at = now();
-            $lockedChapter->save();
-
-            $updatedChapter = $lockedChapter;
-        });
+        );
 
         if ($statusError !== null) {
             return response()->json([

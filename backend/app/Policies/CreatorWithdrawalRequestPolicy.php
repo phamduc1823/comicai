@@ -51,9 +51,12 @@ class CreatorWithdrawalRequestPolicy
 
     /**
      * Determine whether the user can process/approve/reject/fail admin withdrawal actions.
+     * Enforces separation of duties: an admin can never manage their own withdrawal request.
      */
     public function manage(User $user, CreatorWithdrawalRequest $withdrawal): bool
     {
-        return (bool) $user->is_active && $user->role === 'admin';
+        return (bool) $user->is_active
+            && $user->role === 'admin'
+            && (int) $withdrawal->user_id !== (int) $user->id;
     }
 }

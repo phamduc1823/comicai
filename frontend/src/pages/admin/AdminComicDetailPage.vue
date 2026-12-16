@@ -476,10 +476,10 @@ watch(
                   <span v-else>{{ comic.is_featured ? '⭐ Bỏ nổi bật' : '☆ Đánh dấu nổi bật' }}</span>
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" @click="openVipModal">
-                  💎 Cài đặt VIP
+                  Cài đặt VIP
                 </button>
                 <button type="button" class="btn btn-secondary btn-sm" @click="openComicStatusModal">
-                  ⚙️ Trạng thái & Duyệt
+                  Trạng thái & Duyệt
                 </button>
                 <a
                   :href="`/comics/${comic.slug}`"

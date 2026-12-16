@@ -7,8 +7,8 @@ use App\Http\Requests\RejectComicChangesRequest;
 use App\Http\Requests\RejectComicRequest;
 use App\Http\Resources\AdminModerationComicResource;
 use App\Jobs\GenerateComicEmbeddingJob;
-use App\Models\Chapter;
 use App\Models\Comic;
+use App\Services\ChapterLockService;
 use App\Services\NotificationService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
@@ -79,8 +79,12 @@ class AdminComicModerationController extends Controller
      * Approve a pending new comic.
      * CAI-ADMIN-03: Supports optionally approving selected chapters alongside the comic.
      */
-    public function approve(Request $request, int|string $id, NotificationService $notificationService): JsonResponse
-    {
+    public function approve(
+        Request $request,
+        int|string $id,
+        NotificationService $notificationService,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $comic = Comic::findOrFail($id);
 
         if ($comic->approval_status !== 'pending') {
@@ -97,39 +101,21 @@ class AdminComicModerationController extends Controller
             'chapter_ids.*' => ['integer', 'distinct'],
         ]);
 
-        $selectedChapterIds = [];
-        if (! empty($validated['chapter_ids'])) {
-            $selectedChapterIds = array_values(array_unique(array_map('intval', $validated['chapter_ids'])));
-            $chapters = Chapter::whereIn('id', $selectedChapterIds)->get();
-
-            if ($chapters->count() !== count($selectedChapterIds)) {
-                return response()->json([
-                    'status' => 'error',
-                    'message' => 'Một hoặc nhiều chương được chọn không tồn tại.',
-                ], 422);
-            }
-
-            foreach ($chapters as $chap) {
-                if ((int) $chap->comic_id !== (int) $comic->id) {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => 'Một hoặc nhiều chương không thuộc bộ truyện này.',
-                    ], 422);
-                }
-
-                if ($chap->status !== 'pending') {
-                    return response()->json([
-                        'status' => 'error',
-                        'message' => "Chỉ có thể duyệt các chương đang chờ duyệt (Chương #{$chap->chapter_number} đang ở trạng thái '{$chap->status}').",
-                    ], 422);
-                }
-            }
-        }
+        $selectedChapterIds = ! empty($validated['chapter_ids'])
+            ? array_values(array_unique(array_map('intval', $validated['chapter_ids'])))
+            : [];
 
         $statusError = null;
         $updatedComic = null;
 
-        DB::transaction(function () use ($id, $request, $selectedChapterIds, &$statusError, &$updatedComic) {
+        DB::transaction(function () use (
+            $id,
+            $request,
+            $selectedChapterIds,
+            $lockService,
+            &$statusError,
+            &$updatedComic
+        ): void {
             $locked = Comic::with(['genres', 'tags'])->where('id', $id)->lockForUpdate()->firstOrFail();
 
             if ($locked->approval_status !== 'pending') {
@@ -137,7 +123,56 @@ class AdminComicModerationController extends Controller
                     'status' => 422,
                     'message' => 'Chỉ có thể duyệt bộ truyện đang trong trạng thái chờ duyệt.',
                 ];
+
                 return;
+            }
+
+            if ($selectedChapterIds !== []) {
+                $lockService->withLockedChapters(
+                    $selectedChapterIds,
+                    function ($lockedChapters, array $sortedIds) use ($locked, $request, &$statusError): void {
+                        if ($lockedChapters->count() !== count($sortedIds)) {
+                            $statusError = [
+                                'status' => 422,
+                                'message' => 'Một hoặc nhiều chương được chọn không tồn tại.',
+                            ];
+
+                            return;
+                        }
+
+                        foreach ($lockedChapters as $chap) {
+                            if ((int) $chap->comic_id !== (int) $locked->id) {
+                                $statusError = [
+                                    'status' => 422,
+                                    'message' => 'Một hoặc nhiều chương không thuộc bộ truyện này.',
+                                ];
+
+                                return;
+                            }
+
+                            if ($chap->status !== 'pending') {
+                                $statusError = [
+                                    'status' => 422,
+                                    'message' => "Chỉ có thể duyệt các chương đang chờ duyệt (Chương #{$chap->chapter_number} đang ở trạng thái '{$chap->status}').",
+                                ];
+
+                                return;
+                            }
+                        }
+
+                        foreach ($lockedChapters as $chap) {
+                            $chap->status = 'published';
+                            $chap->rejection_reason = null;
+                            $chap->approved_by = $request->user()->id;
+                            $chap->approved_at = now();
+                            $chap->save();
+                        }
+                    }
+                );
+
+                if ($statusError !== null) {
+                    return;
+                }
             }
 
             $locked->approval_status = 'approved';
@@ -148,21 +183,11 @@ class AdminComicModerationController extends Controller
 
             $updatedComic = $locked;
 
-            if (! empty($selectedChapterIds)) {
-                Chapter::whereIn('id', $selectedChapterIds)
-                    ->lockForUpdate()
-                    ->update([
-                        'status' => 'published',
-                        'rejection_reason' => null,
-                        'approved_by' => $request->user()->id,
-                        'approved_at' => now(),
-                        'updated_at' => now(),
-                    ]);
-            }
-
             $approvedComicId = (int) $locked->id;
-            DB::afterCommit(function () use ($approvedComicId) {
-                GenerateComicEmbeddingJob::dispatch($approvedComicId);
+            $correlationId = $request->attributes->get('ai_request_id') ?? $request->header('X-Request-Id');
+            $safeCorrelationId = is_string($correlationId) && trim($correlationId) !== '' ? trim($correlationId) : null;
+            DB::afterCommit(static function () use ($approvedComicId, $safeCorrelationId): void {
+                GenerateComicEmbeddingJob::dispatch($approvedComicId, $safeCorrelationId);
             });
         });
 
@@ -204,8 +229,11 @@ class AdminComicModerationController extends Controller
     /**
      * Reject a pending new comic with reason.
      */
-    public function reject(RejectComicRequest $request, int|string $id, NotificationService $notificationService): JsonResponse
-    {
+    public function reject(
+        RejectComicRequest $request,
+        int|string $id,
+        NotificationService $notificationService,
+    ): JsonResponse {
         $comic = Comic::findOrFail($id);
 
         if ($comic->approval_status !== 'pending') {
@@ -290,7 +318,7 @@ class AdminComicModerationController extends Controller
         $oldCoverPath = null;
         $newCoverPath = null;
 
-        DB::transaction(function () use ($id, &$statusError, &$updatedComic, &$oldCoverPath, &$newCoverPath) {
+        DB::transaction(function () use ($id, $request, &$statusError, &$updatedComic, &$oldCoverPath, &$newCoverPath) {
             $locked = Comic::with(['genres', 'tags'])->where('id', $id)->lockForUpdate()->firstOrFail();
 
             if ($locked->approval_status !== 'approved' || $locked->pending_changes === null) {
@@ -375,8 +403,10 @@ class AdminComicModerationController extends Controller
             $updatedComic = $locked;
 
             $approvedComicId = (int) $locked->id;
-            DB::afterCommit(function () use ($approvedComicId) {
-                GenerateComicEmbeddingJob::dispatch($approvedComicId);
+            $correlationId = $request->attributes->get('ai_request_id') ?? $request->header('X-Request-Id');
+            $safeCorrelationId = is_string($correlationId) && trim($correlationId) !== '' ? trim($correlationId) : null;
+            DB::afterCommit(function () use ($approvedComicId, $safeCorrelationId) {
+                GenerateComicEmbeddingJob::dispatch($approvedComicId, $safeCorrelationId);
             });
         });
 

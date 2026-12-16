@@ -165,6 +165,78 @@ export function isRateLimitError(error: unknown): boolean {
 }
 
 /**
+ * Check if error is HTTP 402 Payment Required (insufficient Coins for paid AI feature).
+ */
+export function isInsufficientCoinsError(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 402
+}
+
+/**
+ * Check if error is HTTP 503 Service Unavailable (AI provider circuit open / temporary outage).
+ */
+export function isServiceUnavailableError(error: unknown): boolean {
+  return isAxiosError(error) && error.response?.status === 503
+}
+
+/**
+ * Check if request was explicitly cancelled via AbortController.
+ */
+export function isRequestCancelledError(error: unknown): boolean {
+  if (axios.isCancel(error)) {
+    return true
+  }
+  if (isAxiosError(error) && error.code === 'ERR_CANCELED') {
+    return true
+  }
+  return error instanceof Error && (error.name === 'CanceledError' || error.name === 'AbortError')
+}
+
+/**
+ * Check if request failed due to HTTP timeout.
+ */
+export function isTimeoutError(error: unknown): boolean {
+  return isAxiosError(error) && (error.code === 'ECONNABORTED' || error.response?.status === 504)
+}
+
+/**
+ * Generate a safe client correlation ID matching backend AiUsageTracker regex.
+ */
+export function createClientRequestId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+/**
+ * Resolve friendly Vietnamese UX message for AI HTTP statuses (402, 429, 503, timeout, network).
+ */
+export function resolveAiHttpErrorMessage(
+  error: unknown,
+  fallback = 'Không thể hoàn thành yêu cầu AI. Vui lòng thử lại sau.'
+): string {
+  if (isInsufficientCoinsError(error)) {
+    return getErrorMessage(
+      error,
+      'Số dư Coin không đủ để tiếp tục sử dụng tính năng AI. Vui lòng nạp thêm Coin.'
+    )
+  }
+  if (isRateLimitError(error)) {
+    const retryAfter = getRetryAfterSeconds(error)
+    return retryAfter !== null
+      ? `Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ${retryAfter} giây.`
+      : 'Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau ít phút.'
+  }
+  if (isServiceUnavailableError(error)) {
+    return 'Dịch vụ AI tạm thời gián đoạn hoặc quá tải. Vui lòng thử lại sau hoặc chuyển sang tìm kiếm thường.'
+  }
+  if (isTimeoutError(error)) {
+    return 'Yêu cầu AI vượt quá thời gian chờ. Vui lòng thử lại hoặc dùng tìm kiếm từ khóa.'
+  }
+  return getErrorMessage(error, fallback)
+}
+
+/**
  * Check if error is HTTP 400 Bad Request (e.g. guest.api blocking already logged-in user).
  */
 export function isBadRequestError(error: unknown): boolean {
@@ -208,4 +280,25 @@ export function getRetryAfterSeconds(error: unknown): number | null {
     }
   }
   return null
+}
+
+/**
+ * Extract X-Request-Id header from an AxiosResponse or AxiosError without generating a replacement ID.
+ */
+export function getResponseRequestId(source: unknown): string | null {
+  let headers: Record<string, unknown> | undefined
+  if (isAxiosError(source)) {
+    headers = source.response?.headers as Record<string, unknown> | undefined
+  } else if (source && typeof source === 'object' && 'headers' in source) {
+    headers = (source as { headers?: Record<string, unknown> }).headers
+  }
+  if (!headers) {
+    return null
+  }
+  const raw = headers['x-request-id'] ?? headers['X-Request-Id']
+  if (typeof raw !== 'string') {
+    return null
+  }
+  const trimmed = raw.trim()
+  return /^[a-zA-Z0-9._:-]{8,64}$/.test(trimmed) ? trimmed : null
 }

@@ -65,7 +65,7 @@ Route::post('/error-feedback', [ErrorFeedbackController::class, 'store'])->middl
 Route::get('/genres', [GenreController::class, 'index']);
 Route::get('/tags', [TagController::class, 'index']);
 Route::get('/tags/suggestions', [TagController::class, 'suggestions'])->middleware('throttle:60,1');
-Route::post('/tags', [TagController::class, 'storeCommunityTag'])->middleware(['auth:sanctum', 'active', 'role:creator', 'throttle:30,1']);
+Route::post('/tags', [TagController::class, 'storeCommunityTag'])->middleware(['auth:sanctum', 'active', 'role:creator,admin', 'throttle:30,1']);
 Route::get('/banners', [BannerController::class, 'index']);
 Route::get('/comics', [ComicController::class, 'index']);
 Route::get('/comics/{slug}', [ComicController::class, 'show']);
@@ -73,7 +73,7 @@ Route::get('/comics/{slug}/rating', [ComicRatingController::class, 'show']);
 Route::middleware(['auth:sanctum', 'active', 'throttle:30,1'])->post('/comics/{slug}/rating', [ComicRatingController::class, 'store']);
 Route::get('/comics/{slug}/chapters', [ChapterController::class, 'index']);
 Route::get('/comics/{slug}/chapters/{chapterNumber}', [ChapterController::class, 'show']);
-Route::get('/ai-search', [AiSearchController::class, 'search']);
+Route::get('/ai-search', [AiSearchController::class, 'search'])->middleware('throttle:ai-search');
 
 // Community Public endpoints (no authentication required)
 Route::get('/community/rankings/top-liked', [CommunityRankingController::class, 'topLiked']);
@@ -206,7 +206,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 });
 
 // Creator Comic & Chapter Management endpoints (creator and admin)
-Route::middleware(['auth:sanctum', 'active', 'role:creator'])->prefix('creator')->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'role:creator,admin'])->prefix('creator')->group(function () {
     // Community Tags creation/resolution
     Route::post('/tags', [TagController::class, 'storeCommunityTag'])->middleware('throttle:30,1');
 
@@ -245,8 +245,10 @@ Route::middleware(['auth:sanctum', 'active', 'role:creator'])->prefix('creator')
         Route::get('/debts', [CreatorEarningsController::class, 'debts']);
         Route::get('/sales', [CreatorEarningsController::class, 'sales']);
     });
+});
 
-    // Creator Bank Accounts & Withdrawals (CAI-WITHDRAWAL-P3)
+// Creator Bank Accounts & Withdrawals (strictly creator only per Decision 01 / BUG-R1-001)
+Route::middleware(['auth:sanctum', 'active', 'role:creator'])->prefix('creator')->group(function () {
     Route::prefix('bank-accounts')->group(function () {
         Route::get('/', [CreatorWithdrawalController::class, 'bankAccountsIndex']);
         Route::post('/', [CreatorWithdrawalController::class, 'bankAccountsStore'])->middleware('throttle:20,1');

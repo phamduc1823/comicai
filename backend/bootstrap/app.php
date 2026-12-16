@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -20,6 +21,23 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->trustProxies(
+            headers: Request::HEADER_X_FORWARDED_FOR |
+                Request::HEADER_X_FORWARDED_HOST |
+                Request::HEADER_X_FORWARDED_PORT |
+                Request::HEADER_X_FORWARDED_PROTO
+        );
+        $middleware->prependToGroup('api', \App\Http\Middleware\RequestIdMiddleware::class);
+        $middleware->prependToPriorityList(
+            [
+                \Illuminate\Routing\Middleware\ThrottleRequests::class,
+                \Illuminate\Routing\Middleware\ThrottleRequestsWithRedis::class,
+                \Illuminate\Auth\Middleware\Authenticate::class,
+                \App\Http\Middleware\EnsureUserIsActive::class,
+                \App\Http\Middleware\EnsureRole::class,
+            ],
+            \App\Http\Middleware\RequestIdMiddleware::class
+        );
         $middleware->alias([
             'guest.api' => \App\Http\Middleware\EnsureGuestApi::class,
             'active' => \App\Http\Middleware\EnsureUserIsActive::class,
@@ -73,9 +91,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
 
                 $errorRef = 'ERR-'.strtoupper(substr(md5(uniqid((string) mt_rand(), true)), 0, 8));
+                $requestId = \App\Http\Middleware\RequestIdMiddleware::resolveOrAssignForRequest($request);
 
                 \Illuminate\Support\Facades\Log::error("[{$errorRef}] {$e->getMessage()}", [
                     'error_reference' => $errorRef,
+                    'request_id' => $requestId,
                     'exception' => get_class($e),
                     'file' => $e->getFile(),
                     'line' => $e->getLine(),
@@ -89,5 +109,19 @@ return Application::configure(basePath: dirname(__DIR__))
                     'X-Error-Reference' => $errorRef,
                 ]);
             }
+        });
+
+        $exceptions->respond(function (\Symfony\Component\HttpFoundation\Response $response, \Throwable $e, \Illuminate\Http\Request $request) {
+            if ($request->is('api/*')
+                || $request->expectsJson()
+                || $request->attributes->has(\App\Http\Middleware\RequestIdMiddleware::ATTRIBUTE_KEY)
+            ) {
+                $requestId = \App\Http\Middleware\RequestIdMiddleware::resolveOrAssignForRequest($request);
+                if (! $response->headers->has(\App\Http\Middleware\RequestIdMiddleware::HEADER_NAME)) {
+                    $response->headers->set(\App\Http\Middleware\RequestIdMiddleware::HEADER_NAME, $requestId);
+                }
+            }
+
+            return $response;
         });
     })->create();

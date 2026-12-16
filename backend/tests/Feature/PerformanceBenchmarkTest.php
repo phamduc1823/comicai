@@ -449,7 +449,7 @@ class PerformanceBenchmarkTest extends TestCase
             }
         };
 
-        config(['ai.enabled' => true]);
+        config(['ai.enabled' => true, 'ai.features.search' => true]);
         config(['ai.gemini.embedding_model' => 'gemini-embedding-001']);
         config(['ai.embedding_dimensions' => 768]);
 

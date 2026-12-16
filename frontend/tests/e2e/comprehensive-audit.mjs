@@ -1,7 +1,7 @@
 /**
  * COMPREHENSIVE AUTOMATED UI TEST SUITE FOR BLUETOON
  * Implements real browser automation with Puppeteer-core and Chrome.
- * Captures screenshots to docs/ui-test-evidence/
+ * Captures screenshots to AI/docs/ui-test-evidence/
  */
 
 import puppeteer from 'puppeteer-core';
@@ -13,7 +13,7 @@ import { startServers, stopServers } from './test-setup.mjs';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..', '..');
-const EVIDENCE_DIR = path.resolve(PROJECT_ROOT, 'docs', 'ui-test-evidence');
+const EVIDENCE_DIR = path.resolve(PROJECT_ROOT, 'AI', 'docs', 'ui-test-evidence');
 
 const CHROME_PATH = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const BASE_URL = process.env.E2E_BASE_URL || 'http://127.0.0.1:5173';

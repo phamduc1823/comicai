@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Chapter;
 use App\Models\Comic;
+use App\Services\ChapterLockService;
 use App\Services\NotificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -85,8 +86,11 @@ class AdminChapterCatalogController extends Controller
     /**
      * Update chapter status or unpublish on dispute.
      */
-    public function updateStatus(Request $request, int $id): JsonResponse
-    {
+    public function updateStatus(
+        Request $request,
+        int $id,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $chapter = Chapter::findOrFail($id);
 
         $validated = $request->validate([
@@ -94,19 +98,28 @@ class AdminChapterCatalogController extends Controller
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $chapter->status = $validated['status'];
-        if ($validated['status'] === 'rejected') {
-            $chapter->rejection_reason = $validated['rejection_reason'] ?? 'Bị từ chối hoặc gỡ bởi Quản trị viên';
-        } elseif ($validated['status'] === 'published') {
-            $chapter->rejection_reason = null;
-        }
+        $updatedChapter = $lockService->withLockedChapter(
+            $chapter->id,
+            function (Chapter $lockedChapter) use ($validated): Chapter {
+                $newStatus = (string) $validated['status'];
 
-        $chapter->save();
+                $lockedChapter->status = $newStatus;
+                if ($newStatus === 'rejected') {
+                    $lockedChapter->rejection_reason = $validated['rejection_reason'] ?? 'Bị từ chối hoặc gỡ bởi Quản trị viên';
+                } elseif ($newStatus === 'published') {
+                    $lockedChapter->rejection_reason = null;
+                }
+
+                $lockedChapter->save();
+
+                return $lockedChapter;
+            }
+        );
 
         return response()->json([
             'status' => 'success',
-            'message' => "Cập nhật trạng thái chương {$chapter->chapter_number} thành '{$chapter->status}'.",
-            'data' => $chapter->load(['comic:id,title,slug']),
+            'message' => "Cập nhật trạng thái chương {$updatedChapter->chapter_number} thành '{$updatedChapter->status}'.",
+            'data' => $updatedChapter->load(['comic:id,title,slug']),
         ]);
     }
 
@@ -197,8 +210,13 @@ class AdminChapterCatalogController extends Controller
     /**
      * Update chapter status strictly within the context of a Comic.
      */
-    public function updateStatusForComic(Request $request, int $comicId, int $chapterId, NotificationService $notificationService): JsonResponse
-    {
+    public function updateStatusForComic(
+        Request $request,
+        int $comicId,
+        int $chapterId,
+        NotificationService $notificationService,
+        ChapterLockService $lockService,
+    ): JsonResponse {
         $comic = Comic::findOrFail($comicId);
         $chapter = Chapter::where('comic_id', $comic->id)->findOrFail($chapterId);
 
@@ -207,18 +225,34 @@ class AdminChapterCatalogController extends Controller
             'rejection_reason' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $chapter->status = $validated['status'];
-        if ($validated['status'] === 'rejected') {
-            $chapter->rejection_reason = $validated['rejection_reason'] ?? 'Bị từ chối hoặc gỡ bởi Quản trị viên';
-        } elseif ($validated['status'] === 'published') {
-            $chapter->rejection_reason = null;
-            if (!$chapter->approved_by) {
-                $chapter->approved_by = $request->user()->id;
-                $chapter->approved_at = now();
-            }
-        }
+        $updatedChapter = $lockService->withLockedChapters(
+            [$chapter->id],
+            function ($lockedChapters) use ($comic, $request, $validated): Chapter {
+                $lockedChapter = $lockedChapters->first();
+                if (! $lockedChapter || (int) $lockedChapter->comic_id !== (int) $comic->id) {
+                    abort(404, 'Chương không tồn tại hoặc không thuộc bộ truyện này.');
+                }
 
-        $chapter->save();
+                $newStatus = (string) $validated['status'];
+
+                $lockedChapter->status = $newStatus;
+                if ($newStatus === 'rejected') {
+                    $lockedChapter->rejection_reason = $validated['rejection_reason'] ?? 'Bị từ chối hoặc gỡ bởi Quản trị viên';
+                } elseif ($newStatus === 'published') {
+                    $lockedChapter->rejection_reason = null;
+                    if (! $lockedChapter->approved_by) {
+                        $lockedChapter->approved_by = $request->user()->id;
+                        $lockedChapter->approved_at = now();
+                    }
+                }
+
+                $lockedChapter->save();
+
+                return $lockedChapter;
+            },
+            lockParentComic: true,
+            comicId: (int) $comic->id
+        );
 
         // Notify creator if status changed to published or rejected
         $admin = $request->user();
@@ -236,15 +270,15 @@ class AdminChapterCatalogController extends Controller
                     admin: $admin,
                     approvedCount: 0,
                     rejectedCount: 1,
-                    reason: $chapter->rejection_reason
+                    reason: $updatedChapter->rejection_reason
                 );
             }
         }
 
         return response()->json([
             'status' => 'success',
-            'message' => "Cập nhật trạng thái chương {$chapter->chapter_number} thành '{$chapter->status}'.",
-            'data' => $chapter,
+            'message' => "Cập nhật trạng thái chương {$updatedChapter->chapter_number} thành '{$updatedChapter->status}'.",
+            'data' => $updatedChapter,
         ]);
     }
 }

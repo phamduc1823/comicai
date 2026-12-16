@@ -1,9 +1,9 @@
 # ==============================================================================
-# ComicAI Backend Dockerfile — PHP 8.3 FPM Alpine
-# Optimized for Laravel 11 API, Queue Workers, and Reverb WebSocket
+# ComicAI Backend Dockerfile — PHP 8.4 FPM Alpine
+# Optimized for Laravel 13 API, Queue Workers, and Reverb WebSocket
 # ==============================================================================
 
-FROM php:8.3-fpm-alpine
+FROM php:8.4-fpm-alpine
 
 # Set working directory
 WORKDIR /var/www/html
@@ -59,6 +59,10 @@ RUN if [ "$APP_ENV" = "production" ]; then \
 
 # Copy application source code
 COPY . .
+
+# Clear stale host bootstrap/cache manifests (which may reference dev-only providers) and regenerate for installed packages
+RUN rm -f /var/www/html/bootstrap/cache/*.php \
+    && php artisan package:discover --ansi
 
 # Copy docker entrypoint script
 COPY ./docker/entrypoint.sh /usr/local/bin/docker-entrypoint.sh

@@ -45,9 +45,8 @@ class EnsureRole
 
         $userRole = (string) $user->role;
 
-        // Check if user has an allowed role, or if user is admin and creator role is allowed
-        $isAuthorized = in_array($userRole, $allowedRoles, true)
-            || ($userRole === 'admin' && in_array('creator', $allowedRoles, true));
+        // Enforce exact role membership; routes permitting multiple roles must declare them explicitly (e.g. role:creator,admin).
+        $isAuthorized = in_array($userRole, $allowedRoles, true);
 
         if (! $isAuthorized) {
             return response()->json([

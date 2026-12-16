@@ -29,12 +29,30 @@ class AiSearchRequest extends FormRequest
 
         $normalize = function ($value) {
             if (is_array($value)) {
-                return array_values(array_filter(array_map('trim', $value), fn ($v) => $v !== ''));
+                $cleaned = [];
+                $hasNonScalar = false;
+
+                foreach ($value as $item) {
+                    if (is_string($item) || is_int($item) || is_float($item)) {
+                        $trimmed = trim((string) $item);
+                        if ($trimmed !== '') {
+                            $cleaned[] = $trimmed;
+                        }
+                    } else {
+                        $hasNonScalar = true;
+                        $cleaned[] = $item;
+                    }
+                }
+
+                return $hasNonScalar ? array_values($cleaned) : array_values(array_unique($cleaned));
             }
             if (is_string($value) && str_contains($value, ',')) {
-                return array_values(array_filter(array_map('trim', explode(',', $value)), fn ($v) => $v !== ''));
+                $parts = array_values(array_filter(array_map('trim', explode(',', $value)), fn ($v) => $v !== ''));
+
+                return array_values(array_unique($parts));
             }
-            return $value;
+
+            return is_string($value) ? trim($value) : $value;
         };
 
         $data = [];
@@ -56,15 +74,15 @@ class AiSearchRequest extends FormRequest
     public function rules(): array
     {
         $genreRules = is_array($this->input('genre'))
-            ? ['genre' => ['sometimes', 'nullable', 'array'], 'genre.*' => ['string', 'max:100']]
+            ? ['genre' => ['sometimes', 'nullable', 'array', 'max:20'], 'genre.*' => ['string', 'max:100']]
             : ['genre' => ['sometimes', 'nullable', 'string', 'max:100']];
 
         $tagRules = is_array($this->input('tag'))
-            ? ['tag' => ['sometimes', 'nullable', 'array'], 'tag.*' => ['string', 'max:100']]
+            ? ['tag' => ['sometimes', 'nullable', 'array', 'max:20'], 'tag.*' => ['string', 'max:100']]
             : ['tag' => ['sometimes', 'nullable', 'string', 'max:100']];
 
         $statusRules = is_array($this->input('status'))
-            ? ['status' => ['sometimes', 'nullable', 'array'], 'status.*' => ['string', 'in:ongoing,completed,hiatus']]
+            ? ['status' => ['sometimes', 'nullable', 'array', 'max:10'], 'status.*' => ['string', 'in:ongoing,completed,hiatus']]
             : ['status' => ['sometimes', 'nullable', 'string', 'in:ongoing,completed,hiatus']];
 
         return array_merge([
@@ -72,6 +90,7 @@ class AiSearchRequest extends FormRequest
             'mode' => ['sometimes', 'nullable', 'string', 'in:normal,ai'],
             'age_rating' => ['sometimes', 'nullable', 'string', 'in:all,13+,16+,18+'],
             'limit' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:50'],
+            'page' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:1000'],
         ], $genreRules, $tagRules, $statusRules);
     }
 

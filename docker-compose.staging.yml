@@ -1,0 +1,212 @@
+# ==============================================================================
+# ComicAI — Isolated Docker Local Staging Infrastructure (CAI-AI-PHASE1A.1.2)
+# Completely isolated from Development and comicai-ai-phase052-mysql
+# ==============================================================================
+
+name: comicai_staging
+
+services:
+  staging-mysql:
+    image: mysql:8.4
+    container_name: comicai-staging-mysql
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:13316:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${STAGING_DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE:-comicai_staging}
+      MYSQL_USER: ${DB_USERNAME:-comicai_staging_app}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - comicai-staging-mysql-data:/var/lib/mysql
+    networks:
+      - comicai-staging-network
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 35s
+
+  staging-redis:
+    image: redis:7-alpine
+    container_name: comicai-staging-redis
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:16389:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    command: ["sh", "-c", "exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - comicai-staging-redis-data:/data
+    networks:
+      - comicai-staging-network
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  staging-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.staging
+      args:
+        APP_ENV: staging
+    container_name: comicai-staging-backend
+    restart: unless-stopped
+    depends_on:
+      staging-mysql:
+        condition: service_healthy
+      staging-redis:
+        condition: service_healthy
+    env_file:
+      - .env.staging.local
+    environment:
+      APP_ENV: staging
+      DB_CONNECTION: mysql
+      DB_HOST: staging-mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-comicai_staging}
+      DB_USERNAME: ${DB_USERNAME:-comicai_staging_app}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: staging-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-90}
+      AI_QUEUE_RETRY_AFTER: ${AI_QUEUE_RETRY_AFTER:-150}
+      AI_ENABLED: "false"
+      AI_SEARCH_ENABLED: "false"
+      GEMINI_API_KEY: ""
+      TRUSTED_PROXIES: ""
+    volumes:
+      - comicai-staging-storage-data:/var/www/html/storage/app/public
+    networks:
+      - comicai-staging-network
+    healthcheck:
+      test: ["CMD-SHELL", "php -r 'exit(@fsockopen(\"127.0.0.1\", 9000) ? 0 : 1);'"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  staging-queue-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.staging
+      args:
+        APP_ENV: staging
+    container_name: comicai-staging-queue-worker
+    restart: on-failure:5
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default", "--tries=3", "--timeout=60", "--sleep=3"]
+    depends_on:
+      staging-backend:
+        condition: service_healthy
+      staging-mysql:
+        condition: service_healthy
+      staging-redis:
+        condition: service_healthy
+    env_file:
+      - .env.staging.local
+    environment:
+      APP_ENV: staging
+      DB_CONNECTION: mysql
+      DB_HOST: staging-mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-comicai_staging}
+      DB_USERNAME: ${DB_USERNAME:-comicai_staging_app}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: staging-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-90}
+      AI_QUEUE_RETRY_AFTER: ${AI_QUEUE_RETRY_AFTER:-150}
+      AI_ENABLED: "false"
+      AI_SEARCH_ENABLED: "false"
+      GEMINI_API_KEY: ""
+      TRUSTED_PROXIES: ""
+    volumes:
+      - comicai-staging-storage-data:/var/www/html/storage/app/public
+    networks:
+      - comicai-staging-network
+    healthcheck:
+      test: ["CMD-SHELL", "ps | grep '[q]ueue:work redis --queue=default' >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  staging-ai-queue-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.staging
+      args:
+        APP_ENV: staging
+    container_name: comicai-staging-ai-queue-worker
+    restart: on-failure:5
+    command: ["php", "artisan", "queue:work", "redis_ai", "--queue=ai-high,ai-default,ai-low", "--tries=3", "--timeout=60", "--sleep=3", "--max-jobs=500", "--max-time=3600"]
+    depends_on:
+      staging-backend:
+        condition: service_healthy
+      staging-mysql:
+        condition: service_healthy
+      staging-redis:
+        condition: service_healthy
+    env_file:
+      - .env.staging.local
+    environment:
+      APP_ENV: staging
+      DB_CONNECTION: mysql
+      DB_HOST: staging-mysql
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-comicai_staging}
+      DB_USERNAME: ${DB_USERNAME:-comicai_staging_app}
+      DB_PASSWORD: ${DB_PASSWORD}
+      CACHE_STORE: redis
+      SESSION_DRIVER: redis
+      QUEUE_CONNECTION: redis
+      REDIS_CLIENT: phpredis
+      REDIS_HOST: staging-redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_QUEUE_RETRY_AFTER: ${REDIS_QUEUE_RETRY_AFTER:-90}
+      AI_QUEUE_RETRY_AFTER: ${AI_QUEUE_RETRY_AFTER:-150}
+      AI_ENABLED: "false"
+      AI_SEARCH_ENABLED: "false"
+      GEMINI_API_KEY: ""
+      TRUSTED_PROXIES: ""
+    volumes:
+      - comicai-staging-storage-data:/var/www/html/storage/app/public
+    networks:
+      - comicai-staging-network
+    healthcheck:
+      test: ["CMD-SHELL", "ps | grep '[q]ueue:work redis_ai --queue=ai-high,ai-default,ai-low' >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+volumes:
+  comicai-staging-mysql-data:
+    name: comicai-staging-mysql-data
+  comicai-staging-redis-data:
+    name: comicai-staging-redis-data
+  comicai-staging-storage-data:
+    name: comicai-staging-storage-data
+
+networks:
+  comicai-staging-network:
+    name: comicai-staging-network
+    driver: bridge

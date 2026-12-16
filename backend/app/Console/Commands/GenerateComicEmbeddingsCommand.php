@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Jobs\GenerateComicEmbeddingJob;
 use App\Models\Comic;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 
 class GenerateComicEmbeddingsCommand extends Command
 {
@@ -57,10 +58,11 @@ class GenerateComicEmbeddingsCommand extends Command
         }
 
         $dispatched = 0;
+        $batchRequestId = 'cmd-emb-' . Str::uuid();
 
-        $query->chunkById($chunk, function ($comics) use (&$dispatched) {
+        $query->chunkById($chunk, function ($comics) use (&$dispatched, $batchRequestId) {
             foreach ($comics as $comic) {
-                GenerateComicEmbeddingJob::dispatch($comic->id);
+                GenerateComicEmbeddingJob::dispatch($comic->id, $batchRequestId);
                 $dispatched++;
             }
         });

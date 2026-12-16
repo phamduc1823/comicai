@@ -44,7 +44,9 @@ class AiSearchService implements AiSearchServiceInterface
         protected FallbackSearchService $fallbackService,
         protected ?EmbeddingServiceInterface $embeddingService = null,
         ?callable $provider = null,
-        ?int $timeoutSeconds = null
+        ?int $timeoutSeconds = null,
+        protected ?\App\Services\AI\AiProviderManager $providerManager = null,
+        protected ?\App\Services\AI\AiQuotaManager $quotaManager = null
     ) {
         $this->provider = $provider;
         $this->timeoutSeconds = $timeoutSeconds ?? (int) config('ai.timeout', 8);
@@ -124,9 +126,8 @@ class AiSearchService implements AiSearchServiceInterface
             return $this->availabilityOverride;
         }
 
-        $enabled = (bool) config('ai.enabled', false);
-
-        if (! $enabled) {
+        $providerManager = $this->providerManager ?? app(\App\Services\AI\AiProviderManager::class);
+        if (! $providerManager->isFeatureEnabled('search')) {
             return false;
         }
 
@@ -316,8 +317,8 @@ class AiSearchService implements AiSearchServiceInterface
         // 1. Generate or retrieve query embedding from cache if service is available
         $queryEmbedding = null;
         if ($this->isAvailable() && $this->embeddingService !== null) {
-            $model = (string) config('ai.gemini.embedding_model', 'text-embedding-004');
-            $dims = (int) config('ai.embedding_dimensions', 768);
+            $model = (string) config('ai.gemini.embedding_model', 'gemini-embedding-001');
+            $dims = (int) config('ai.gemini.embedding_dimensions', config('ai.embedding_dimensions', 768));
             $queryHash = hash('sha256', mb_strtolower(trim($normalizedQuery)));
             $cacheKey = "ai:query_embedding:{$model}:{$dims}:{$queryHash}";
             $cacheTtl = (int) config('ai.query_embedding_cache_ttl', 86400 * 7);
@@ -332,30 +333,47 @@ class AiSearchService implements AiSearchServiceInterface
             }
 
             if ($queryEmbedding === null) {
-                try {
-                    $startTime = microtime(true);
-                    $queryEmbedding = $this->embeddingService->embed($normalizedQuery);
-                    $elapsed = microtime(true) - $startTime;
+                $quotaManager = $this->quotaManager ?? app(\App\Services\AI\AiQuotaManager::class);
+                $embeddingReservation = $quotaManager->reserveGlobalModelQuota($model);
 
-                    if ($elapsed > $this->timeoutSeconds) {
-                        Log::warning('Query embedding generation exceeded timeout threshold', [
-                            'elapsed_seconds' => round($elapsed, 3),
-                            'timeout_limit' => $this->timeoutSeconds,
-                        ]);
-                        $queryEmbedding = null;
-                    } elseif (is_array($queryEmbedding) && ! empty($queryEmbedding)) {
-                        try {
-                            Cache::put($cacheKey, $queryEmbedding, $cacheTtl);
-                        } catch (Throwable $e) {
-                            Log::debug('Failed to write query embedding cache', ['error' => $e->getMessage()]);
-                        }
-                    }
-                } catch (Throwable $e) {
-                    Log::warning('Query embedding generation failed, falling back to keyword search', [
-                        'error_type' => get_class($e),
-                        'error_message' => $e->getMessage(),
+                if (! $embeddingReservation['allowed']) {
+                    Log::warning('Query embedding skipped: model quota or circuit breaker limit reached', [
+                        'model' => $model,
+                        'reason' => $embeddingReservation['reason'],
                     ]);
                     $queryEmbedding = null;
+                } else {
+                    try {
+                        $startTime = microtime(true);
+                        $queryEmbedding = $this->embeddingService->embed($normalizedQuery);
+                        $elapsed = microtime(true) - $startTime;
+
+                        if ($elapsed > $this->timeoutSeconds) {
+                            Log::warning('Query embedding generation exceeded timeout threshold', [
+                                'elapsed_seconds' => round($elapsed, 3),
+                                'timeout_limit' => $this->timeoutSeconds,
+                            ]);
+                            $quotaManager->release($embeddingReservation['reservation_id']);
+                            $queryEmbedding = null;
+                        } elseif (is_array($queryEmbedding) && ! empty($queryEmbedding)) {
+                            $quotaManager->commit($embeddingReservation['reservation_id']);
+                            try {
+                                Cache::put($cacheKey, $queryEmbedding, $cacheTtl);
+                            } catch (Throwable $e) {
+                                Log::debug('Failed to write query embedding cache', ['error' => $e->getMessage()]);
+                            }
+                        } else {
+                            $quotaManager->release($embeddingReservation['reservation_id']);
+                            $queryEmbedding = null;
+                        }
+                    } catch (Throwable $e) {
+                        $quotaManager->release($embeddingReservation['reservation_id']);
+                        Log::warning('Query embedding generation failed, falling back to keyword search', [
+                            'error_type' => get_class($e),
+                            'error_message' => $e->getMessage(),
+                        ]);
+                        $queryEmbedding = null;
+                    }
                 }
             }
         }
@@ -398,36 +416,7 @@ class AiSearchService implements AiSearchServiceInterface
                 'tags:id,name,slug',
             ]);
 
-        // Pre-filtering: Comic status (exclude 'draft' by default)
-        if (! empty($filters['status'])) {
-            $semanticQuery->where('status', $filters['status']);
-        } else {
-            $semanticQuery->where('status', '!=', 'draft');
-        }
-
-        if (! empty($filters['age_rating'])) {
-            $semanticQuery->where('age_rating', $filters['age_rating']);
-        }
-
-        if (! empty($filters['genre'])) {
-            $semanticQuery->whereHas('genres', function (Builder $q) use ($filters) {
-                if (is_numeric($filters['genre'])) {
-                    $q->where('genres.id', (int) $filters['genre']);
-                } else {
-                    $q->where('genres.slug', $filters['genre']);
-                }
-            });
-        }
-
-        if (! empty($filters['tag'])) {
-            $semanticQuery->whereHas('tags', function (Builder $q) use ($filters) {
-                if (is_numeric($filters['tag'])) {
-                    $q->where('tags.id', (int) $filters['tag']);
-                } else {
-                    $q->where('tags.slug', $filters['tag']);
-                }
-            });
-        }
+        FallbackSearchService::applyStructuredFilters($semanticQuery, $filters);
 
         if (Schema::hasColumn('comics', 'deleted_at')) {
             $semanticQuery->whereNull('deleted_at');
@@ -493,11 +482,8 @@ class AiSearchService implements AiSearchServiceInterface
                 continue;
             }
 
-            // In-memory filter verification (defense-in-depth)
-            if (! empty($filters['status']) && $comicModel->status !== $filters['status']) {
-                continue;
-            }
-            if (! empty($filters['age_rating']) && $comicModel->age_rating !== $filters['age_rating']) {
+            // In-memory filter verification (defense-in-depth, supports both scalar and array filters)
+            if (! FallbackSearchService::matchesStructuredFilters($comicModel, $filters)) {
                 continue;
             }
 

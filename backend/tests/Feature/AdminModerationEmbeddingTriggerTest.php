@@ -64,12 +64,16 @@ class AdminModerationEmbeddingTriggerTest extends TestCase
             ],
         ]);
 
-        $response = $this->actingAs($this->admin)->postJson("/api/admin/moderation/comics/{$comic->id}/approve-changes");
+        $response = $this->actingAs($this->admin)
+            ->withHeader('X-Request-Id', 'req-approve-changes-1a4')
+            ->postJson("/api/admin/moderation/comics/{$comic->id}/approve-changes");
 
         $response->assertStatus(200);
+        $response->assertHeader('X-Request-Id', 'req-approve-changes-1a4');
 
         Queue::assertPushed(GenerateComicEmbeddingJob::class, function ($job) use ($comic) {
-            return $job->comicId === $comic->id;
+            return $job->comicId === $comic->id
+                && $job->requestId === 'req-approve-changes-1a4';
         });
     }
 

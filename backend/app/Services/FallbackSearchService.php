@@ -47,54 +47,7 @@ class FallbackSearchService implements AiSearchServiceInterface
                 'user:id,name,avatar_path',
             ]);
 
-        // Pre-filtering: Comic status (exclude 'draft' by default, or match explicit filter)
-        if (! empty($filters['status'])) {
-            if (is_array($filters['status'])) {
-                $baseQuery->whereIn('status', $filters['status']);
-            } else {
-                $baseQuery->where('status', $filters['status']);
-            }
-        } else {
-            $baseQuery->where('status', '!=', 'draft');
-        }
-
-        // Pre-filtering: Age rating filter
-        if (! empty($filters['age_rating'])) {
-            $baseQuery->where('age_rating', $filters['age_rating']);
-        }
-
-        // Pre-filtering: Genre filter (by slug or id)
-        if (! empty($filters['genre'])) {
-            $baseQuery->whereHas('genres', function (Builder $q) use ($filters) {
-                if (is_array($filters['genre'])) {
-                    $q->whereIn('genres.slug', $filters['genre']);
-                } elseif (is_numeric($filters['genre'])) {
-                    $q->where('genres.id', (int) $filters['genre']);
-                } else {
-                    $q->where('genres.slug', $filters['genre']);
-                }
-            });
-        }
-
-        // Pre-filtering: Tag filter (by slug or id)
-        if (! empty($filters['tag'])) {
-            $baseQuery->whereHas('tags', function (Builder $q) use ($filters) {
-                if (is_array($filters['tag'])) {
-                    $q->whereIn('tags.slug', $filters['tag']);
-                } elseif (is_numeric($filters['tag'])) {
-                    $q->where('tags.id', (int) $filters['tag']);
-                } else {
-                    $q->where('tags.slug', $filters['tag']);
-                }
-            });
-        }
-
-        // Pre-filtering: Optional check for published chapters
-        if (! empty($filters['require_published_chapters'])) {
-            $baseQuery->whereHas('chapters', function (Builder $q) {
-                $q->where('status', 'published');
-            });
-        }
+        self::applyStructuredFilters($baseQuery, $filters, ! empty($filters['require_published_chapters']));
 
         // 2. Keyword & Relational Search Condition (deduplicated terms and consolidated subqueries)
         $searchTerms = array_values(array_unique(array_filter(array_merge([$normalizedQuery], $keywords))));
@@ -358,35 +311,7 @@ class FallbackSearchService implements AiSearchServiceInterface
                 'chapters:id,comic_id,chapter_number,title,slug,status',
             ]);
 
-        if (! empty($filters['status'])) {
-            $baseQuery->where('status', $filters['status']);
-        } else {
-            $baseQuery->where('status', '!=', 'draft');
-        }
-
-        if (! empty($filters['age_rating'])) {
-            $baseQuery->where('age_rating', $filters['age_rating']);
-        }
-
-        if (! empty($filters['genre'])) {
-            $baseQuery->whereHas('genres', function (Builder $q) use ($filters) {
-                if (is_numeric($filters['genre'])) {
-                    $q->where('genres.id', (int) $filters['genre']);
-                } else {
-                    $q->where('genres.slug', $filters['genre']);
-                }
-            });
-        }
-
-        if (! empty($filters['tag'])) {
-            $baseQuery->whereHas('tags', function (Builder $q) use ($filters) {
-                if (is_numeric($filters['tag'])) {
-                    $q->where('tags.id', (int) $filters['tag']);
-                } else {
-                    $q->where('tags.slug', $filters['tag']);
-                }
-            });
-        }
+        self::applyStructuredFilters($baseQuery, $filters);
 
         // 2. Multi-field and relational search matching (deduplicated subqueries and safe ESCAPE)
         $baseQuery->where(function (Builder $builder) use ($allTerms) {
@@ -643,5 +568,148 @@ class FallbackSearchService implements AiSearchServiceInterface
     public function isAvailable(): bool
     {
         return true;
+    }
+
+    /**
+     * Normalize a scalar, comma-separated, or array filter input into unique non-empty strings.
+     *
+     * @return array<int, string>
+     */
+    public static function normalizeFilterValues(mixed $raw): array
+    {
+        if (is_null($raw) || $raw === '' || $raw === []) {
+            return [];
+        }
+
+        $items = [];
+        if (is_array($raw)) {
+            $items = $raw;
+        } elseif (is_string($raw) && str_contains($raw, ',')) {
+            $items = explode(',', $raw);
+        } elseif (is_scalar($raw)) {
+            $items = [(string) $raw];
+        }
+
+        $normalized = [];
+        foreach ($items as $item) {
+            if (! is_scalar($item) || is_bool($item)) {
+                continue;
+            }
+            $trimmed = trim((string) $item);
+            if ($trimmed !== '') {
+                $normalized[] = $trimmed;
+            }
+        }
+
+        return array_values(array_unique($normalized));
+    }
+
+    /**
+     * Apply structured status, age_rating, genre, tag, and chapter filters uniformly to a Comic query.
+     *
+     * @param array<string, mixed> $filters
+     */
+    public static function applyStructuredFilters(Builder $query, array $filters, bool $requirePublishedChapters = false): void
+    {
+        $statuses = self::normalizeFilterValues($filters['status'] ?? null);
+        if (! empty($statuses)) {
+            if (count($statuses) === 1) {
+                $query->where('status', $statuses[0]);
+            } else {
+                $query->whereIn('status', $statuses);
+            }
+        } else {
+            $query->where('status', '!=', 'draft');
+        }
+
+        if (! empty($filters['age_rating']) && is_string($filters['age_rating'])) {
+            $query->where('age_rating', trim($filters['age_rating']));
+        }
+
+        self::applyRelationFilter($query, 'genres', 'genres', $filters['genre'] ?? null);
+        self::applyRelationFilter($query, 'tags', 'tags', $filters['tag'] ?? null);
+
+        if ($requirePublishedChapters) {
+            $query->whereHas('chapters', function (Builder $q) {
+                $q->where('status', 'published');
+            });
+        }
+    }
+
+    /**
+     * Verify a loaded Comic model against structured filters (defense-in-depth for PHP-side hybrid merging).
+     *
+     * @param array<string, mixed> $filters
+     */
+    public static function matchesStructuredFilters(Comic $comic, array $filters): bool
+    {
+        $statuses = self::normalizeFilterValues($filters['status'] ?? null);
+        if (! empty($statuses) && ! in_array((string) $comic->status, $statuses, true)) {
+            return false;
+        }
+
+        if (! empty($filters['age_rating']) && is_string($filters['age_rating'])) {
+            if ((string) $comic->age_rating !== trim($filters['age_rating'])) {
+                return false;
+            }
+        }
+
+        $genres = self::normalizeFilterValues($filters['genre'] ?? null);
+        if (! empty($genres) && ! self::relationMatchesValues($comic->genres ?? collect(), $genres)) {
+            return false;
+        }
+
+        $tags = self::normalizeFilterValues($filters['tag'] ?? null);
+        if (! empty($tags) && ! self::relationMatchesValues($comic->tags ?? collect(), $tags)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    protected static function applyRelationFilter(Builder $query, string $relation, string $table, mixed $raw): void
+    {
+        $values = self::normalizeFilterValues($raw);
+        if (empty($values)) {
+            return;
+        }
+
+        $ids = [];
+        $slugs = [];
+        foreach ($values as $val) {
+            if (ctype_digit($val)) {
+                $ids[] = (int) $val;
+            } else {
+                $slugs[] = $val;
+            }
+        }
+
+        $query->whereHas($relation, function (Builder $q) use ($table, $ids, $slugs) {
+            $q->where(function (Builder $sub) use ($table, $ids, $slugs) {
+                if (! empty($ids)) {
+                    $sub->whereIn("{$table}.id", $ids);
+                }
+                if (! empty($slugs)) {
+                    $method = ! empty($ids) ? 'orWhereIn' : 'whereIn';
+                    $sub->{$method}("{$table}.slug", $slugs);
+                }
+            });
+        });
+    }
+
+    protected static function relationMatchesValues(\Illuminate\Support\Collection $models, array $values): bool
+    {
+        foreach ($models as $model) {
+            foreach ($values as $val) {
+                if (ctype_digit($val) && (int) $model->id === (int) $val) {
+                    return true;
+                }
+                if (! ctype_digit($val) && (string) $model->slug === $val) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

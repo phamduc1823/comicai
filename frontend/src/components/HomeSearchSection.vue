@@ -4,7 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 import ComicCard from '@/components/ComicCard.vue'
 import ShareRecipientModal from '@/components/chat/ShareRecipientModal.vue'
 import { CatalogService } from '@/services/catalogService'
-import { getErrorMessage } from '@/services/httpClient'
+import {
+  createClientRequestId,
+  getErrorMessage,
+  isRequestCancelledError,
+  resolveAiHttpErrorMessage,
+} from '@/services/httpClient'
 import { useAuthStore } from '@/stores/auth'
 import type {
   ComicListItem,
@@ -49,6 +54,8 @@ const errorMessage = ref<string | null>(null)
 const searchInput = ref('')
 const searchMode = ref<'normal' | 'ai'>('normal')
 const aiFallbackNotice = ref<string | null>(null)
+const aiRemainingQuota = ref<number | null>(null)
+const aiCoinNotice = ref<string | null>(null)
 const selectedGenres = ref<string[]>([])
 const selectedTags = ref<string[]>([])
 const selectedStatuses = ref<ComicStatus[]>([])
@@ -85,8 +92,18 @@ const hasActiveSearchOrFilter = computed(() => {
   )
 })
 
-// Race-condition guard
+// Race-condition & cancellation guards
 let latestRequestId = 0
+let activeAiAbortController: AbortController | null = null
+let inFlightAiSignature: string | null = null
+
+function abortInFlightAiSearch() {
+  if (activeAiAbortController) {
+    activeAiAbortController.abort()
+    activeAiAbortController = null
+  }
+  inFlightAiSignature = null
+}
 
 // Sort options definition
 const sortOptions: { value: ComicSortOption; label: string }[] = [
@@ -359,7 +376,10 @@ async function loadFilterOptions() {
  * Handle switching between normal search and AI search mode.
  */
 function onModeChange() {
+  abortInFlightAiSearch()
   aiFallbackNotice.value = null
+  aiCoinNotice.value = null
+  aiRemainingQuota.value = null
 }
 
 /**
@@ -475,30 +495,54 @@ function applyFilters(options: { resetPage?: boolean } = {}) {
  * Fetch comics list from API using current filters.
  */
 async function fetchComics(page = currentPage.value) {
-  const requestId = ++latestRequestId
-  isLoading.value = true
-  errorMessage.value = null
-  aiFallbackNotice.value = null
-  currentPage.value = page
+  const trimmedAiQuery = searchInput.value.trim()
+  if (searchMode.value === 'ai' && trimmedAiQuery) {
+    const aiParams = {
+      q: trimmedAiQuery,
+      mode: 'ai' as const,
+      genre: selectedGenres.value.length > 0 ? selectedGenres.value.join(',') : undefined,
+      tag: selectedTags.value.length > 0 ? selectedTags.value.join(',') : undefined,
+      status: selectedStatuses.value.length > 0 ? selectedStatuses.value.join(',') : undefined,
+      limit: 20,
+    }
+    const signature = JSON.stringify(aiParams)
 
-  // Notify parent component about current search/filter state
-  emit('search-state-change', hasActiveSearchOrFilter.value)
+    if (isLoading.value && inFlightAiSignature === signature) {
+      return
+    }
 
-  // If AI search mode is active and there is a query string, invoke AI Search API
-  if (searchMode.value === 'ai' && searchInput.value.trim()) {
+    abortInFlightAiSearch()
+    const requestId = ++latestRequestId
+    const controller = new AbortController()
+    activeAiAbortController = controller
+    inFlightAiSignature = signature
+
+    isLoading.value = true
+    errorMessage.value = null
+    aiFallbackNotice.value = null
+    aiCoinNotice.value = null
+    currentPage.value = page
+    emit('search-state-change', hasActiveSearchOrFilter.value)
+
     try {
-      const response = await CatalogService.aiSearch({
-        q: searchInput.value.trim(),
-        mode: 'ai',
-        genre: selectedGenres.value.length > 0 ? selectedGenres.value.join(',') : undefined,
-        tag: selectedTags.value.length > 0 ? selectedTags.value.join(',') : undefined,
-        status: selectedStatuses.value.length > 0 ? selectedStatuses.value.join(',') : undefined,
-        limit: 20,
+      const response = await CatalogService.aiSearch(aiParams, {
+        signal: controller.signal,
+        requestId: createClientRequestId(),
       })
 
-      if (requestId === latestRequestId) {
+      if (requestId === latestRequestId && !controller.signal.aborted) {
         comics.value = response.data || []
         aiFallbackNotice.value = response.meta?.fallback_notice || null
+        aiRemainingQuota.value =
+          typeof response.meta?.remaining_free_today === 'number'
+            ? response.meta.remaining_free_today
+            : null
+        aiCoinNotice.value = response.meta?.insufficient_coins
+          ? response.meta.required_coins
+            ? `Cần tối thiểu ${response.meta.required_coins} Coin sau khi hết lượt miễn phí.`
+            : 'Số dư Coin hiện không đủ cho lượt AI trả phí.'
+          : null
+
         paginationMeta.value = {
           current_page: 1,
           last_page: 1,
@@ -511,19 +555,37 @@ async function fetchComics(page = currentPage.value) {
         }
       }
     } catch (error: unknown) {
+      if (isRequestCancelledError(error) || controller.signal.aborted) {
+        return
+      }
       if (requestId === latestRequestId) {
-        errorMessage.value = getErrorMessage(
+        errorMessage.value = resolveAiHttpErrorMessage(
           error,
           'Không thể hoàn thành tìm kiếm bằng AI. Vui lòng kiểm tra kết nối mạng và thử lại.'
         )
       }
     } finally {
+      if (activeAiAbortController === controller) {
+        activeAiAbortController = null
+        inFlightAiSignature = null
+      }
       if (requestId === latestRequestId) {
         isLoading.value = false
       }
     }
     return
   }
+
+  abortInFlightAiSearch()
+  const requestId = ++latestRequestId
+  isLoading.value = true
+  errorMessage.value = null
+  aiFallbackNotice.value = null
+  aiCoinNotice.value = null
+  currentPage.value = page
+
+  // Notify parent component about current search/filter state
+  emit('search-state-change', hasActiveSearchOrFilter.value)
 
   const params: ListComicsParams = {
     page,
@@ -640,8 +702,8 @@ function goToPage(page: number) {
   ) {
     return
   }
-  applyFilters({ resetPage: false })
   currentPage.value = page
+  applyFilters({ resetPage: false })
   const el = document.getElementById('catalog-section')
   if (el) {
     el.scrollIntoView({ behavior: 'smooth' })
@@ -666,6 +728,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  abortInFlightAiSearch()
   document.removeEventListener('click', onDocumentClick)
 })
 </script>
@@ -748,6 +811,8 @@ onUnmounted(() => {
             <span class="fallback-icon">ℹ️</span>
             <div class="fallback-content">
               <strong>Thông báo chuyển hướng:</strong> {{ aiFallbackNotice }}
+              <span v-if="aiCoinNotice"> ({{ aiCoinNotice }})</span>
+              <span v-else-if="aiRemainingQuota !== null"> (Lượt miễn phí còn lại hôm nay: {{ aiRemainingQuota }})</span>
             </div>
           </div>
         </div>
