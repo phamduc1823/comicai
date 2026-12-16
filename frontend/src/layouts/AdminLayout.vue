@@ -5,6 +5,7 @@ import { useAuthStore } from '@/stores/auth'
 import { getErrorMessage } from '@/services/httpClient'
 import { useAdminSidebarScroll } from '@/composables/useAdminSidebarScroll'
 import { useNotificationRealtime } from '@/composables/useNotificationRealtime'
+import { useStudioSidebar } from '@/composables/useStudioSidebar'
 
 const router = useRouter()
 const route = useRoute()
@@ -18,6 +19,15 @@ const navRef = ref<HTMLElement | null>(null)
 let isRestoringScroll = false
 
 const isMobileSidebarOpen = ref(false)
+const { isCollapsed, toggleCollapsed } = useStudioSidebar()
+
+function toggleSidebar() {
+  if (window.matchMedia('(max-width: 900px)').matches) {
+    isMobileSidebarOpen.value = true
+  } else {
+    toggleCollapsed()
+  }
+}
 const isLoggingOut = ref(false)
 const logoutError = ref<string | null>(null)
 const avatarLoadError = ref(false)
@@ -28,21 +38,22 @@ const userInitials = computed(() => {
 })
 
 const currentSectionTitle = computed(() => {
-  if (route.path.startsWith('/admin/dashboard')) return 'Bảng điều khiển Quản trị'
+  if (route.path.startsWith('/admin/dashboard')) return 'Thống kê tổng quát'
   if (route.path.startsWith('/admin/users')) return 'Quản lý Người dùng'
   if (route.path.startsWith('/admin/comics')) return 'Kho Truyện Tranh'
-  if (route.path.startsWith('/admin/chapters')) return 'Kho Chương Webtoon'
+  if (route.path.startsWith('/admin/chapters')) return 'Kho Chương'
   if (route.path.startsWith('/admin/genres-tags')) return 'Quản lý Thể loại & Thẻ truyện'
   if (route.path.startsWith('/admin/wallets')) return 'Sổ Cái & Ví Coin'
-  if (route.path.startsWith('/admin/withdrawals')) return 'Quản lý Rút tiền Creator'
+  if (route.path.startsWith('/admin/withdrawals')) return 'Quản lý Rút tiền người sáng tác'
   if (route.path.startsWith('/admin/coin-orders') || route.path.startsWith('/admin/coin-payment-orders')) return 'Quản lý Đơn nạp Coin'
   if (route.path.startsWith('/admin/settings/payment')) return 'Cài đặt Thanh toán'
   if (route.path.startsWith('/admin/vip-purchases')) return 'Mua VIP & Hoàn Tiền'
   if (route.path.startsWith('/admin/broadcast-notifications')) return 'Thông Báo Hệ Thống'
-  if (route.path.startsWith('/admin/creator-applications')) return 'Quản lý Hồ sơ Creator'
-  if (route.path.startsWith('/admin/creators')) return 'Quản lý Creator'
-  if (route.path.includes('/moderation/chapters')) return 'Kiểm duyệt chương Webtoon'
-  if (route.path.includes('/banners')) return 'Quản lý Banner Slider Trang Chủ'
+  if (route.path.startsWith('/admin/settings/ai')) return 'Quản lý AI'
+  if (route.path.startsWith('/admin/creator-applications')) return 'Quản lý Hồ sơ người sáng tác'
+  if (route.path.startsWith('/admin/creators')) return 'Quản lý người sáng tác'
+  if (route.path.includes('/moderation/chapters')) return 'Kiểm duyệt chương'
+  if (route.path.includes('/banners')) return 'Quản lý Ảnh quảng bá trang chủ'
   if (route.path.includes('/reports')) return 'Quản lý Báo cáo vi phạm'
   return 'Kiểm duyệt truyện tranh'
 })
@@ -132,14 +143,14 @@ onBeforeUnmount(() => {
     <!-- Admin Moderation Sidebar -->
     <aside
       class="admin-sidebar"
-      :class="{ 'sidebar-open': isMobileSidebarOpen }"
+      :class="{ 'sidebar-open': isMobileSidebarOpen, 'sidebar-collapsed': isCollapsed }"
       aria-label="Điều hướng Quản trị"
     >
       <!-- Sidebar Brand -->
       <div class="sidebar-brand">
         <RouterLink to="/admin/dashboard" class="brand-link" @click="closeMobileSidebar">
           <div class="brand-names">
-            <span class="brand-title">ADMIN PAGE</span>
+            <span class="brand-title">Trang quản trị</span>
           </div>
         </RouterLink>
       </div>
@@ -158,8 +169,8 @@ onBeforeUnmount(() => {
           :class="{ active: route.path === '/admin/dashboard' || route.path === '/admin' }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">📊</span>
-          <span class="nav-label">Bảng điều khiển (Dashboard)</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
+          <span class="nav-label">Thống kê tổng quát</span>
         </RouterLink>
 
         <div class="nav-section-label nav-section-divider">Hàng đợi kiểm duyệt</div>
@@ -170,7 +181,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/moderation/comics') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">📚</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
           <span class="nav-label">Duyệt truyện tranh</span>
         </RouterLink>
 
@@ -180,8 +191,8 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/moderation/chapters') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">📑</span>
-          <span class="nav-label">Duyệt chương Webtoon</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-file-lines" aria-hidden="true"></i></span>
+          <span class="nav-label">Duyệt chương</span>
         </RouterLink>
 
         <RouterLink
@@ -190,7 +201,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/reports') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">🚩</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-flag" aria-hidden="true"></i></span>
           <span class="nav-label">Báo cáo vi phạm</span>
         </RouterLink>
 
@@ -202,7 +213,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/comics') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">📖</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-book-open" aria-hidden="true"></i></span>
           <span class="nav-label">Quản lý truyện</span>
         </RouterLink>
 
@@ -212,7 +223,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/genres-tags') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">🏷️</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-tags" aria-hidden="true"></i></span>
           <span class="nav-label">Thể loại & Thẻ truyện</span>
         </RouterLink>
 
@@ -222,11 +233,11 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/banners') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">🖼️</span>
-          <span class="nav-label">Quản lý Banner Slider</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-image" aria-hidden="true"></i></span>
+          <span class="nav-label">Quản lý Ảnh quảng bá</span>
         </RouterLink>
 
-        <div class="nav-section-label nav-section-divider">Quản lý Creator</div>
+        <div class="nav-section-label nav-section-divider">Quản lý người sáng tác</div>
 
         <RouterLink
           to="/admin/creator-applications"
@@ -234,8 +245,8 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/creator-applications') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">📝</span>
-          <span class="nav-label">Hồ sơ Creator</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-pen" aria-hidden="true"></i></span>
+          <span class="nav-label">Hồ sơ người sáng tác</span>
         </RouterLink>
 
         <RouterLink
@@ -244,8 +255,8 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/creators') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">🎨</span>
-          <span class="nav-label">Danh sách Creator</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
+          <span class="nav-label">Danh sách người sáng tác</span>
         </RouterLink>
 
         <div class="nav-section-label nav-section-divider">Người dùng & Tài chính</div>
@@ -256,7 +267,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/users') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">👥</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-users" aria-hidden="true"></i></span>
           <span class="nav-label">Quản lý Người dùng</span>
         </RouterLink>
 
@@ -266,7 +277,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/wallets') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">👛</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-wallet" aria-hidden="true"></i></span>
           <span class="nav-label">Sổ cái & Ví Coin</span>
         </RouterLink>
 
@@ -276,7 +287,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/coin-orders') || route.path.startsWith('/admin/coin-payment-orders') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">💳</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-credit-card" aria-hidden="true"></i></span>
           <span class="nav-label">Đơn nạp Coin</span>
         </RouterLink>
 
@@ -286,8 +297,8 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/withdrawals') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">🏦</span>
-          <span class="nav-label">Rút tiền Creator</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
+          <span class="nav-label">Rút tiền người sáng tác</span>
         </RouterLink>
 
         <RouterLink
@@ -296,7 +307,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/vip-purchases') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">💎</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-crown" aria-hidden="true"></i></span>
           <span class="nav-label">Mua VIP & Hoàn tiền</span>
         </RouterLink>
 
@@ -308,7 +319,7 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/settings/payment') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">⚙️</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-gear" aria-hidden="true"></i></span>
           <span class="nav-label">Cài đặt thanh toán</span>
         </RouterLink>
 
@@ -318,8 +329,18 @@ onBeforeUnmount(() => {
           :class="{ active: route.path.startsWith('/admin/broadcast-notifications') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">📢</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-bullhorn" aria-hidden="true"></i></span>
           <span class="nav-label">Thông báo hệ thống</span>
+        </RouterLink>
+
+        <RouterLink
+          to="/admin/settings/ai"
+          class="sidebar-nav-item"
+          :class="{ active: route.path.startsWith('/admin/settings/ai') }"
+          @click="closeMobileSidebar"
+        >
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span>
+          <span class="nav-label">Quản lý AI</span>
         </RouterLink>
 
         <RouterLink
@@ -327,8 +348,8 @@ onBeforeUnmount(() => {
           class="sidebar-nav-item secondary"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">✍️</span>
-          <span class="nav-label">Creator Studio</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
+          <span class="nav-label">Kênh sáng tác</span>
         </RouterLink>
 
         <RouterLink
@@ -336,8 +357,8 @@ onBeforeUnmount(() => {
           class="sidebar-nav-item secondary"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">🏠</span>
-          <span class="nav-label">Trang chủ độc giả</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-house" aria-hidden="true"></i></span>
+          <span class="nav-label">Trang chủ người đọc</span>
         </RouterLink>
       </nav>
 
@@ -379,7 +400,7 @@ onBeforeUnmount(() => {
           @click="handleLogout"
         >
           <span v-if="isLoggingOut" class="btn-spinner" aria-hidden="true"></span>
-          <span v-else aria-hidden="true">🚪</span>
+          <span v-else aria-hidden="true"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i></span>
           <span>{{ isLoggingOut ? 'Đang thoát...' : 'Đăng xuất' }}</span>
         </button>
       </div>
@@ -393,24 +414,25 @@ onBeforeUnmount(() => {
           <button
             type="button"
             class="mobile-menu-btn"
-            aria-label="Mở menu quản trị"
-            @click="isMobileSidebarOpen = true"
+            aria-label="Đóng hoặc mở menu"
+            title="Đóng/mở menu"
+            @click="toggleSidebar"
           >
-            ☰
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
           </button>
           <div class="topbar-breadcrumb">
-            <span class="breadcrumb-root">ADMIN PAGE</span>
+            <span class="breadcrumb-root">Trang quản trị</span>
             <span class="breadcrumb-separator" aria-hidden="true">/</span>
             <span class="breadcrumb-current">{{ currentSectionTitle }}</span>
           </div>
         </div>
 
         <div class="topbar-right">
-          <RouterLink to="/" class="topbar-link" title="Xem giao diện độc giả">
-            <span>Độc giả</span> ↗
+          <RouterLink to="/" class="topbar-link" title="Xem giao diện người đọc">
+            <span>Người đọc</span> <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
           </RouterLink>
           <RouterLink to="/creator/comics" class="topbar-link" title="Khu vực sáng tác">
-            <span>Studio</span> ↗
+            <span>Kênh sáng tác</span> <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
           </RouterLink>
         </div>
       </header>
@@ -442,6 +464,7 @@ onBeforeUnmount(() => {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
   z-index: 100;
   overflow: hidden;
   transition: transform var(--transition-normal);
@@ -705,7 +728,7 @@ onBeforeUnmount(() => {
 }
 
 .mobile-menu-btn {
-  display: none;
+  display: block;
   background: transparent;
   border: none;
   color: var(--color-text-primary);
@@ -798,6 +821,12 @@ onBeforeUnmount(() => {
 
   .admin-content {
     padding: var(--spacing-md);
+  }
+}
+
+@media (min-width: 901px) {
+  .admin-sidebar.sidebar-collapsed {
+    display: none;
   }
 }
 </style>

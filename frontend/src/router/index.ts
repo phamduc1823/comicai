@@ -212,7 +212,7 @@ const router = createRouter({
       name: 'creator-comics',
       component: () => import('@/pages/creator/CreatorComicsPage.vue'),
       meta: {
-        title: 'Truyện của tôi — BlueToon Studio',
+        title: 'Truyện của tôi — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator', 'admin'],
       },
@@ -222,7 +222,7 @@ const router = createRouter({
       name: 'creator-comic-create',
       component: () => import('@/pages/creator/CreatorComicFormPage.vue'),
       meta: {
-        title: 'Đăng truyện mới — BlueToon Studio',
+        title: 'Đăng truyện mới — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator', 'admin'],
       },
@@ -232,7 +232,7 @@ const router = createRouter({
       name: 'creator-comic-edit',
       component: () => import('@/pages/creator/CreatorComicFormPage.vue'),
       meta: {
-        title: 'Chỉnh sửa truyện — BlueToon Studio',
+        title: 'Chỉnh sửa truyện — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator', 'admin'],
       },
@@ -242,7 +242,7 @@ const router = createRouter({
       name: 'creator-comic-chapters',
       component: () => import('@/pages/creator/CreatorChaptersPage.vue'),
       meta: {
-        title: 'Quản lý chương — BlueToon Studio',
+        title: 'Quản lý chương — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator', 'admin'],
       },
@@ -252,7 +252,7 @@ const router = createRouter({
       name: 'creator-chapter-images',
       component: () => import('@/pages/creator/CreatorChapterImagesPage.vue'),
       meta: {
-        title: 'Quản lý ảnh chương — BlueToon Studio',
+        title: 'Quản lý ảnh chương — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator', 'admin'],
       },
@@ -262,7 +262,7 @@ const router = createRouter({
       name: 'creator-earnings',
       component: () => import('@/pages/creator/CreatorEarningsPage.vue'),
       meta: {
-        title: 'Doanh thu & Thu nhập — BlueToon Studio',
+        title: 'Doanh thu & Thu nhập — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator', 'admin'],
       },
@@ -272,7 +272,7 @@ const router = createRouter({
       name: 'creator-withdrawals',
       component: () => import('@/pages/creator/CreatorWithdrawalPage.vue'),
       meta: {
-        title: 'Rút tiền tác giả — BlueToon Studio',
+        title: 'Rút tiền tác giả — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator'],
       },
@@ -282,7 +282,7 @@ const router = createRouter({
       name: 'creator-withdrawal-detail',
       component: () => import('@/pages/creator/CreatorWithdrawalPage.vue'),
       meta: {
-        title: 'Chi tiết yêu cầu rút tiền — BlueToon Studio',
+        title: 'Chi tiết yêu cầu rút tiền — Kênh sáng tác BlueToon',
         requiresAuth: true,
         roles: ['creator'],
       },
@@ -300,7 +300,7 @@ const router = createRouter({
       name: 'admin-dashboard',
       component: () => import('@/pages/admin/AdminDashboardPage.vue'),
       meta: {
-        title: 'Bảng điều khiển — BlueToon Admin',
+        title: 'Thống kê tổng quát — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -310,7 +310,7 @@ const router = createRouter({
       name: 'admin-users',
       component: () => import('@/pages/admin/AdminUsersPage.vue'),
       meta: {
-        title: 'Quản lý Người dùng — BlueToon Admin',
+        title: 'Quản lý Người dùng — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -320,7 +320,7 @@ const router = createRouter({
       name: 'admin-comics',
       component: () => import('@/pages/admin/AdminComicsCatalogPage.vue'),
       meta: {
-        title: 'Quản lý Truyện — BlueToon Admin',
+        title: 'Quản lý Truyện — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -331,7 +331,7 @@ const router = createRouter({
       component: () => import('@/pages/admin/AdminComicDetailPage.vue'),
       props: true,
       meta: {
-        title: 'Chi tiết truyện & Quản lý chương — BlueToon Admin',
+        title: 'Chi tiết truyện & Quản lý chương — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -342,7 +342,7 @@ const router = createRouter({
       component: () => import('@/pages/admin/AdminComicDetailPage.vue'),
       props: (route) => ({ comicId: route.params.comicId, defaultTab: 'chapters' }),
       meta: {
-        title: 'Quản lý chương — BlueToon Admin',
+        title: 'Quản lý chương — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -353,7 +353,7 @@ const router = createRouter({
       component: () => import('@/pages/admin/AdminComicDetailPage.vue'),
       props: (route) => ({ comicId: route.params.comicId, chapterId: route.params.chapterId, defaultTab: 'chapters' }),
       meta: {
-        title: 'Chi tiết chương — BlueToon Admin',
+        title: 'Chi tiết chương — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -363,7 +363,7 @@ const router = createRouter({
       name: 'admin-chapters-catalog',
       component: () => import('@/pages/admin/AdminChaptersCatalogPage.vue'),
       meta: {
-        title: 'Kho Chương Webtoon — BlueToon Admin',
+        title: 'Kho Chương — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -373,7 +373,7 @@ const router = createRouter({
       name: 'admin-genres-tags',
       component: () => import('@/pages/admin/AdminGenresTagsPage.vue'),
       meta: {
-        title: 'Quản lý Thể loại & Thẻ — BlueToon Admin',
+        title: 'Quản lý Thể loại & Thẻ — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -383,7 +383,7 @@ const router = createRouter({
       name: 'admin-wallets-ledger',
       component: () => import('@/pages/admin/AdminWalletTransactionsPage.vue'),
       meta: {
-        title: 'Sổ Cái & Ví Coin — BlueToon Admin',
+        title: 'Sổ Cái & Ví Coin — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -393,7 +393,7 @@ const router = createRouter({
       name: 'admin-vip-purchases',
       component: () => import('@/pages/admin/AdminVipPurchasesPage.vue'),
       meta: {
-        title: 'Mua VIP & Hoàn Tiền — BlueToon Admin',
+        title: 'Mua VIP & Hoàn Tiền — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -404,7 +404,7 @@ const router = createRouter({
       name: 'admin-coin-orders',
       component: () => import('@/pages/admin/AdminCoinPaymentOrdersPage.vue'),
       meta: {
-        title: 'Đơn nạp Coin — BlueToon Admin',
+        title: 'Đơn nạp Coin — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -414,7 +414,7 @@ const router = createRouter({
       name: 'admin-withdrawals',
       component: () => import('@/pages/admin/AdminWithdrawalsPage.vue'),
       meta: {
-        title: 'Quản lý Rút tiền Creator — BlueToon Admin',
+        title: 'Quản lý Rút tiền người sáng tác — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -424,7 +424,7 @@ const router = createRouter({
       name: 'admin-withdrawal-detail',
       component: () => import('@/pages/admin/AdminWithdrawalsPage.vue'),
       meta: {
-        title: 'Chi tiết Yêu cầu Rút tiền — BlueToon Admin',
+        title: 'Chi tiết Yêu cầu Rút tiền — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -434,7 +434,17 @@ const router = createRouter({
       name: 'admin-settings-payment',
       component: () => import('@/pages/admin/AdminPaymentSettingsPage.vue'),
       meta: {
-        title: 'Cài đặt Thanh toán — BlueToon Admin',
+        title: 'Cài đặt Thanh toán — Quản trị BlueToon',
+        requiresAuth: true,
+        roles: ['admin'],
+      },
+    },
+    {
+      path: '/admin/settings/ai',
+      name: 'admin-settings-ai',
+      component: () => import('@/pages/admin/AdminAiSettingsPage.vue'),
+      meta: {
+        title: 'Quản lý AI — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -444,7 +454,7 @@ const router = createRouter({
       name: 'admin-broadcast-notifications',
       component: () => import('@/pages/admin/AdminBroadcastNotificationsPage.vue'),
       meta: {
-        title: 'Thông Báo Hệ Thống — BlueToon Admin',
+        title: 'Thông Báo Hệ Thống — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -458,7 +468,7 @@ const router = createRouter({
       name: 'admin-moderation-comics',
       component: () => import('@/pages/admin/AdminComicsModerationPage.vue'),
       meta: {
-        title: 'Duyệt truyện — BlueToon Admin',
+        title: 'Duyệt truyện — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -468,7 +478,7 @@ const router = createRouter({
       name: 'admin-moderation-chapters',
       component: () => import('@/pages/admin/AdminChaptersModerationPage.vue'),
       meta: {
-        title: 'Duyệt chương — BlueToon Admin',
+        title: 'Duyệt chương — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -478,7 +488,7 @@ const router = createRouter({
       name: 'admin-banners',
       component: () => import('@/pages/admin/AdminBannersPage.vue'),
       meta: {
-        title: 'Quản lý Banner Slider — BlueToon Admin',
+        title: 'Quản lý Ảnh quảng bá — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -488,7 +498,7 @@ const router = createRouter({
       name: 'admin-reports',
       component: () => import('@/pages/admin/AdminReportsPage.vue'),
       meta: {
-        title: 'Quản lý Báo cáo vi phạm — BlueToon Admin',
+        title: 'Quản lý Báo cáo vi phạm — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -498,7 +508,7 @@ const router = createRouter({
       name: 'admin-creator-applications',
       component: () => import('@/pages/admin/AdminCreatorApplicationsPage.vue'),
       meta: {
-        title: 'Quản lý Hồ sơ Creator — BlueToon Admin',
+        title: 'Quản lý Hồ sơ người sáng tác — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -508,7 +518,7 @@ const router = createRouter({
       name: 'admin-creator-application-detail',
       component: () => import('@/pages/admin/AdminCreatorApplicationDetailPage.vue'),
       meta: {
-        title: 'Chi tiết Hồ sơ Creator — BlueToon Admin',
+        title: 'Chi tiết Hồ sơ người sáng tác — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -518,7 +528,7 @@ const router = createRouter({
       name: 'admin-creators',
       component: () => import('@/pages/admin/AdminCreatorsPage.vue'),
       meta: {
-        title: 'Quản lý Creator — BlueToon Admin',
+        title: 'Quản lý người sáng tác — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },
@@ -528,7 +538,7 @@ const router = createRouter({
       name: 'admin-creator-detail',
       component: () => import('@/pages/admin/AdminCreatorDetailPage.vue'),
       meta: {
-        title: 'Chi tiết Creator — BlueToon Admin',
+        title: 'Chi tiết người sáng tác — Quản trị BlueToon',
         requiresAuth: true,
         roles: ['admin'],
       },

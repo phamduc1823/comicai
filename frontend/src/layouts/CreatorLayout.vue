@@ -3,14 +3,24 @@ import { ref, computed, toRef } from 'vue'
 import { useRoute, RouterLink } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationRealtime } from '@/composables/useNotificationRealtime'
+import { useStudioSidebar } from '@/composables/useStudioSidebar'
 
 const route = useRoute()
 const authStore = useAuthStore()
 
-// Keep creator notification bell live inside Creator Studio
+// Keep creator notification bell live inside Kênh sáng tác
 useNotificationRealtime(toRef(authStore, 'user'))
 
 const isMobileSidebarOpen = ref(false)
+const { isCollapsed, toggleCollapsed } = useStudioSidebar()
+
+function toggleSidebar() {
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    isMobileSidebarOpen.value = !isMobileSidebarOpen.value
+  } else {
+    toggleCollapsed()
+  }
+}
 
 const currentSectionTitle = computed(() => {
   if (route.path === '/creator/comics/create') return 'Đăng truyện mới'
@@ -37,17 +47,17 @@ function closeMobileSidebar() {
       @click="closeMobileSidebar"
     ></div>
 
-    <!-- Creator Studio Sidebar -->
+    <!-- Kênh sáng tác Sidebar -->
     <aside
       class="studio-sidebar"
-      :class="{ 'sidebar-open': isMobileSidebarOpen }"
-      aria-label="Điều hướng Studio"
+      :class="{ 'sidebar-open': isMobileSidebarOpen, 'sidebar-collapsed': isCollapsed }"
+      aria-label="Điều hướng Kênh sáng tác"
     >
       <!-- Sidebar Brand -->
       <div class="sidebar-brand">
         <RouterLink to="/creator/comics" class="brand-link" @click="closeMobileSidebar">
           <div class="brand-names">
-            <span class="brand-title">CREATOR STUDIO</span>
+            <span class="brand-title">Kênh sáng tác</span>
           </div>
         </RouterLink>
       </div>
@@ -61,7 +71,7 @@ function closeMobileSidebar() {
           :class="{ active: route.path === '/creator/comics' }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">📚</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-book" aria-hidden="true"></i></span>
           <span class="nav-label">Truyện của tôi</span>
         </RouterLink>
 
@@ -71,7 +81,7 @@ function closeMobileSidebar() {
           :class="{ active: route.path === '/creator/comics/create' }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">➕</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-plus" aria-hidden="true"></i></span>
           <span class="nav-label">Đăng truyện mới</span>
         </RouterLink>
 
@@ -82,7 +92,7 @@ function closeMobileSidebar() {
           :class="{ active: route.path === '/creator/earnings' }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">💰</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-sack-dollar" aria-hidden="true"></i></span>
           <span class="nav-label">Thu nhập tác giả</span>
         </RouterLink>
 
@@ -93,7 +103,7 @@ function closeMobileSidebar() {
           :class="{ active: route.path.startsWith('/creator/withdrawals') }"
           @click="closeMobileSidebar"
         >
-          <span class="nav-icon" aria-hidden="true">🏦</span>
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-building-columns" aria-hidden="true"></i></span>
           <span class="nav-label">Rút tiền tác giả</span>
         </RouterLink>
       </nav>
@@ -101,7 +111,7 @@ function closeMobileSidebar() {
       <!-- Sidebar Bottom Action -->
       <div class="sidebar-footer">
         <RouterLink to="/" class="sidebar-footer-link" @click="closeMobileSidebar">
-          <span class="footer-icon" aria-hidden="true">←</span>
+          <span class="footer-icon" aria-hidden="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
           <span>Về trang đọc truyện</span>
         </RouterLink>
       </div>
@@ -115,13 +125,14 @@ function closeMobileSidebar() {
           <button
             type="button"
             class="mobile-menu-btn"
-            aria-label="Mở menu quản trị"
-            @click="isMobileSidebarOpen = !isMobileSidebarOpen"
+            aria-label="Đóng hoặc mở menu"
+            title="Đóng/mở menu"
+            @click="toggleSidebar"
           >
-            ☰
+            <i class="fa-solid fa-bars" aria-hidden="true"></i>
           </button>
           <div class="topbar-breadcrumb">
-            <span class="breadcrumb-root">CREATOR STUDIO</span>
+            <span class="breadcrumb-root">Kênh sáng tác</span>
             <span class="breadcrumb-separator" aria-hidden="true">/</span>
             <span class="breadcrumb-current">{{ currentSectionTitle }}</span>
           </div>
@@ -166,6 +177,7 @@ function closeMobileSidebar() {
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100dvh;
   z-index: 100;
   transition: transform var(--transition-normal);
 }
@@ -294,7 +306,7 @@ function closeMobileSidebar() {
 }
 
 .mobile-menu-btn {
-  display: none;
+  display: block;
   background: none;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
@@ -361,6 +373,12 @@ function closeMobileSidebar() {
 
   .studio-content {
     padding: var(--spacing-sm);
+  }
+}
+
+@media (min-width: 769px) {
+  .studio-sidebar.sidebar-collapsed {
+    display: none;
   }
 }
 </style>
