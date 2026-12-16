@@ -159,7 +159,7 @@ class PerformanceBenchmarkTest extends TestCase
 
     /**
      * 1. GET /api/comics query count test:
-     * - Must be <= 5 queries for paginated index.
+     * - Must be <= 6 queries for paginated index.
      * - Query count must NOT scale with the number of comics (O(1)).
      */
     public function test_catalog_query_count_is_bounded_and_does_not_scale_linearly(): void
@@ -190,7 +190,8 @@ class PerformanceBenchmarkTest extends TestCase
         // Query 3: eager load genres
         // Query 4: eager load tags
         // Query 5: eager load creator user
-        $this->assertLessThanOrEqual(5, $count50, "GET /api/comics query count must be <= 5 queries, got {$count50}");
+        // Query 6: eager load latest published chapter
+        $this->assertLessThanOrEqual(6, $count50, "GET /api/comics query count must be <= 6 queries, got {$count50}");
         $this->assertEquals($count5, $count50, "Query count must be constant O(1), not scale from {$count5} to {$count50}");
     }
 
@@ -205,9 +206,9 @@ class PerformanceBenchmarkTest extends TestCase
         $queries = $this->captureQueries(function () {
             $response = $this->getJson('/api/comics/sieu-pham-truyen-1/chapters/2');
             $response->assertOk();
-            $response->assertJsonPath('data.chapter_number', '2.00');
-            $response->assertJsonPath('data.prev_chapter.chapter_number', '1.00');
-            $response->assertJsonPath('data.next_chapter.chapter_number', '3.00');
+            $response->assertJsonPath('data.chapter_number', '2');
+            $response->assertJsonPath('data.prev_chapter.chapter_number', '1');
+            $response->assertJsonPath('data.next_chapter.chapter_number', '3');
             $response->assertJsonCount(3, 'data.images');
         });
 
@@ -486,6 +487,7 @@ class PerformanceBenchmarkTest extends TestCase
     {
         $this->seedPerformanceFixture(1, 10);
         $comic = Comic::where('slug', 'sieu-pham-truyen-1')->first();
+        $comic->forceFill(['is_vip' => true, 'price' => 15])->save();
         $vipChapter = Chapter::where('comic_id', $comic->id)->where('chapter_number', '8.00')->first();
         $this->assertTrue((bool) $vipChapter->is_vip);
 

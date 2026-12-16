@@ -487,4 +487,69 @@ class ComicPurchaseApiTest extends TestCase
             ->assertJsonPath('data.finance.revoked_vip_purchases', 2)
             ->assertJsonPath('data.finance.vip_revenue_coins', 0);
     }
+
+    public function test_purchasing_a_non_vip_comic_is_rejected(): void
+    {
+        $comic = $this->createComic(['is_vip' => false, 'price' => 0]);
+        $reader = User::factory()->create(['role' => 'reader']);
+        $this->createWallet($reader, 100);
+
+        $this->actingAs($reader)->postJson("/api/comics/{$comic->id}/purchase")->assertStatus(422);
+
+        $this->assertEquals(100, $this->walletService->getBalance($reader));
+    }
+
+    public function test_reusing_idempotency_key_with_different_payload_is_rejected(): void
+    {
+        $comic = $this->createComic(['is_vip' => true, 'price' => 10]);
+        $reader = User::factory()->create(['role' => 'reader']);
+        $this->createWallet($reader, 100);
+        $request = fn (string $note) => $this->actingAs($reader)
+            ->withHeader('X-Idempotency-Key', 'same-key')
+            ->postJson("/api/comics/{$comic->id}/purchase", ['note' => $note]);
+
+        $request('a')->assertStatus(200);
+        $request('b')->assertStatus(422)->assertJsonPath('error_code', 'IDEMPOTENCY_PAYLOAD_MISMATCH');
+
+        $this->assertEquals(90, $this->walletService->getBalance($reader));
+    }
+
+    public function test_retrying_original_purchase_after_refund_does_not_reactivate_access(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $comic = $this->createComic(['is_vip' => true, 'price' => 10]);
+        $reader = User::factory()->create(['role' => 'reader']);
+        $this->createWallet($reader, 100);
+        $request = fn () => $this->actingAs($reader)
+            ->withHeader('X-Idempotency-Key', 'original-key')
+            ->postJson("/api/comics/{$comic->id}/purchase");
+
+        $request()->assertStatus(200);
+        $purchase = ComicPurchase::where('user_id', $reader->id)->firstOrFail();
+
+        $this->flushHeaders();
+        $this->actingAs($admin)->postJson("/api/admin/comic-purchases/{$purchase->id}/refund", [
+            'reason' => 'Hoàn tiền',
+        ])->assertStatus(200);
+
+        $request()->assertStatus(200);
+
+        $this->assertEquals('refunded', $purchase->refresh()->status);
+        $this->assertEquals(100, $this->walletService->getBalance($reader));
+    }
+
+    public function test_vip_flag_on_a_chapter_is_ignored_when_the_comic_is_free(): void
+    {
+        $comic = $this->createComic(['is_vip' => false, 'price' => 0]);
+        $chapter = $this->createChapter($comic, ['chapter_number' => 1, 'status' => 'published', 'is_vip' => true, 'price' => 15]);
+
+        $this->assertTrue($this->comicPurchaseService->canAccessChapter(null, $chapter));
+        $this->getJson("/api/comics/{$comic->slug}/chapters/1")
+            ->assertOk()
+            ->assertJsonPath('data.is_vip', false)
+            ->assertJsonPath('data.is_unlocked', true);
+        $this->getJson("/api/comics/{$comic->slug}")->assertOk()->assertJsonPath('data.chapters.0.is_vip', false);
+        $this->getJson("/api/comics/{$comic->slug}/chapters")->assertOk()->assertJsonPath('data.0.is_vip', false);
+        $this->assertTrue($chapter->refresh()->is_vip);
+    }
 }

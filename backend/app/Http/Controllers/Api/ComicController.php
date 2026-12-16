@@ -214,6 +214,11 @@ class ComicController extends Controller
             ], 404);
         }
 
+        // Truyện miễn phí thì không chương nào hiện khoá VIP (chỉ đổi dữ liệu trả về, không lưu)
+        if (! $comic->is_vip) {
+            $comic->chapters->each(fn ($chapter) => $chapter->forceFill(['is_vip' => false, 'price' => 0]));
+        }
+
         if ($currentUser) {
             $comic->user_rating = \App\Models\ComicRating::where('comic_id', $comic->id)
                 ->where('user_id', $currentUser->id)

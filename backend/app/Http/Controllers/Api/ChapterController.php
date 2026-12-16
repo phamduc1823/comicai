@@ -23,7 +23,7 @@ class ChapterController extends Controller
         $currentUser = $request->user() ?? $request->user('sanctum');
 
         $query = Comic::query()
-            ->select(['id', 'title', 'slug', 'user_id', 'approval_status'])
+            ->select(['id', 'title', 'slug', 'user_id', 'approval_status', 'is_vip'])
             ->where(function ($q) use ($slug) {
                 if (is_numeric($slug)) {
                     $q->where('id', (int) $slug)->orWhere('slug', $slug);
@@ -56,6 +56,11 @@ class ChapterController extends Controller
             ->orderBy('chapter_number', 'asc')
             ->orderBy('id', 'asc')
             ->get();
+
+        // Truyện miễn phí thì không chương nào hiện khoá VIP
+        if (! $comic->is_vip) {
+            $chapters->each(fn ($chapter) => $chapter->forceFill(['is_vip' => false, 'price' => 0]));
+        }
 
         return ChapterSummaryResource::collection($chapters);
     }
@@ -178,9 +183,7 @@ class ChapterController extends Controller
         ];
 
         // VIP access evaluation
-        $isComicVip = (bool) $comic->is_vip;
-        $isChapterVip = (bool) $chapter->is_vip;
-        $isVip = $isComicVip || $isChapterVip;
+        $isVip = (bool) $comic->is_vip;
 
         $vipContext = [
             'is_vip' => $isVip,

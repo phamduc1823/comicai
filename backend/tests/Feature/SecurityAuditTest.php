@@ -165,6 +165,14 @@ class SecurityAuditTest extends TestCase
     // SECTION 1: AUTH & RBAC (Role Isolation & Privilege Escalation)
     // =========================================================================
 
+    /** Truyện VIP bán trọn bộ: giá nằm ở truyện. */
+    private function sellComicAAsVip(): void
+    {
+        $this->comicA->is_vip = true;
+        $this->comicA->price = 15;
+        $this->comicA->save();
+    }
+
     public function test_reader_cannot_access_admin_moderation_queue(): void
     {
         $response = $this->actingAs($this->reader)->getJson('/api/admin/moderation/comics');
@@ -281,6 +289,8 @@ class SecurityAuditTest extends TestCase
 
     public function test_guest_calling_vip_chapter_receives_empty_images_array_without_leaking_paths(): void
     {
+        $this->sellComicAAsVip();
+
         $response = $this->getJson("/api/comics/{$this->comicA->slug}/chapters/{$this->vipChapterA->chapter_number}");
         $response->assertStatus(200);
 
@@ -299,6 +309,8 @@ class SecurityAuditTest extends TestCase
 
     public function test_reader_without_unlock_receives_empty_images_array_and_user_balance(): void
     {
+        $this->sellComicAAsVip();
+
         $response = $this->actingAs($this->reader)->getJson("/api/comics/{$this->comicA->slug}/chapters/{$this->vipChapterA->chapter_number}");
         $response->assertStatus(200);
 
@@ -314,14 +326,16 @@ class SecurityAuditTest extends TestCase
 
     public function test_reader_with_active_unlock_can_access_full_vip_images(): void
     {
+        $this->sellComicAAsVip();
+
         // 1. Grant reader sufficient coins
         $walletService = app(WalletServiceInterface::class);
         $wallet = $walletService->getOrCreateWallet($this->reader);
         $wallet->balance = 50;
         $wallet->save();
 
-        // 2. Unlock VIP chapter
-        $unlockResponse = $this->actingAs($this->reader)->postJson("/api/chapters/{$this->vipChapterA->id}/unlock", [], [
+        // 2. Mua trọn bộ truyện
+        $unlockResponse = $this->actingAs($this->reader)->postJson("/api/comics/{$this->comicA->id}/purchase", [], [
             'X-Idempotency-Key' => (string) Str::uuid(),
         ]);
         $unlockResponse->assertStatus(200);
@@ -338,6 +352,8 @@ class SecurityAuditTest extends TestCase
 
     public function test_comic_creator_bypasses_own_vip_chapter(): void
     {
+        $this->sellComicAAsVip();
+
         $creatorResponse = $this->actingAs($this->creatorA)->getJson("/api/comics/{$this->comicA->slug}/chapters/{$this->vipChapterA->chapter_number}");
         $creatorResponse->assertStatus(200);
         $this->assertTrue($creatorResponse->json('data.is_unlocked'));
@@ -347,6 +363,8 @@ class SecurityAuditTest extends TestCase
 
     public function test_admin_bypasses_all_vip_chapters(): void
     {
+        $this->sellComicAAsVip();
+
         $adminResponse = $this->actingAs($this->admin)->getJson("/api/comics/{$this->comicA->slug}/chapters/{$this->vipChapterA->chapter_number}");
         $adminResponse->assertStatus(200);
         $this->assertTrue($adminResponse->json('data.is_unlocked'));
@@ -356,6 +374,8 @@ class SecurityAuditTest extends TestCase
 
     public function test_other_creator_cannot_bypass_vip_chapters_of_other_comics(): void
     {
+        $this->sellComicAAsVip();
+
         $creatorBResponse = $this->actingAs($this->creatorB)->getJson("/api/comics/{$this->comicA->slug}/chapters/{$this->vipChapterA->chapter_number}");
         $creatorBResponse->assertStatus(200);
         $this->assertFalse($creatorBResponse->json('data.is_unlocked'));
@@ -365,54 +385,6 @@ class SecurityAuditTest extends TestCase
     // =========================================================================
     // SECTION 4: COIN WALLET & LEDGER INTEGRITY
     // =========================================================================
-
-    public function test_unlock_fails_with_422_when_balance_is_insufficient(): void
-    {
-        $walletService = app(WalletServiceInterface::class);
-        $wallet = $walletService->getOrCreateWallet($this->reader);
-        $wallet->balance = 5; // Price is 15
-        $wallet->save();
-
-        $response = $this->actingAs($this->reader)->postJson("/api/chapters/{$this->vipChapterA->id}/unlock", [], [
-            'X-Idempotency-Key' => (string) Str::uuid(),
-        ]);
-
-        $response->assertStatus(422);
-        $response->assertJson([
-            'status' => 'error',
-            'error_code' => 'INSUFFICIENT_COINS',
-        ]);
-
-        $wallet->refresh();
-        $this->assertEquals(5, $wallet->balance, 'Balance must not change on insufficient coins failure');
-    }
-
-    public function test_replaying_same_idempotency_key_does_not_deduct_coins_twice(): void
-    {
-        $walletService = app(WalletServiceInterface::class);
-        $wallet = $walletService->getOrCreateWallet($this->reader);
-        $wallet->balance = 50;
-        $wallet->save();
-
-        $idempotencyKey = (string) Str::uuid();
-
-        // First attempt: succeeds and deducts 15 coins
-        $resp1 = $this->actingAs($this->reader)->postJson("/api/chapters/{$this->vipChapterA->id}/unlock", [], [
-            'X-Idempotency-Key' => $idempotencyKey,
-        ]);
-        $resp1->assertStatus(200);
-        $this->assertEquals(35, $resp1->json('data.remaining_balance'));
-
-        // Replay with identical key: returns same receipt without second debit
-        $resp2 = $this->actingAs($this->reader)->postJson("/api/chapters/{$this->vipChapterA->id}/unlock", [], [
-            'X-Idempotency-Key' => $idempotencyKey,
-        ]);
-        $resp2->assertStatus(200);
-        $this->assertEquals(35, $resp2->json('data.remaining_balance'));
-
-        $wallet->refresh();
-        $this->assertEquals(35, $wallet->balance, 'Wallet must be deducted exactly once');
-    }
 
     public function test_coin_transaction_immutability_blocks_updating_and_deleting(): void
     {
@@ -435,20 +407,16 @@ class SecurityAuditTest extends TestCase
         $tx->update(['amount' => 500]);
     }
 
-    public function test_faucet_enforces_daily_limit_and_blocks_abuse(): void
+    public function test_discontinued_faucet_rejects_claims_without_adding_coins(): void
     {
-        for ($i = 1; $i <= 5; $i++) {
-            $resp = $this->actingAs($this->reader)->postJson('/api/wallet/faucet');
-            $resp->assertStatus(200);
-        }
+        $walletService = app(WalletServiceInterface::class);
+        $before = $walletService->getOrCreateWallet($this->reader)->balance;
 
-        // 6th claim must fail with 422 FAUCET_LIMIT_EXCEEDED
-        $resp6 = $this->actingAs($this->reader)->postJson('/api/wallet/faucet');
-        $resp6->assertStatus(422);
-        $resp6->assertJson([
-            'status' => 'error',
-            'error_code' => 'FAUCET_LIMIT_EXCEEDED',
-        ]);
+        $this->actingAs($this->reader)->postJson('/api/wallet/faucet')
+            ->assertStatus(410)
+            ->assertJson(['error_code' => 'FAUCET_DISCONTINUED']);
+
+        $this->assertEquals($before, $walletService->getBalance($this->reader));
     }
 
     // =========================================================================

@@ -29,7 +29,7 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
     /**
      * Check whether a user (or guest) has read access to the specified chapter.
      * Order of evaluation:
-     * 1. If comic is not VIP (or chapter is explicitly not VIP and comic is free) -> true
+     * 1. If comic is not VIP -> true (chapter-level VIP flags are ignored)
      * 2. If guest -> false (if comic is VIP)
      * 3. If admin -> true (system-wide bypass)
      * 4. If author/creator of this comic -> true
@@ -42,11 +42,8 @@ class ComicPurchaseService implements ComicPurchaseServiceInterface
             ? $chapter->comic
             : Comic::find($chapter->comic_id);
 
-        $isComicVip = $comic ? (bool) $comic->is_vip : false;
-        $isChapterVip = (bool) $chapter->is_vip;
-
-        // If neither the comic nor the chapter is marked VIP, chapter is publicly readable
-        if (! $isComicVip && ! $isChapterVip) {
+        // Mô hình bán trọn bộ: chỉ cờ VIP của truyện quyết định, cờ VIP cũ trên từng chương không khoá được truyện miễn phí
+        if ($comic && ! $comic->is_vip) {
             return true;
         }
 
