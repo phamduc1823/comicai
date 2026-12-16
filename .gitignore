@@ -130,4 +130,5 @@ Thumbs.db
 /AI/*
 # Tài liệu đã được theo dõi trong Git trước khi chuyển vào AI/
 !/AI/docs/
-!/AI/AGENTS.md
+!/AI/BLUETOON_SYSTEM_CONTEXT.md
+/AGENTS.md
