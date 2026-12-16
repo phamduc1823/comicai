@@ -11,6 +11,8 @@
     "test:chat": "node tests/unit-chat-echo.mjs && node tests/unit-chat-ui.mjs",
     "test:ai-search": "node tests/unit-ai-search-ui.mjs && node tests/unit-ai-search-hardening.mjs",
     "test:wallet": "node tests/unit-wallet.mjs",
+    "test:chatbot": "node tests/unit-chatbot.mjs",
+    "test:post-assistant": "node tests/unit-post-assistant.mjs",
     "test:admin-banners": "node tests/unit-admin-banners.mjs",
     "test:reports": "node tests/unit-reports.mjs",
     "test:home-search": "node tests/unit-home-search.mjs",
@@ -25,6 +27,7 @@
     "test:e2e": "node tests/e2e/auth.spec.mjs"
   },
   "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.3.1",
     "axios": "^1.21.0",
     "laravel-echo": "^2.6.3",
     "pinia": "^4.1.0",
