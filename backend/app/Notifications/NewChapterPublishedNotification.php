@@ -76,7 +76,9 @@ class NewChapterPublishedNotification extends Notification
             'target' => [
                 'type' => 'chapter',
                 'id' => (int) $this->chapter->id,
-                'url' => "/comics/{$this->comic->slug}",
+                'comic_slug' => (string) $this->comic->slug,
+                'chapter_number' => (float) $this->chapter->chapter_number,
+                'url' => "/comics/{$this->comic->slug}/chapters/" . (float) $this->chapter->chapter_number,
             ],
         ];
     }

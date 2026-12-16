@@ -97,6 +97,13 @@ function isCsrfCookieRequest(config?: { url?: string; baseURL?: string }): boole
 }
 
 // Response interceptor to handle CSRF expiration with a single retry
+let sessionEndedHandler: (() => void) | null = null
+
+/** Được gọi khi máy chủ cho biết phiên đăng nhập không còn hiệu lực (401, hoặc 403 do tài khoản bị khóa). */
+export function onSessionEnded(handler: () => void): void {
+  sessionEndedHandler = handler
+}
+
 httpClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -116,6 +123,14 @@ httpClient.interceptors.response.use(
       } catch (csrfError) {
         return Promise.reject(csrfError)
       }
+    }
+
+    const message = (error.response?.data as { message?: string } | undefined)?.message
+    if (
+      error.response?.status === 401 ||
+      (error.response?.status === 403 && message === 'Tài khoản của bạn đã bị vô hiệu hóa.')
+    ) {
+      sessionEndedHandler?.()
     }
 
     return Promise.reject(error)

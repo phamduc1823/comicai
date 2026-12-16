@@ -180,6 +180,20 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * Máy chủ đã hủy phiên (hết hạn, bị khóa...): xóa trạng thái đăng nhập phía giao diện.
+   * Trả về false nếu vốn đang là khách.
+   */
+  function endSession(): boolean {
+    if (user.value === null) return false
+    user.value = null
+    sessionStatus.value = 'guest'
+    disconnectEcho()
+    useChatStore().$reset()
+    useNotificationStore().$reset()
+    return true
+  }
+
+  /**
    * Clear current error message.
    */
   function clearError(): void {
@@ -215,6 +229,7 @@ export const useAuthStore = defineStore('auth', () => {
     login,
     register,
     logout,
+    endSession,
     clearError,
   }
 })

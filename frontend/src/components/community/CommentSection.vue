@@ -79,6 +79,7 @@ const currentUser = computed(() => {
         id: authStore.user.id,
         name: authStore.user.name,
         avatar_path: authStore.user.avatar_path,
+        avatar_url: authStore.user.avatar_url,
         role: authStore.user.role,
       }
     : null

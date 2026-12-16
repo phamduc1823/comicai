@@ -118,8 +118,8 @@ class NotificationService
 
         $comicSlug = $data['target']['comic_slug'] ?? $data['comic_slug'] ?? null;
         $chapterNumber = isset($data['target']['chapter_number'])
-            ? (int) (float) $data['target']['chapter_number']
-            : (isset($data['chapter_number']) ? (int) (float) $data['chapter_number'] : null);
+            ? (float) $data['target']['chapter_number']
+            : (isset($data['chapter_number']) ? (float) $data['chapter_number'] : null);
 
         $target = is_array($data['target'] ?? null) ? [
             'type' => (string) ($data['target']['type'] ?? ''),

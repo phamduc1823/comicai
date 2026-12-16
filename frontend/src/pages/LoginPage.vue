@@ -47,6 +47,9 @@ function clearErrors() {
 onMounted(() => {
   // Clear any stale errors from previous views
   clearErrors()
+  if (route.query.expired) {
+    generalError.value = 'Phiên đăng nhập đã kết thúc. Vui lòng đăng nhập lại.'
+  }
 })
 
 async function handleLogin() {
