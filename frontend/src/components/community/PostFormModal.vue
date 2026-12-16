@@ -5,6 +5,8 @@ import type { ComicListItem } from '@/types/catalog'
 import { CommunityService } from '@/services/communityService'
 import { CatalogService } from '@/services/catalogService'
 import { getErrorMessage, getValidationErrors } from '@/services/httpClient'
+import AiPostAssistant from '@/components/community/AiPostAssistant.vue'
+import ComicPicker from '@/components/community/ComicPicker.vue'
 
 const props = defineProps<{
   isOpen: boolean
@@ -37,6 +39,15 @@ const availableComics = ref<ComicListItem[]>([])
 const isLoadingComics = ref(false)
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const isAiBusy = ref(false)
+
+/** Closing while AI is writing would hide a result that may already be billed. */
+function requestClose() {
+  if (isSubmitting.value) return
+  if (isAiBusy.value && !window.confirm('AI đang tạo nội dung. Đóng cửa sổ bây giờ?')) return
+  isAiBusy.value = false
+  emit('close')
+}
 
 // Computed
 const isEditMode = computed(() => !!props.post)
@@ -61,6 +72,19 @@ async function loadComics() {
   } finally {
     isLoadingComics.value = false
   }
+}
+
+/** A comic found by searching joins the list, so both fields can show its title. */
+function rememberComic(comic: ComicListItem) {
+  if (!availableComics.value.some((c) => c.id === comic.id)) {
+    availableComics.value.unshift(comic)
+  }
+}
+
+/** Choosing a comic for the AI also attaches it; clearing it there detaches that same comic. */
+function attachPickedComic(value: number | null, previous: number | null) {
+  if (value !== null) selectedComicId.value = value
+  else if (selectedComicId.value === previous) selectedComicId.value = null
 }
 
 // Reset form values to initial / edit state
@@ -198,8 +222,8 @@ async function handleSubmit() {
 }
 
 function handleKeyDown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && props.isOpen && !isSubmitting.value) {
-    emit('close')
+  if (event.key === 'Escape' && props.isOpen) {
+    requestClose()
   }
 }
 
@@ -236,13 +260,13 @@ onUnmounted(() => {
         role="dialog"
         aria-modal="true"
         :aria-labelledby="'post-modal-title'"
-        @click.self="!isSubmitting && emit('close')"
+        @click.self="requestClose"
       >
         <div class="modal-card">
           <!-- Modal Header -->
           <header class="modal-header">
             <div class="header-title-group">
-              <span class="header-icon" aria-hidden="true">{{ isEditMode ? '✏️' : '✍️' }}</span>
+              <span class="header-icon" aria-hidden="true"><i :class="isEditMode ? 'fa-solid fa-pen-to-square' : 'fa-solid fa-pen-nib'" aria-hidden="true"></i></span>
               <h2 id="post-modal-title" class="modal-title">
                 {{ isEditMode ? 'Chỉnh sửa bài đăng' : 'Tạo bài đăng mới' }}
               </h2>
@@ -252,9 +276,9 @@ onUnmounted(() => {
               type="button"
               class="modal-close-btn"
               aria-label="Đóng cửa sổ"
-              @click="emit('close')"
+              @click="requestClose"
             >
-              ✕
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
             </button>
           </header>
 
@@ -262,8 +286,19 @@ onUnmounted(() => {
           <form class="modal-body" @submit.prevent="handleSubmit">
             <!-- Global Error Banner -->
             <div v-if="generalError" class="alert-error" role="alert">
-              <span>⚠️ {{ generalError }}</span>
+              <span><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ generalError }}</span>
             </div>
+
+            <!-- AI drafts are offered for new posts only -->
+            <AiPostAssistant
+              v-if="!isEditMode"
+              v-model="content"
+              :comics="availableComics"
+              :comic-id="selectedComicId"
+              @busy="isAiBusy = $event"
+              @comic-found="rememberComic"
+              @comic-picked="attachPickedComic"
+            />
 
             <!-- Content Area -->
             <div class="form-group">
@@ -297,21 +332,15 @@ onUnmounted(() => {
               <label for="post-comic" class="form-label">
                 Gắn kèm truyện (tùy chọn)
               </label>
-              <select
+              <ComicPicker
                 id="post-comic"
                 v-model="selectedComicId"
-                class="form-select"
+                :comics="availableComics"
+                empty-label="-- Không gắn kèm truyện --"
+                :fallback-title="props.post?.comic?.title && props.post.comic.id === selectedComicId ? props.post.comic.title : undefined"
                 :disabled="isSubmitting || isLoadingComics"
-              >
-                <option :value="null">-- Không gắn kèm truyện --</option>
-                <option
-                  v-for="c in availableComics"
-                  :key="c.id"
-                  :value="c.id"
-                >
-                  {{ c.title }}
-                </option>
-              </select>
+                @found="rememberComic"
+              />
               <span v-if="fieldErrors.comic_id" class="field-error-text">
                 {{ fieldErrors.comic_id[0] }}
               </span>
@@ -397,7 +426,7 @@ onUnmounted(() => {
                   :disabled="isSubmitting"
                   @click="triggerFileInput"
                 >
-                  <span class="upload-icon" aria-hidden="true">📷</span>
+                  <span class="upload-icon" aria-hidden="true"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>
                   <span>Chọn ảnh tải lên (JPEG, PNG, WebP <= 2MB)</span>
                 </button>
               </div>
@@ -413,7 +442,7 @@ onUnmounted(() => {
                 type="button"
                 class="btn-cancel"
                 :disabled="isSubmitting"
-                @click="emit('close')"
+                @click="requestClose"
               >
                 Hủy bỏ
               </button>
