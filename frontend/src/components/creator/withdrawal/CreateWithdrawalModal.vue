@@ -55,7 +55,7 @@ const effectiveAmountVnd = computed(() => {
     return eligibleVnd.value
   }
   if (amountMode.value === 'custom') {
-    const parsed = parseInt(customAmountInput.value.replace(/[^\d]/g, ''), 10)
+    const parsed = parseInt(String(customAmountInput.value).replace(/[^\d]/g, ''), 10)
     return Number.isFinite(parsed) ? parsed : 0
   }
   return selectedAmountVnd.value
@@ -243,6 +243,9 @@ function startAnotherRequest() {
 
           <div v-if="apiError" class="alert-error" role="alert">
             <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ apiError }}
+          </div>
+          <div v-else-if="clientValidationError" class="alert-error" role="alert">
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> {{ clientValidationError }}
           </div>
 
           <!-- Quick amounts -->

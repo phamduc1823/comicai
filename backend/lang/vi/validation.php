@@ -74,6 +74,7 @@ return [
     'uuid' => ':attribute không đúng định dạng.',
 
     'attributes' => [
+        'start_date' => 'ngày bắt đầu', 'end_date' => 'ngày kết thúc',
         'name' => 'tên', 'email' => 'email', 'password' => 'mật khẩu', 'current_password' => 'mật khẩu hiện tại',
         'title' => 'tiêu đề', 'content' => 'nội dung', 'description' => 'mô tả', 'reason' => 'lý do',
         'amount' => 'số tiền', 'price' => 'giá', 'image' => 'ảnh', 'avatar' => 'ảnh đại diện',

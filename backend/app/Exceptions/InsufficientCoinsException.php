@@ -8,7 +8,7 @@ use Illuminate\Http\Request;
 
 class InsufficientCoinsException extends Exception
 {
-    protected $message = 'Số dư Coin không đủ để mở khóa chương này. Vui lòng nạp thêm hoặc nhận Coin thử nghiệm!';
+    protected $message = 'Số dư Coin không đủ để mua truyện này. Vui lòng nạp thêm Coin tại Ví Coin.';
 
     public function render(Request $request): JsonResponse
     {

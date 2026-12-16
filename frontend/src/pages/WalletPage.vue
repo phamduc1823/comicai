@@ -69,7 +69,11 @@ function handleRealtimeNotification(event: Event) {
   const notif = customEv.detail?.notification
   if (notif?.type === 'coin_payment_approved') {
     walletStore.fetchWallet(true)
-    loadPaymentOrders(ordersPage.value)
+    loadPaymentOrders(ordersPage.value).then(() => {
+      // Keep an open QR dialog in step with the approval
+      const fresh = paymentOrders.value.find((o) => o.id === activePaymentOrder.value?.id)
+      if (fresh) activePaymentOrder.value = fresh
+    })
     loadTransactions(1)
   }
 }
