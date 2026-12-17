@@ -93,8 +93,12 @@ class CoinPaymentService implements CoinPaymentServiceInterface
 
         // Limit active pending orders per user to prevent flooding (max 5)
         $activePendingCount = CoinPaymentOrder::where('user_id', $user->id)
-            ->whereIn('status', [CoinPaymentOrder::STATUS_PENDING, CoinPaymentOrder::STATUS_AWAITING_VERIFICATION])
-            ->where('expires_at', '>', now())
+            ->where(function ($query) {
+                $query->where('status', CoinPaymentOrder::STATUS_AWAITING_VERIFICATION)
+                    ->orWhere(function ($pending) {
+                        $pending->where('status', CoinPaymentOrder::STATUS_PENDING)->where('expires_at', '>', now());
+                    });
+            })
             ->count();
 
         if ($activePendingCount >= 5) {
@@ -177,8 +181,7 @@ class CoinPaymentService implements CoinPaymentServiceInterface
     {
         // Auto-mark expired orders for this user
         CoinPaymentOrder::where('user_id', $user->id)
-            ->whereIn('status', [CoinPaymentOrder::STATUS_PENDING, CoinPaymentOrder::STATUS_AWAITING_VERIFICATION])
-            ->where('expires_at', '<', now())
+            ->overdue()
             ->update(['status' => CoinPaymentOrder::STATUS_EXPIRED]);
 
         $query = CoinPaymentOrder::where('user_id', $user->id)->orderBy('id', 'desc');
@@ -206,7 +209,7 @@ class CoinPaymentService implements CoinPaymentServiceInterface
         $order = $query->firstOrFail();
 
         // Check if expired
-        if (in_array($order->status, [CoinPaymentOrder::STATUS_PENDING, CoinPaymentOrder::STATUS_AWAITING_VERIFICATION], true) && $order->expires_at?->isPast()) {
+        if ($order->status === CoinPaymentOrder::STATUS_PENDING && $order->isExpired()) {
             $order->status = CoinPaymentOrder::STATUS_EXPIRED;
             $order->save();
         }
@@ -473,9 +476,8 @@ class CoinPaymentService implements CoinPaymentServiceInterface
      */
     public function getAdminOrders(array $filters, int $perPage = 20): LengthAwarePaginator
     {
-        // Auto-mark expired pending and awaiting verification orders
-        CoinPaymentOrder::whereIn('status', [CoinPaymentOrder::STATUS_PENDING, CoinPaymentOrder::STATUS_AWAITING_VERIFICATION])
-            ->where('expires_at', '<', now())
+        // Auto-mark expired pending orders
+        CoinPaymentOrder::overdue()
             ->update(['status' => CoinPaymentOrder::STATUS_EXPIRED]);
 
         $query = CoinPaymentOrder::with(['user:id,name,email', 'verifier:id,name,email'])

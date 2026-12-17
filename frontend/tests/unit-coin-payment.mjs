@@ -200,7 +200,7 @@ test('1.8: BlueToon package color token palette conforms to brand standards', ()
 function isPaymentOrderExpired(order) {
   if (!order) return false
   if (order.status === 'expired') return true
-  if (order.status === 'paid' || order.status === 'cancelled' || order.status === 'rejected') return false
+  if (order.status !== 'pending') return false
   if (!order.expires_at) return false
   return new Date(order.expires_at).getTime() <= Date.now()
 }
@@ -222,7 +222,7 @@ test('2.1: isPaymentOrderExpired accurately flags expired orders and preserves f
 
   // Expired by past timestamp on pending/awaiting
   assert.equal(isPaymentOrderExpired({ status: 'pending', expires_at: past }), true)
-  assert.equal(isPaymentOrderExpired({ status: 'awaiting_verification', expires_at: past }), true)
+  assert.equal(isPaymentOrderExpired({ status: 'awaiting_verification', expires_at: past }), false)
 
   // Active in future
   assert.equal(isPaymentOrderExpired({ status: 'pending', expires_at: future }), false)
@@ -246,7 +246,7 @@ test('2.2: canAdminActOnOrder strictly prevents action on expired and finalized 
   // Strictly forbidden: expired orders
   assert.equal(canAdminActOnOrder({ status: 'expired', expires_at: future }), false)
   assert.equal(canAdminActOnOrder({ status: 'pending', expires_at: past }), false)
-  assert.equal(canAdminActOnOrder({ status: 'awaiting_verification', expires_at: past }), false)
+  assert.equal(canAdminActOnOrder({ status: 'awaiting_verification', expires_at: past }), true)
 
   // Strictly forbidden: paid, cancelled, rejected
   assert.equal(canAdminActOnOrder({ status: 'paid', expires_at: future }), false)

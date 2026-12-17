@@ -142,12 +142,12 @@ export function getCoinPaymentStatusLabel(
 }
 
 /**
- * Check if a payment order is expired based on status or expires_at.
+ * Chỉ đơn chưa báo chuyển khoản mới hết hạn theo expires_at; đơn chờ xác minh đợi quản trị viên xử lý.
  */
 export function isPaymentOrderExpired(order: { status: string; expires_at?: string | null } | null | undefined): boolean {
   if (!order) return false
   if (order.status === 'expired') return true
-  if (order.status === 'paid' || order.status === 'cancelled' || order.status === 'rejected') return false
+  if (order.status !== 'pending') return false
   if (!order.expires_at) return false
   return new Date(order.expires_at).getTime() <= Date.now()
 }

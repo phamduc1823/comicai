@@ -467,6 +467,84 @@ class CoinPaymentOrderTest extends TestCase
             ]);
     }
 
+    private function makeOrder(string $code, string $status, \DateTimeInterface $expiresAt): CoinPaymentOrder
+    {
+        return CoinPaymentOrder::create([
+            'user_id' => $this->reader->id,
+            'order_code' => $code,
+            'package_id' => 'pkg_50',
+            'coin_amount' => 50,
+            'payment_amount' => 50000,
+            'bank_account_number' => '0000000000',
+            'bank_account_name' => 'TAI KHOAN KIEM THU',
+            'transfer_content' => "DOCGIA {$code} NAPCOIN",
+            'status' => $status,
+            'policy_version' => 'v1.0',
+            'policy_accepted_at' => now(),
+            'expires_at' => $expiresAt,
+        ]);
+    }
+
+    public function test_order_marked_transferred_survives_deadline_and_can_be_confirmed(): void
+    {
+        $wallet = app(WalletServiceInterface::class)->getOrCreateWallet($this->reader);
+        $initialBalance = (int) $wallet->balance;
+        $order = $this->makeOrder('BTWAIT01', 'pending', now()->addMinutes(15));
+
+        $this->actingAs($this->reader, 'sanctum')
+            ->postJson("/api/wallet/payment-orders/{$order->id}/transferred")
+            ->assertOk();
+
+        $this->travel(5)->hours();
+
+        // Mọi màn hình từng tự đánh dấu hết hạn đều phải giữ nguyên trạng thái chờ xác minh
+        $this->getJson('/api/wallet/payment-orders')->assertOk();
+        $this->getJson("/api/wallet/payment-orders/{$order->id}")->assertOk();
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/admin/coin-payment-orders')->assertOk();
+        $this->getJson("/api/admin/coin-payment-orders/{$order->id}")->assertOk();
+        $this->assertEquals('awaiting_verification', $order->fresh()->status);
+
+        $this->postJson("/api/admin/coin-payment-orders/{$order->id}/confirm", ['bank_reference' => 'LATE_REF_01'])->assertOk();
+
+        $this->assertEquals('paid', $order->fresh()->status);
+        $this->assertEquals($initialBalance + 50, (int) $wallet->fresh()->balance);
+
+        // Duyệt lần hai không cộng thêm Coin
+        $this->postJson("/api/admin/coin-payment-orders/{$order->id}/confirm")->assertStatus(422);
+        $this->assertEquals($initialBalance + 50, (int) $wallet->fresh()->balance);
+    }
+
+    public function test_admin_can_reject_awaiting_order_after_deadline(): void
+    {
+        $order = $this->makeOrder('BTWAIT02', 'awaiting_verification', now()->subHours(3));
+
+        $this->actingAs($this->admin, 'sanctum')
+            ->postJson("/api/admin/coin-payment-orders/{$order->id}/reject", ['reason' => 'Không nhận được tiền'])
+            ->assertOk();
+
+        $this->assertEquals('rejected', $order->fresh()->status);
+    }
+
+    public function test_listing_still_expires_overdue_pending_orders(): void
+    {
+        $order = $this->makeOrder('BTWAIT03', 'pending', now()->subMinute());
+
+        $this->actingAs($this->admin, 'sanctum')->getJson('/api/admin/coin-payment-orders')->assertOk();
+
+        $this->assertEquals('expired', $order->fresh()->status);
+    }
+
+    public function test_overdue_awaiting_orders_count_toward_active_order_limit(): void
+    {
+        foreach (range(1, 5) as $i) {
+            $this->makeOrder("BTLIM00{$i}", 'awaiting_verification', now()->subHour());
+        }
+
+        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectExceptionMessage('Bạn đang có nhiều đơn nạp Coin đang chờ xử lý');
+        app(CoinPaymentService::class)->createOrder($this->reader, 'pkg_50', true);
+    }
+
     public function test_user_mark_transferred_dispatches_email_and_realtime_events_to_admin(): void
     {
         Event::fake([NotificationCreated::class, CoinPaymentSubmitted::class]);

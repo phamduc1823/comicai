@@ -64,7 +64,7 @@ class AdminCoinPaymentOrderController extends Controller
         $order = CoinPaymentOrder::with(['user:id,name,email', 'verifier:id,name,email', 'audits.admin:id,name,email'])
             ->findOrFail($id);
 
-        if (in_array($order->status, [CoinPaymentOrder::STATUS_PENDING, CoinPaymentOrder::STATUS_AWAITING_VERIFICATION], true) && $order->expires_at?->isPast()) {
+        if ($order->status === CoinPaymentOrder::STATUS_PENDING && $order->isExpired()) {
             $order->status = CoinPaymentOrder::STATUS_EXPIRED;
             $order->save();
         }

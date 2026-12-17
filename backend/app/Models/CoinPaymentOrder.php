@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -82,13 +83,21 @@ class CoinPaymentOrder extends Model
         return $this->status === self::STATUS_PAID;
     }
 
+    /**
+     * Đơn chưa báo chuyển khoản và đã quá thời hạn. Đơn chờ xác minh không tự hết hạn vì người dùng có thể đã chuyển tiền.
+     */
+    public function scopeOverdue(Builder $query): Builder
+    {
+        return $query->where('status', self::STATUS_PENDING)->where('expires_at', '<', now());
+    }
+
     public function isExpired(): bool
     {
         if ($this->status === self::STATUS_EXPIRED) {
             return true;
         }
 
-        if ($this->status === self::STATUS_PAID || $this->status === self::STATUS_CANCELLED || $this->status === self::STATUS_REJECTED) {
+        if ($this->status !== self::STATUS_PENDING) {
             return false;
         }
 

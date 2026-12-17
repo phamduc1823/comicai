@@ -217,7 +217,7 @@ function formatStatus(status: string): { label: string; class: string } {
           </div>
 
           <!-- Countdown Bar -->
-          <div v-if="order.status === 'pending' || order.status === 'awaiting_verification'" class="timer-card">
+          <div v-if="order.status === 'pending'" class="timer-card">
             <div class="timer-label-row">
               <span class="timer-label">Thời hạn thanh toán QR:</span>
               <span class="timer-val" :class="{ 'text-danger': remainingSeconds < 120 }">

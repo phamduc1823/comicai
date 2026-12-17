@@ -497,7 +497,7 @@ function formatStatus(orderOrStatus: CoinPaymentOrder | string): { label: string
                 <td>
                   <div class="time-cell">
                     <span>{{ formatDate(order.created_at) }}</span>
-                    <span v-if="order.expires_at" class="time-exp text-muted">
+                    <span v-if="order.expires_at && order.status !== 'awaiting_verification'" class="time-exp text-muted">
                       Hết hạn: {{ formatDate(order.expires_at) }}
                     </span>
                   </div>
