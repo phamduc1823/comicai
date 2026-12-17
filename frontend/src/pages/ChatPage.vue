@@ -249,32 +249,6 @@ async function handleRejectRequest() {
 
       <!-- Right: Message Area (List + Composer) -->
       <main class="chat-main" aria-label="Khu vực tin nhắn">
-        <!-- Message Request Action Banner -->
-        <div v-if="chatStore.activeConversation?.is_pending_request" class="message-request-banner" role="alert">
-          <div class="banner-text-group">
-            <span class="banner-icon" aria-hidden="true"><i class="fa-solid fa-inbox" aria-hidden="true"></i></span>
-            <div class="banner-desc">
-              <strong>Tin nhắn chờ:</strong> Người này muốn gửi tin nhắn cho bạn. Chấp nhận để tiếp tục trò chuyện hoặc từ chối để xóa tin nhắn chờ này.
-            </div>
-          </div>
-          <div class="banner-actions">
-            <button
-              type="button"
-              class="btn-request-accept"
-              @click="handleAcceptRequest"
-            >
-              Chấp nhận
-            </button>
-            <button
-              type="button"
-              class="btn-request-reject"
-              @click="handleRejectRequest"
-            >
-              Từ chối
-            </button>
-          </div>
-        </div>
-
         <MessageList
           :conversation="chatStore.activeConversation"
           :messages="chatStore.activeMessages"
@@ -284,7 +258,27 @@ async function handleRejectRequest() {
           :has-more="chatStore.messagesPagination.has_more"
           @load-older="handleLoadOlderMessages"
           @back="handleBackToSidebar"
-        />
+        >
+          <template #below-header>
+            <section
+              v-if="chatStore.activeConversation?.is_pending_request"
+              class="message-request-banner"
+              aria-labelledby="message-request-title"
+            >
+              <div class="banner-desc">
+                <h3 id="message-request-title">Tin nhắn chờ</h3>
+                <p>
+                  <strong>{{ chatStore.activeConversation.recipient?.name || 'Người này' }}</strong> muốn nhắn tin cho
+                  bạn. Bạn có chấp nhận không?
+                </p>
+              </div>
+              <div class="banner-actions">
+                <button type="button" class="btn-request-accept" @click="handleAcceptRequest">Chấp nhận</button>
+                <button type="button" class="btn-request-reject" @click="handleRejectRequest">Từ chối</button>
+              </div>
+            </section>
+          </template>
+        </MessageList>
 
         <MessageComposer
           v-if="chatStore.activeConversation"
@@ -336,28 +330,32 @@ async function handleRejectRequest() {
 
 .message-request-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 12px 18px;
-  background: #f0fdf4;
-  border-bottom: 1px solid #bbf7d0;
-  color: #166534;
-}
-
-.banner-text-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.banner-icon {
-  font-size: 1.25rem;
+  gap: 12px 16px;
+  flex-shrink: 0;
+  padding: 14px var(--spacing-md);
+  background-color: var(--color-bg-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .banner-desc {
-  font-size: 0.86rem;
-  line-height: 1.4;
+  flex: 1 1 240px;
+}
+
+.banner-desc h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #fbbf24;
+}
+
+.banner-desc p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .banner-actions {
@@ -366,36 +364,35 @@ async function handleRejectRequest() {
   flex-shrink: 0;
 }
 
-.btn-request-accept {
-  padding: 6px 14px;
-  background: #16a34a;
-  color: #ffffff;
-  border: none;
-  border-radius: 6px;
-  font-size: 0.82rem;
+.banner-actions button {
+  padding: 8px 16px;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: opacity var(--transition-fast), border-color var(--transition-fast);
+}
+
+.btn-request-accept {
+  background-color: var(--color-primary);
+  color: var(--color-text-inverse);
 }
 
 .btn-request-accept:hover {
-  background: #15803d;
+  opacity: 0.88;
 }
 
-.btn-request-reject {
-  padding: 6px 14px;
-  background: #ffffff;
-  color: #dc2626;
-  border: 1px solid #fca5a5;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
+.banner-actions .btn-request-reject {
+  background-color: transparent;
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
 }
 
-.btn-request-reject:hover {
-  background: #fee2e2;
+.banner-actions .btn-request-reject:hover {
+  border-color: #f87171;
+  color: #f87171;
 }
 
 @media (max-width: 768px) {

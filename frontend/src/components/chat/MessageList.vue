@@ -205,6 +205,8 @@ function closeImageLightbox() {
       </div>
     </header>
 
+    <slot name="below-header" />
+
     <!-- Empty State (No Conversation Selected) -->
     <div v-if="!conversation" class="no-conversation-selected">
       <div class="empty-graphic" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></div>
