@@ -3,7 +3,7 @@ import PolicyDocument from '@/components/legal/PolicyDocument.vue'
 import type { PolicySection } from '@/types/policy'
 
 // Phải khớp với backend/config/legal.php.
-const POLICY_VERSION = '2026-12-17'
+const POLICY_VERSION = '2026-12-18'
 
 const sections: PolicySection[] = [
   {
@@ -53,6 +53,16 @@ const sections: PolicySection[] = [
       'Người đăng hoặc chủ thể quyền vẫn giữ nguyên quyền của mình đối với tác phẩm. Người đăng chỉ cho phép BlueToon lưu trữ, hiển thị, tạo bản thu nhỏ và cung cấp nội dung tới người đọc trong phạm vi vận hành website.',
       'Người đọc chỉ được đọc cho mục đích cá nhân. Mua truyện VIP là mua quyền đọc trên BlueToon, không phải mua quyền tác giả; người đọc không được sao chép, phát tán hoặc kinh doanh lại nội dung.',
     ],
+  },
+  {
+    id: 'doanh-thu',
+    title: 'Doanh thu truyện VIP và rút tiền',
+    items: [
+      'Khi độc giả mua một truyện VIP, người đăng nhận 70% giá bán và BlueToon giữ 30% để vận hành hệ thống.',
+      'Người đăng rút được phần doanh thu từ 50.000 đồng mỗi lần, không mất phí. Quy đổi khi rút: 1 Coin = 1.000 đồng.',
+      'Coin tự nạp và Coin được tặng không rút được thành tiền.',
+    ],
+    note: 'Điều kiện đầy đủ nằm trong trang “Quy định người đăng truyện”. Người đăng phải đồng ý với các điều kiện này khi đăng ký.',
   },
   {
     id: 'khieu-nai',

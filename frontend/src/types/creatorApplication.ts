@@ -120,6 +120,7 @@ export interface SubmitApplicationPayload {
   sample_works?: string[]
   phone: string
   accept_commitment: boolean
+  accept_revenue: boolean
   consent_phone: boolean
 }
 
@@ -131,6 +132,7 @@ export interface CreatorCommitmentForm {
   /** Chỉ dùng ở giao diện; máy chủ tự kiểm tra trạng thái xác minh. */
   phone_verified: boolean
   accept_commitment: boolean
+  accept_revenue: boolean
   consent_phone: boolean
 }
 

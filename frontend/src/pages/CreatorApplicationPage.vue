@@ -48,7 +48,7 @@ const form = ref<CreatorApplicationFormState>({
 const formErrors = ref<Record<string, string>>({})
 
 function emptyCommitment(): CreatorCommitmentForm {
-  return { phone: '', phone_verified: false, accept_commitment: false, consent_phone: false }
+  return { phone: '', phone_verified: false, accept_commitment: false, accept_revenue: false, consent_phone: false }
 }
 const commitment = ref<CreatorCommitmentForm>(emptyCommitment())
 
@@ -210,6 +210,10 @@ function validateClient(): boolean {
     formErrors.value.accept_commitment = 'Bạn phải đồng ý quy định và cam kết chịu trách nhiệm về bản quyền.'
     isValid = false
   }
+  if (!commitment.value.accept_revenue) {
+    formErrors.value.accept_revenue = 'Bạn phải đồng ý chính sách chia doanh thu và điều kiện rút tiền.'
+    isValid = false
+  }
   if (!commitment.value.consent_phone) {
     formErrors.value.consent_phone = 'Bạn phải đồng ý cho lưu số điện thoại để gửi hồ sơ.'
     isValid = false
@@ -240,6 +244,7 @@ async function handleSubmit() {
     sample_works: cleanedLinks.length > 0 ? cleanedLinks : undefined,
     phone: commitment.value.phone,
     accept_commitment: commitment.value.accept_commitment,
+    accept_revenue: commitment.value.accept_revenue,
     consent_phone: commitment.value.consent_phone,
   }
 

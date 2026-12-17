@@ -31,6 +31,6 @@ trait SubmitsCreatorCommitment
             app(PhoneVerificationService::class)->markVerified($user, '0912345678');
         }
 
-        return ['phone' => '0912345678', 'accept_commitment' => true, 'consent_phone' => true];
+        return ['phone' => '0912345678', 'accept_commitment' => true, 'accept_revenue' => true, 'consent_phone' => true];
     }
 }

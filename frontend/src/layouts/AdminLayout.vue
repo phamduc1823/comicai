@@ -51,6 +51,7 @@ const currentSectionTitle = computed(() => {
   if (route.path.startsWith('/admin/broadcast-notifications')) return 'Thông Báo Hệ Thống'
   if (route.path.startsWith('/admin/settings/ai')) return 'Quản lý AI'
   if (route.path.startsWith('/admin/creator-applications')) return 'Quản lý Hồ sơ người sáng tác'
+  if (route.path.startsWith('/admin/creator-policy')) return 'Quy định người đăng truyện'
   if (route.path.startsWith('/admin/creators')) return 'Quản lý người sáng tác'
   if (route.path.includes('/moderation/chapters')) return 'Kiểm duyệt chương'
   if (route.path.includes('/banners')) return 'Quản lý Ảnh quảng bá trang chủ'
@@ -257,6 +258,16 @@ onBeforeUnmount(() => {
         >
           <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
           <span class="nav-label">Danh sách người sáng tác</span>
+        </RouterLink>
+
+        <RouterLink
+          to="/admin/creator-policy"
+          class="sidebar-nav-item"
+          :class="{ active: route.path.startsWith('/admin/creator-policy') }"
+          @click="closeMobileSidebar"
+        >
+          <span class="nav-icon" aria-hidden="true"><i class="fa-solid fa-file-contract" aria-hidden="true"></i></span>
+          <span class="nav-label">Quy định người đăng truyện</span>
         </RouterLink>
 
         <div class="nav-section-label nav-section-divider">Người dùng & Tài chính</div>

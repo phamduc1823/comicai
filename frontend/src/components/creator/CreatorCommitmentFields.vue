@@ -9,7 +9,7 @@ defineProps<{ errors: Record<string, string>; disabled: boolean }>()
 const emit = defineEmits<{ edited: [field: string] }>()
 
 // Báo cho biểu mẫu xóa lỗi cũ của trường vừa được sửa.
-for (const field of ['phone', 'phone_verified', 'accept_commitment', 'consent_phone'] as const) {
+for (const field of ['phone', 'phone_verified', 'accept_commitment', 'accept_revenue', 'consent_phone'] as const) {
   watch(
     () => commitment.value[field],
     () => emit('edited', field === 'phone_verified' ? 'phone' : field)
@@ -125,6 +125,15 @@ function verifyCode() {
       </span>
     </label>
     <p v-if="errors.accept_commitment" class="error" role="alert">{{ errors.accept_commitment }}</p>
+
+    <label class="check">
+      <input v-model="commitment.accept_revenue" type="checkbox" />
+      <span>
+        Tôi đồng ý với chính sách chia doanh thu và rút tiền: <strong>tôi nhận 70% giá bán mỗi lượt mua truyện VIP,
+        BlueToon giữ 30%; mỗi lần rút từ 50.000 đồng</strong> và chỉ rút được Coin từ doanh thu.
+      </span>
+    </label>
+    <p v-if="errors.accept_revenue" class="error" role="alert">{{ errors.accept_revenue }}</p>
 
     <label class="check">
       <input v-model="commitment.consent_phone" type="checkbox" />

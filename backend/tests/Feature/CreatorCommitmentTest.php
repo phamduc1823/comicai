@@ -30,6 +30,7 @@ class CreatorCommitmentTest extends TestCase
             'reason' => 'Lý do',
             'phone' => '+84 912 345 678',
             'accept_commitment' => true,
+            'accept_revenue' => true,
             'consent_phone' => true,
             ...$override,
         ];
@@ -39,9 +40,34 @@ class CreatorCommitmentTest extends TestCase
     {
         $this->actingAs($this->reader)
             ->postJson('/api/creator-applications', ['pen_name' => 'Tác Giả', 'bio' => 'a', 'reason' => 'b'])
-            ->assertStatus(422)->assertJsonValidationErrors(['phone', 'accept_commitment', 'consent_phone']);
+            ->assertStatus(422)->assertJsonValidationErrors(['phone', 'accept_commitment', 'accept_revenue', 'consent_phone']);
         $this->postJson('/api/creator-applications', $this->payload(['phone' => '12345', 'accept_commitment' => false]))
             ->assertStatus(422)->assertJsonValidationErrors(['phone', 'accept_commitment']);
+        $this->postJson('/api/creator-applications', $this->payload(['accept_revenue' => false]))
+            ->assertStatus(422)->assertJsonValidationErrors(['accept_revenue'])->assertJsonMissingValidationErrors(['phone', 'accept_commitment']);
+    }
+
+    public function test_published_policy_matches_the_configured_numbers(): void
+    {
+        $path = base_path('../frontend/src/content/creatorPolicy.ts');
+        if (! is_file($path)) {
+            $this->markTestSkipped('Không có mã nguồn giao diện để đối chiếu.');
+        }
+        $policy = file_get_contents($path);
+        $share = config('vip.revenue_share.creator_share_rate') / 100;
+        $vnd = fn (string $key) => number_format(config($key), 0, ',', '.');
+
+        foreach ([
+            "CREATOR_POLICY_VERSION = '".config('legal.creator_policy_version')."'",
+            "Người đăng truyện nhận {$share}% giá bán. BlueToon giữ ".(100 - $share).'%',
+            'từ '.config('vip.comic_pricing.min_price').' đến '.config('vip.comic_pricing.max_price').' Coin',
+            '1 Coin = '.$vnd('coin.rate').' đồng',
+            'tối thiểu '.$vnd('coin.withdrawal.min_vnd').' đồng',
+            'tối đa '.config('coin.withdrawal.max_pending_requests').' yêu cầu rút tiền',
+        ] as $expected) {
+            $this->assertStringContainsString($expected, $policy);
+        }
+        $this->assertSame(0, config('coin.withdrawal.fee_vnd'));
     }
 
     public function test_phone_must_be_verified_with_the_right_code_and_number(): void

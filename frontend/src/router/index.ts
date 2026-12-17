@@ -540,6 +540,16 @@ const router = createRouter({
       },
     },
     {
+      path: '/admin/creator-policy',
+      name: 'admin-creator-policy',
+      component: () => import('@/pages/admin/AdminCreatorPolicyPage.vue'),
+      meta: {
+        title: 'Quy định người đăng truyện — Quản trị BlueToon',
+        requiresAuth: true,
+        roles: ['admin'],
+      },
+    },
+    {
       path: '/admin/creators',
       name: 'admin-creators',
       component: () => import('@/pages/admin/AdminCreatorsPage.vue'),
