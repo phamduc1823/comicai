@@ -7,6 +7,8 @@ import type { AdminComicCatalogItem } from '@/types/admin'
 import { getErrorMessage } from '@/services/httpClient'
 
 // State
+// Bìa không tải được thì hiện ô thay thế
+const brokenCoverPaths = ref(new Set<string>())
 const comics = ref<AdminComicCatalogItem[]>([])
 const isLoading = ref(false)
 const errorMessage = ref<string | null>(null)
@@ -274,6 +276,7 @@ onMounted(() => {
         <thead>
           <tr>
             <th style="width: 60px">ID</th>
+            <th class="cover-col">Ảnh bìa</th>
             <th>Bộ truyện</th>
             <th>Tác giả / Người đăng</th>
             <th>Duyệt</th>
@@ -287,6 +290,19 @@ onMounted(() => {
         <tbody>
           <tr v-for="c in comics" :key="c.id">
             <td>#{{ c.id }}</td>
+            <td class="cover-col">
+              <img
+                v-if="c.cover_path && !brokenCoverPaths.has(c.cover_path)"
+                :src="c.cover_path.startsWith('http') ? c.cover_path : `/storage/${c.cover_path}`"
+                :alt="`Ảnh bìa ${c.title}`"
+                class="comic-cover"
+                loading="lazy"
+                @error="brokenCoverPaths.add(c.cover_path)"
+              />
+              <span v-else class="comic-cover comic-cover-empty" role="img" aria-label="Chưa có ảnh bìa">
+                <i class="fa-solid fa-book" aria-hidden="true"></i>
+              </span>
+            </td>
             <td>
               <div class="comic-cell">
                 <div class="comic-title">
@@ -617,6 +633,28 @@ onMounted(() => {
   text-transform: uppercase;
   font-size: 12px;
   letter-spacing: 0.05em;
+}
+
+.data-table .cover-col {
+  width: 66px;
+  padding-right: 0;
+}
+
+.comic-cover {
+  display: block;
+  width: 48px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #334155;
+  background: #0f172a;
+}
+
+.comic-cover-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
 }
 
 .comic-title {
