@@ -476,7 +476,7 @@ async function fetchComics() {
 
   const params: ListComicsParams = {
     page: currentPage.value,
-    per_page: 20,
+    per_page: 15,
   }
 
   if (searchInput.value.trim()) {

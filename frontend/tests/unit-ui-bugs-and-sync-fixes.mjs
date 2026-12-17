@@ -7,15 +7,15 @@ function read(relPath) {
   return fs.readFileSync(path.resolve(relPath), 'utf-8')
 }
 
-test('1. ComicsPage & HomeSearchSection use per_page: 20 matching 5-column desktop grid', () => {
+test('1. ComicsPage & HomeSearchSection use per_page: 15 (5 columns x 3 rows)', () => {
   const comicsPage = read('frontend/src/pages/ComicsPage.vue')
   const homeSearch = read('frontend/src/components/HomeSearchSection.vue')
 
-  assert.ok(comicsPage.includes('per_page: 20'), 'ComicsPage must request per_page: 20')
+  assert.ok(comicsPage.includes('per_page: 15'), 'ComicsPage must request per_page: 15')
   assert.ok(comicsPage.includes('limit: 20'), 'ComicsPage AI search must request limit: 20')
   assert.ok(!comicsPage.includes('per_page: 18'), 'ComicsPage must not use mismatched per_page: 18')
 
-  assert.ok(homeSearch.includes('per_page: 20'), 'HomeSearchSection must request per_page: 20')
+  assert.ok(homeSearch.includes('per_page: 15'), 'HomeSearchSection must request per_page: 15')
   assert.ok(homeSearch.includes('limit: 20'), 'HomeSearchSection AI search must request limit: 20')
   assert.ok(!homeSearch.includes('per_page: 18'), 'HomeSearchSection must not use mismatched per_page: 18')
 })
