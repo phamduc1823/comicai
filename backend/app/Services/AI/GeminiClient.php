@@ -147,7 +147,9 @@ class GeminiClient implements AiClientInterface
                         );
                     }
 
-                    $text = data_get($raw, 'candidates.0.content.parts.0.text');
+                    // Some models put their thinking in a first part: the answer is the first other one.
+                    $text = collect((array) data_get($raw, 'candidates.0.content.parts', []))
+                        ->first(fn ($part) => empty($part['thought']) && isset($part['text']))['text'] ?? null;
 
                     $decodedJson = null;
                     if ($options->responseMimeType === 'application/json' && is_string($text)) {

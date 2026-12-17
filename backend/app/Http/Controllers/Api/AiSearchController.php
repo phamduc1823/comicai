@@ -9,6 +9,7 @@ use App\Http\Requests\AiSearchRequest;
 use App\Models\CoinTransaction;
 use App\Models\User;
 use App\Services\AI\AiFeatureSettings;
+use App\Services\AI\AiModelChain;
 use App\Services\AI\AiProviderManager;
 use App\Services\AI\AiQuotaManager;
 use App\Services\AI\AiRequestCoordinator;
@@ -115,7 +116,7 @@ class AiSearchController extends Controller
                             return ['ok' => false, 'error_code' => 'AI_INSUFFICIENT_COINS'];
                         }
                     }
-                    $outcome = $this->geminiService->understandDetailed($query, $ctx['telemetry_context']);
+                    $outcome = $this->geminiService->understandDetailed($query, $ctx['telemetry_context'], $ctx['model']);
 
                     return [
                         'ok' => $outcome['status'] === 'ok' && $outcome['clues'] !== null,
@@ -124,7 +125,8 @@ class AiSearchController extends Controller
                     ];
                 },
                 requestId: $requestId,
-                idempotencyKey: $idempotencyKey
+                idempotencyKey: $idempotencyKey,
+                models: app(AiModelChain::class)->models()
             );
 
             if ($debit) {

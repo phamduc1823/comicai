@@ -20,6 +20,8 @@ class AiSearchApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // These tests describe one model; switching models is covered by AiModelChainTest.
+        config(['ai.text_models.models' => ['gemini-3.5-flash-lite']]);
 
         $this->creator = User::create([
             'name' => 'Họa Sĩ Minh Trí',

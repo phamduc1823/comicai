@@ -21,6 +21,8 @@ class AiAdminSettingsApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // These tests describe one model; switching models is covered by AiModelChainTest.
+        Config::set('ai.text_models.models', ['gemini-3.5-flash-lite']);
         Config::set('ai.enabled', true);
         Config::set('ai.gemini.api_key', 'mock-only-test-key-never-real');
         Config::set('ai.quota.features.search.rpm_limit', 20);

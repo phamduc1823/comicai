@@ -8,6 +8,7 @@ use App\Models\CoinTransaction;
 use App\Models\Comic;
 use App\Models\User;
 use App\Services\AI\AiFeatureSettings;
+use App\Services\AI\AiModelChain;
 use App\Services\AI\AiProviderManager;
 use App\Services\AI\AiQuotaManager;
 use App\Services\AI\Contracts\AiCoinBillingServiceInterface;
@@ -45,7 +46,8 @@ class PostAssistantService
         protected AiCoinBillingServiceInterface $billing,
         protected WalletServiceInterface $wallet,
         protected PromptManager $promptManager,
-        protected AiFeatureSettings $settings
+        protected AiFeatureSettings $settings,
+        protected AiModelChain $chain
     ) {}
 
     public function isAvailable(): bool
@@ -151,13 +153,13 @@ class PostAssistantService
             }
         }
 
-        $models = $this->allowedModels();
+        $models = $this->chain->models();
         if ($models === []) {
             return $this->unavailable($user);
         }
 
         // Reserve provider quota before any Coin, so "everything busy" never charges.
-        $slot = $this->nextModel($models);
+        $slot = $this->chain->next($models);
         if ($slot === null) {
             return $this->error($user, 503, 'AI_BUSY', 'Dịch vụ AI đang quá tải. Vui lòng thử lại sau. Bạn không bị trừ Coin.');
         }
@@ -221,36 +223,6 @@ class PostAssistantService
         ] : null;
     }
 
-    /** @return array<int, string> the configured chain minus models the platform does not allow */
-    private function allowedModels(): array
-    {
-        return array_values(array_filter((array) config('ai.post_generator.models', []), function ($model) {
-            try {
-                $this->providerManager->assertModelAllowed((string) $model, 'generateContent');
-
-                return true;
-            } catch (Throwable) {
-                return false;
-            }
-        }));
-    }
-
-    /**
-     * @param array<int, string> $queue
-     * @return array{model:string,reservation_id:?string}|null
-     */
-    private function nextModel(array &$queue): ?array
-    {
-        while (($model = array_shift($queue)) !== null) {
-            $quota = $this->quotaManager->reserveGlobalModelQuota($model);
-            if ($quota['allowed']) {
-                return ['model' => $model, 'reservation_id' => $quota['reservation_id']];
-            }
-        }
-
-        return null;
-    }
-
     /**
      * Try each model until one gives a usable answer. The user is charged once, whatever the count.
      *
@@ -288,9 +260,10 @@ class PostAssistantService
                 if (in_array($outcome, [PostOutcome::SAFETY_REFUSAL, PostOutcome::AUTH_ERROR], true)) {
                     return [$outcome, null];
                 }
+                $this->chain->reportFailure($slot['model'], $e);
             }
 
-            $slot = $deadline - microtime(true) >= 2 ? $this->nextModel($queue) : null;
+            $slot = $deadline - microtime(true) >= 2 ? $this->chain->next($queue) : null;
         }
 
         return [$outcome, null];

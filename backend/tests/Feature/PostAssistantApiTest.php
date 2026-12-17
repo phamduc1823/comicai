@@ -108,7 +108,7 @@ class PostAssistantApiTest extends TestCase
     private function generate(array $extra = [], ?User $user = null)
     {
         // Keep the route and per-model minute limits out of the way of billing assertions.
-        Cache::forget('ai:rpm:global:gemini-3.1-flash-lite');
+        Cache::forget('ai:rpm:global:gemini-3.5-flash-lite');
         $this->travelThrottle();
 
         return $this->actingAs($user ?? $this->reader)->postJson('/api/ai/post-assistant/generate', $this->payload($extra));
@@ -347,19 +347,19 @@ class PostAssistantApiTest extends TestCase
         return [
             'bad key 400' => ['PROVIDER_AUTH_ERROR', 503, 1, fn () => Http::response(['error' => ['details' => [['reason' => 'API_KEY_INVALID']]]], 400)],
             'bad key 403' => ['PROVIDER_AUTH_ERROR', 503, 1, fn () => Http::response([], 403)],
-            'server error' => ['PROVIDER_UNAVAILABLE', 503, 3, fn () => Http::response([], 500)],
+            'server error' => ['PROVIDER_UNAVAILABLE', 503, 8, fn () => Http::response([], 500)],
             // The HTTP fake does not record requests that end in an exception.
             'connection' => ['PROVIDER_UNAVAILABLE', 503, 0, fn () => fn () => throw new ConnectionException('refused')],
-            'unclear block' => ['INVALID_MODEL_RESPONSE', 502, 3, fn () => Http::response(['candidates' => [['finishReason' => 'RECITATION']]])],
-            'not json' => ['INVALID_MODEL_RESPONSE', 502, 3, fn () => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'xin chào']]], 'finishReason' => 'STOP']]])],
-            'english' => ['INVALID_MODEL_RESPONSE', 502, 3, $json(['status' => 'ok', 'content' => str_repeat('this is an english post about comics ', 12)])],
-            'too long' => ['INVALID_MODEL_RESPONSE', 502, 3, $json(['status' => 'ok', 'content' => str_repeat(self::SENTENCE, 12)])],
-            'too short' => ['INVALID_MODEL_RESPONSE', 502, 3, $json(['status' => 'ok', 'content' => 'Ngắn quá.'])],
+            'unclear block' => ['INVALID_MODEL_RESPONSE', 502, 8, fn () => Http::response(['candidates' => [['finishReason' => 'RECITATION']]])],
+            'not json' => ['INVALID_MODEL_RESPONSE', 502, 8, fn () => Http::response(['candidates' => [['content' => ['parts' => [['text' => 'xin chào']]], 'finishReason' => 'STOP']]])],
+            'english' => ['INVALID_MODEL_RESPONSE', 502, 8, $json(['status' => 'ok', 'content' => str_repeat('this is an english post about comics ', 12)])],
+            'too long' => ['INVALID_MODEL_RESPONSE', 502, 8, $json(['status' => 'ok', 'content' => str_repeat(self::SENTENCE, 12)])],
+            'too short' => ['INVALID_MODEL_RESPONSE', 502, 8, $json(['status' => 'ok', 'content' => 'Ngắn quá.'])],
             'off topic' => ['CONTENT_OFF_TOPIC', 422, 1, $json(['status' => 'off_topic'])],
-            'finish other' => ['INVALID_MODEL_RESPONSE', 502, 3, fn (self $test) => $test->ok(null, 'OTHER')],
-            'finish language' => ['INVALID_MODEL_RESPONSE', 502, 3, fn (self $test) => $test->ok(null, 'LANGUAGE')],
-            'sensitive data' => ['INVALID_MODEL_RESPONSE', 502, 3, fn () => Http::response(['candidates' => [['finishReason' => 'SPII']]])],
-            'unknown block' => ['INVALID_MODEL_RESPONSE', 502, 3, fn () => Http::response(['promptFeedback' => ['blockReason' => 'OTHER']])],
+            'finish other' => ['INVALID_MODEL_RESPONSE', 502, 8, fn (self $test) => $test->ok(null, 'OTHER')],
+            'finish language' => ['INVALID_MODEL_RESPONSE', 502, 8, fn (self $test) => $test->ok(null, 'LANGUAGE')],
+            'sensitive data' => ['INVALID_MODEL_RESPONSE', 502, 8, fn () => Http::response(['candidates' => [['finishReason' => 'SPII']]])],
+            'unknown block' => ['INVALID_MODEL_RESPONSE', 502, 8, fn () => Http::response(['promptFeedback' => ['blockReason' => 'OTHER']])],
         ];
     }
 
@@ -388,7 +388,7 @@ class PostAssistantApiTest extends TestCase
     public function test_a_timeout_is_reported_as_such_and_costs_nothing(): void
     {
         Config::set('ai.post_generator.timeout', 1);
-        Config::set('ai.post_generator.models', ['gemini-3.1-flash-lite']);
+        Config::set('ai.text_models.models', ['gemini-3.5-flash-lite']);
         $this->replies = [function () {
             usleep(1_100_000);
             throw new ConnectionException('timed out');
@@ -398,14 +398,14 @@ class PostAssistantApiTest extends TestCase
         $this->assertNothingCharged();
     }
 
-    public function test_it_falls_back_to_the_next_flash_lite_model(): void
+    public function test_it_falls_back_to_the_next_model(): void
     {
         $this->replies = [Http::response([], 503), $this->ok()];
 
         $this->generate()->assertOk();
 
         $models = Http::recorded()->map(fn (array $pair) => Str::between($pair[0]->url(), 'models/', ':'))->all();
-        $this->assertSame(['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'], $models);
+        $this->assertSame(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], $models);
     }
 
     public function test_a_stale_request_is_refunded(): void

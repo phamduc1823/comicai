@@ -146,7 +146,7 @@ export class CatalogService {
     const response = await httpClient.get<AiSearchResponse>('/ai-search', {
       params,
       signal: options.signal,
-      timeout: options.timeoutMs ?? 12000,
+      timeout: options.timeoutMs ?? 30000,
       headers,
     })
     return response.data

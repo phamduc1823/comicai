@@ -269,7 +269,7 @@ class ChatbotApiTest extends TestCase
     public function test_retry_after_failure_charges_again_and_success_is_replayed_without_charge(): void
     {
         // One model only: this test is about retrying the request, not about model fallback.
-        Config::set('ai.chatbot.models', ['gemini-3.5-flash-lite']);
+        Config::set('ai.text_models.models', ['gemini-3.5-flash-lite']);
         $this->comic('Kiếm Khách');
         $this->wallet($this->reader, 10);
         ChatbotRequest::create(['user_id' => $this->reader->id, 'client_request_id' => 'used-free-1', 'message_hash' => str_repeat('a', 64),
@@ -546,14 +546,14 @@ class ChatbotApiTest extends TestCase
     public function test_a_failing_model_is_replaced_by_the_next_stronger_one(): void
     {
         Http::fake([
-            '*gemini-2.5-flash-lite:*' => Http::response([], 404),
+            '*gemini-3.5-flash-lite:*' => Http::response([], 404),
             '*gemini-3.1-flash-lite:*' => Http::response([], 429),
-            '*gemini-3.5-flash-lite:*' => Http::response($this->answerBody()),
+            '*gemini-3-flash-preview:*' => Http::response($this->answerBody()),
         ]);
 
         $this->askAboutConan()->assertOk()->assertJsonPath('data.outcome', 'answered');
 
-        $this->assertSame(['gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite'], $this->calledModels());
+        $this->assertSame(['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview'], $this->calledModels());
     }
 
     public function test_when_every_model_fails_nothing_is_charged_and_the_experimental_one_stays_gated(): void
@@ -568,8 +568,8 @@ class ChatbotApiTest extends TestCase
         $this->askAboutConan()->assertStatus(503)->assertJsonPath('error_code', 'AI_PROVIDER_FAILED');
 
         $this->assertSame([
-            'gemini-2.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite',
-            'gemini-3-flash-preview', 'gemini-3.6-flash', 'gemini-3.8-flash',
+            'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3-flash-preview',
+            'gemini-3.6-flash', 'gemini-3.8-flash', 'gemma-4-31b-it', 'gemma-4-26b-a4b-it',
         ], $this->calledModels());
         $this->assertSame(10, $this->balance());
         $this->assertSame(1, CoinTransaction::where('type', 'ai_usage_refund')->count());
@@ -586,7 +586,7 @@ class ChatbotApiTest extends TestCase
 
     public function test_a_model_without_remaining_quota_is_skipped(): void
     {
-        Config::set('ai.quota.global_daily_cap', ['gemini-2.5-flash-lite' => 0]);
+        Config::set('ai.quota.global_daily_cap', ['gemini-3.5-flash-lite' => 0]);
         Http::fake(['*' => Http::response($this->answerBody())]);
 
         $this->askAboutConan()->assertOk();

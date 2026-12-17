@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Services\AI\AiModelChain;
 use App\Services\AI\AiProviderManager;
+use App\Services\AI\AiQuotaManager;
 use App\Services\AI\DTO\AiRequestOptions;
 use App\Services\AI\PromptManager;
 use Illuminate\Support\Facades\Log;
@@ -25,7 +27,7 @@ class GeminiQueryUnderstandingService
     ) {
         $this->apiKeyOverride = $apiKey;
         $this->modelOverride = $model;
-        $this->timeout = $timeout ?? (int) config('ai.gemini.timeout', config('ai.timeout', 8));
+        $this->timeout = $timeout ?? (int) config('ai.search.timeout', 5);
         $this->baseUrlOverride = $baseUrl ? rtrim($baseUrl, '/') : null;
     }
 
@@ -54,17 +56,18 @@ class GeminiQueryUnderstandingService
     }
 
     /**
-     * Execute query understanding and return explicit status so quota reservations can
+     * Try each model in turn until one understands the query, and return explicit status so quota reservations can
      * distinguish upstream Gemini failures from post-Gemini processing.
      *
      * @param array<string, mixed> $telemetryContext
+     * @param string|null $firstModel Model whose quota the caller already reserved
      * @return array{
      *   status: 'ok'|'invalid_input'|'disabled'|'upstream_error'|'invalid_response',
      *   clues: array<string, mixed>|null,
      *   error_code: ?string
      * }
      */
-    public function understandDetailed(string $query, array $telemetryContext = []): array
+    public function understandDetailed(string $query, array $telemetryContext = [], ?string $firstModel = null): array
     {
         $normalizedQuery = trim($query);
 
@@ -98,15 +101,56 @@ class GeminiQueryUnderstandingService
             ];
         }
 
+        if ($this->modelOverride !== null) {
+            return $this->askModel($this->modelOverride, $normalizedQuery, $telemetryContext, $this->timeout)[0];
+        }
+
+        $chain = app(AiModelChain::class);
+        $queue = array_values(array_diff($chain->models(), [$firstModel]));
+        $slot = $firstModel !== null ? ['model' => $firstModel, 'reservation_id' => null] : $chain->next($queue);
+        $deadline = microtime(true) + (int) config('ai.search.fallback_budget_seconds', 15);
+        $result = ['status' => 'upstream_error', 'clues' => null, 'error_code' => 'AI_BUSY'];
+
+        while ($slot !== null) {
+            $timeout = (int) min($this->timeout, ceil($deadline - microtime(true)));
+            [$result, $error] = $this->askModel($slot['model'], $normalizedQuery, $telemetryContext, $timeout);
+
+            if ($result['status'] === 'ok') {
+                app(AiQuotaManager::class)->commit($slot['reservation_id']);
+
+                return $result;
+            }
+
+            app(AiQuotaManager::class)->release($slot['reservation_id']);
+            if ($error !== null) {
+                if ($chain->isFinal($error)) {
+                    return $result;
+                }
+                $chain->reportFailure($slot['model'], $error);
+            }
+
+            $slot = $deadline - microtime(true) >= 2 ? $chain->next($queue) : null;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Ask one model.
+     *
+     * @param array<string, mixed> $telemetryContext
+     * @return array{0: array{status: string, clues: array<string, mixed>|null, error_code: ?string}, 1: ?Throwable}
+     */
+    private function askModel(string $model, string $normalizedQuery, array $telemetryContext, int $timeout): array
+    {
+        $providerManager = $this->resolveProviderManager();
+
         try {
             $promptSpec = $this->resolvePromptManager()->build('query_understanding', [
                 'query' => $normalizedQuery,
             ]);
 
-            $model = $this->modelOverride ?? $providerManager->resolveModel($promptSpec['model_role'], 'generateContent');
-            if ($this->modelOverride !== null) {
-                $providerManager->assertModelAllowed($model, 'generateContent');
-            }
+            $providerManager->assertModelAllowed($model, 'generateContent');
 
             $client = $providerManager->client();
             if (($this->apiKeyOverride !== null || $this->baseUrlOverride !== null) && method_exists($client, 'withConfig')) {
@@ -114,7 +158,7 @@ class GeminiQueryUnderstandingService
             }
 
             // Enforce real network socket timeout (max 8 seconds per CAI-002F)
-            $effectiveTimeout = max(1, min(8, $this->timeout));
+            $effectiveTimeout = max(1, min(8, $timeout));
 
             $response = $client->generateContent(new AiRequestOptions(
                 taskType: $promptSpec['task'],
@@ -138,27 +182,27 @@ class GeminiQueryUnderstandingService
             if (! is_string($response->text) || trim($response->text) === '') {
                 Log::warning('Gemini API returned empty text part');
 
-                return [
+                return [[
                     'status' => 'invalid_response',
                     'clues' => null,
                     'error_code' => 'AI_EMPTY_RESPONSE',
-                ];
+                ], null];
             }
 
             $parsed = $this->parseAndNormalizeResponse($response->text);
             if ($parsed === null) {
-                return [
+                return [[
                     'status' => 'invalid_response',
                     'clues' => null,
                     'error_code' => 'AI_INVALID_JSON',
-                ];
+                ], null];
             }
 
-            return [
+            return [[
                 'status' => 'ok',
                 'clues' => $parsed,
                 'error_code' => null,
-            ];
+            ], null];
         } catch (Throwable $e) {
             $client = $providerManager->client();
             $sanitizedMessage = method_exists($client, 'sanitizeSecret')
@@ -166,16 +210,17 @@ class GeminiQueryUnderstandingService
                 : (preg_replace('/key=[a-zA-Z0-9_\-]+/', 'key=[REDACTED]', $e->getMessage()) ?? $e->getMessage());
 
             Log::warning('Gemini query understanding exception occurred', [
+                'model' => $model,
                 'error_type' => get_class($e),
                 'error_message' => $sanitizedMessage,
                 'query_length' => mb_strlen($normalizedQuery),
             ]);
 
-            return [
+            return [[
                 'status' => 'upstream_error',
                 'clues' => null,
                 'error_code' => property_exists($e, 'errorCode') ? (string) $e->errorCode : 'AI_UPSTREAM_ERROR',
-            ];
+            ], $e];
         }
     }
 

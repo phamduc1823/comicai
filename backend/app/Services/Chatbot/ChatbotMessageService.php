@@ -8,6 +8,7 @@ use App\Models\ChatbotRequest;
 use App\Models\CoinTransaction;
 use App\Models\User;
 use App\Services\AI\AiFeatureSettings;
+use App\Services\AI\AiModelChain;
 use App\Services\AI\AiProviderManager;
 use App\Services\AI\AiQuotaManager;
 use App\Services\AI\Contracts\AiCoinBillingServiceInterface;
@@ -37,7 +38,8 @@ class ChatbotMessageService
         protected AiCoinBillingServiceInterface $billing,
         protected WalletServiceInterface $wallet,
         protected PromptManager $promptManager,
-        protected AiFeatureSettings $settings
+        protected AiFeatureSettings $settings,
+        protected AiModelChain $chain
     ) {}
 
     public function today(): string
@@ -152,13 +154,13 @@ class ChatbotMessageService
             return $this->error($user, 429, 'CHAT_DAILY_LIMIT', 'Hôm nay bạn đã gửi quá nhiều câu hỏi ngoài phạm vi. Vui lòng quay lại vào ngày mai.');
         }
 
-        $models = $this->allowedModels();
+        $models = $this->chain->models();
         if ($models === []) {
             return $this->error($user, 503, 'AI_DISABLED', 'Chat với AI hiện chưa sẵn sàng. Bạn không bị trừ Coin.');
         }
 
         // Reserve provider quota before any Coin, so "everything busy" never charges.
-        $slot = $this->nextModel($models);
+        $slot = $this->chain->next($models);
         if ($slot === null) {
             return $this->error($user, 503, 'AI_BUSY', 'Dịch vụ AI đang quá tải. Vui lòng thử lại sau. Bạn không bị trừ Coin.');
         }
@@ -211,38 +213,6 @@ class ChatbotMessageService
         ]];
     }
 
-    /** @return array<int, string> the configured chain minus models the platform does not allow */
-    private function allowedModels(): array
-    {
-        return array_values(array_filter((array) config('ai.chatbot.models', []), function ($model) {
-            try {
-                $this->providerManager->assertModelAllowed((string) $model, 'generateContent');
-
-                return true;
-            } catch (Throwable) {
-                return false;
-            }
-        }));
-    }
-
-    /**
-     * Take the next model that still has quota off the queue.
-     *
-     * @param array<int, string> $queue
-     * @return array{model:string,reservation_id:?string}|null
-     */
-    private function nextModel(array &$queue): ?array
-    {
-        while (($model = array_shift($queue)) !== null) {
-            $quota = $this->quotaManager->reserveGlobalModelQuota($model);
-            if ($quota['allowed']) {
-                return ['model' => $model, 'reservation_id' => $quota['reservation_id']];
-            }
-        }
-
-        return null;
-    }
-
     /** Try each model in turn until one answers. The user is charged once, whatever the count. */
     private function askWithFallback(User $user, ChatbotRequest $request, array $slot, array $queue, string $message, array $context, array $history): ?array
     {
@@ -264,13 +234,12 @@ class ChatbotMessageService
                 ]);
                 $this->quotaManager->release($slot['reservation_id']);
 
-                // A safety block or a bad key would be the same elsewhere: stop here.
-                if ($e instanceof AiProviderException
-                    && (in_array($e->errorCode, ['AI_SAFETY_BLOCKED', 'AI_KEY_MISSING'], true) || $e->httpStatus === 401)) {
+                if ($this->chain->isFinal($e)) {
                     return null;
                 }
+                $this->chain->reportFailure($slot['model'], $e);
 
-                $slot = $deadline - microtime(true) >= 2 ? $this->nextModel($queue) : null;
+                $slot = $deadline - microtime(true) >= 2 ? $this->chain->next($queue) : null;
             }
         }
 

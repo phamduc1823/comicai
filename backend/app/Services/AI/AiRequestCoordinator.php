@@ -30,8 +30,9 @@ class AiRequestCoordinator
     /**
      * Coordinate a single AI request from validation/reservation through execution to terminal state.
      *
-     * @param callable(array{request_id: string, actor_key_hash: string, telemetry_context: array<string, mixed>, mode: string}): array{ok: bool, data?: mixed, error_code?: ?string} $executor
+     * @param callable(array{request_id: string, actor_key_hash: string, telemetry_context: array<string, mixed>, mode: string, model: string}): array{ok: bool, data?: mixed, error_code?: ?string} $executor
      * @param (callable(array{billing_key: string, amount: int, feature: string, request_id: string, action: 'reserve'|'commit'|'refund'}): bool)|null $mockBillingDriver Optional test hook; NEVER interacts with WalletService DB
+     * @param array<int, string> $models Optional chain: the first model with quota left is reserved and passed as `model`
      * @return array{
      *   ok: bool,
      *   state: AiRequestLifecycleState,
@@ -58,7 +59,8 @@ class AiRequestCoordinator
         callable $executor,
         ?string $requestId = null,
         ?string $idempotencyKey = null,
-        ?callable $mockBillingDriver = null
+        ?callable $mockBillingDriver = null,
+        array $models = []
     ): array {
         $resolvedRequestId = $this->normalizeRequestId($requestId);
         $actorHash = $this->quotaManager->buildActorKeyHash($user, $ipAddress);
@@ -108,7 +110,13 @@ class AiRequestCoordinator
             $cleanIdemKey = null;
         }
 
-        $reservation = $this->quotaManager->reserve($feature, $targetModel, $user, $ipAddress, $cleanIdemKey);
+        foreach ($models ?: [$targetModel] as $targetModel) {
+            $reservation = $this->quotaManager->reserve($feature, $targetModel, $user, $ipAddress, $cleanIdemKey);
+            // Only a limit of this model is worth trying another one for.
+            if (! in_array($reservation['reason'], ['AI_CIRCUIT_OPEN', 'AI_GLOBAL_RPM_EXCEEDED', 'AI_GLOBAL_DAILY_CAP_EXCEEDED'], true)) {
+                break;
+            }
+        }
 
         if (! $reservation['allowed']) {
             $reason = (string) ($reservation['reason'] ?? 'AI_DISABLED');
@@ -208,6 +216,7 @@ class AiRequestCoordinator
                     'actor_key_hash' => $actorHash,
                     'telemetry_context' => $telemetryContext,
                     'mode' => $isPaidMock ? 'paid_mock' : 'free',
+                    'model' => $targetModel,
                 ]),
                 $actorContext
             );

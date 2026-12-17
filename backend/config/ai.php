@@ -45,20 +45,21 @@ return [
             'default_text' => env('GEMINI_MODEL', 'gemini-3.5-flash-lite'),
             'complex_synthesis' => env('GEMINI_COMPLEX_MODEL', 'gemini-3.8-flash'),
             'experimental' => env('GEMINI_EXPERIMENTAL_MODEL', 'gemini-4-hydrogen'),
-            'experimental_enabled' => (bool) env('GEMINI_EXPERIMENTAL_ENABLED', false),
+            'experimental_enabled' => (bool) env('GEMINI_EXPERIMENTAL_ENABLED', true),
             'embedding' => env('GEMINI_EMBEDDING_MODEL', 'gemini-embedding-001'),
         ],
 
         // Explicit operation allowlist (only approved models may be invoked per purpose)
         'allowed_models' => [
             'generateContent' => [
-                'gemini-2.5-flash-lite',
                 'gemini-3.1-flash-lite',
                 'gemini-3.5-flash-lite',
                 'gemini-3-flash-preview',
                 'gemini-3.6-flash',
                 'gemini-3.8-flash',
                 'gemini-4-hydrogen',
+                'gemma-4-31b-it',
+                'gemma-4-26b-a4b-it',
             ],
             'embedContent' => [
                 'gemini-embedding-001',
@@ -86,9 +87,12 @@ return [
         'upstream_limits' => [
             'gemini-3.5-flash-lite' => ['rpm' => 15, 'tpm' => 250000, 'rpd' => 500],
             'gemini-3.1-flash-lite' => ['rpm' => 15, 'tpm' => 250000, 'rpd' => 500],
+            'gemini-3-flash-preview' => ['rpm' => 5, 'tpm' => 250000, 'rpd' => 20],
             'gemini-3.6-flash' => ['rpm' => 5, 'tpm' => 250000, 'rpd' => 20],
             'gemini-3.8-flash' => ['rpm' => 5, 'tpm' => 250000, 'rpd' => 20],
             'gemini-4-hydrogen' => ['rpm' => 5, 'tpm' => 250000, 'rpd' => 20],
+            'gemma-4-31b-it' => ['rpm' => 30, 'tpm' => 16000, 'rpd' => 14400],
+            'gemma-4-26b-a4b-it' => ['rpm' => 30, 'tpm' => 16000, 'rpd' => 14400],
             'gemini-4-neon' => ['rpm' => 0, 'tpm' => 0, 'rpd' => 0],
             'gemini-4-carbon' => ['rpm' => 0, 'tpm' => 0, 'rpd' => 0],
             'gemini-decision-1' => ['rpm' => 200, 'tpm' => 50000, 'rpd' => 10000],
@@ -120,23 +124,25 @@ return [
     'quota' => [
         'timezone' => env('AI_QUOTA_TIMEZONE', 'Asia/Ho_Chi_Minh'),
         'global_rpm' => [
-            'gemini-2.5-flash-lite' => 8,
             'gemini-3.1-flash-lite' => 10,
             'gemini-3-flash-preview' => 4,
             'gemini-3.6-flash' => 4,
             'gemini-4-hydrogen' => 4,
             'gemini-3.5-flash-lite' => 10,
             'gemini-3.8-flash' => 3,
+            'gemma-4-31b-it' => 20,
+            'gemma-4-26b-a4b-it' => 20,
             'gemini-embedding-001' => 40,
         ],
         'global_daily_cap' => [
-            'gemini-2.5-flash-lite' => 18,
             'gemini-3.1-flash-lite' => 350,
             'gemini-3-flash-preview' => 18,
             'gemini-3.6-flash' => 18,
             'gemini-4-hydrogen' => 18,
             'gemini-3.5-flash-lite' => 350,
             'gemini-3.8-flash' => 12,
+            'gemma-4-31b-it' => 10000,
+            'gemma-4-26b-a4b-it' => 10000,
             'gemini-embedding-001' => 700,
         ],
         'features' => [
@@ -169,23 +175,42 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Chatbot Assistant (CAI-CHATBOT-P1)
+    | Text Models Shared by AI Search, AI Chat and the Post Writer
     |--------------------------------------------------------------------------
+    |
+    | Tried in this order: when one is busy, times out or is out of quota the next is called at once.
+    | Only text models with a free quota belong here; the largest daily quotas come first.
+    |
     */
-    'chatbot' => [
-        // Fallback chain, weakest first: when a model fails or is out of quota the next one is tried.
-        // The experimental model is skipped unless GEMINI_EXPERIMENTAL_ENABLED is true.
+    'text_models' => [
         'models' => [
-            'gemini-2.5-flash-lite',
-            'gemini-3.1-flash-lite',
             'gemini-3.5-flash-lite',
+            'gemini-3.1-flash-lite',
             'gemini-3-flash-preview',
             'gemini-3.6-flash',
             'gemini-3.8-flash',
             'gemini-4-hydrogen',
+            'gemma-4-31b-it',
+            'gemma-4-26b-a4b-it',
         ],
+        // A model that just failed is moved to the back of the list for this long.
+        'retry_after_seconds' => 120,
+    ],
+
+    // AI search: seconds for one model, and for the whole chain before keyword search takes over.
+    'search' => [
+        'timeout' => (int) env('AI_SEARCH_TIMEOUT', 5),
+        'fallback_budget_seconds' => 15,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Chatbot Assistant (CAI-CHATBOT-P1)
+    |--------------------------------------------------------------------------
+    */
+    'chatbot' => [
         // Seconds for one model, and for the whole chain (kept under PHP's 30s limit).
-        'timeout' => (int) env('AI_CHATBOT_TIMEOUT', 10),
+        'timeout' => (int) env('AI_CHATBOT_TIMEOUT', 8),
         'fallback_budget_seconds' => 25,
         'max_message_length' => 500,
         'max_output_tokens' => 1024,
@@ -203,10 +228,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'post_generator' => [
-        // Flash Lite only, tried in order when one fails or is out of quota.
-        'models' => ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-2.5-flash-lite'],
         // Seconds for one model, and for the whole chain (kept under PHP's 30s limit).
-        'timeout' => (int) env('AI_POST_GENERATOR_TIMEOUT', 15),
+        'timeout' => (int) env('AI_POST_GENERATOR_TIMEOUT', 10),
         'fallback_budget_seconds' => 25,
         'max_topic_length' => 500,
         // Allowed writing styles. Only these server-side instructions reach the system prompt.
