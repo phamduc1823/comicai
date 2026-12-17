@@ -48,6 +48,11 @@ export interface CreatorApplication {
   rejection_reason: string | null
   canceled_at: string | null
   version: number
+  /** Bốn trường sau chỉ trả về cho quản trị viên. */
+  phone?: string | null
+  phone_verified_at?: string | null
+  commitment_accepted_at?: string | null
+  commitment_version?: string | null
   reviewed_at: string | null
   reviewed_by: number | null
   reviewer?: {
@@ -113,6 +118,20 @@ export interface SubmitApplicationPayload {
   bio: string
   reason: string
   sample_works?: string[]
+  phone: string
+  accept_commitment: boolean
+  consent_phone: boolean
+}
+
+/**
+ * Phần số điện thoại và cam kết trong biểu mẫu đăng ký người đăng truyện.
+ */
+export interface CreatorCommitmentForm {
+  phone: string
+  /** Chỉ dùng ở giao diện; máy chủ tự kiểm tra trạng thái xác minh. */
+  phone_verified: boolean
+  accept_commitment: boolean
+  consent_phone: boolean
 }
 
 /**

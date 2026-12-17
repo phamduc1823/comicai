@@ -10,11 +10,13 @@ use App\Models\PenNameHistory;
 use App\Models\PenNameReservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SubmitsCreatorCommitment;
 use Tests\TestCase;
 
 class CreatorLifecycleEndToEndIntegrationTest extends TestCase
 {
     use RefreshDatabase;
+    use SubmitsCreatorCommitment;
 
     protected User $admin;
     protected User $reader;

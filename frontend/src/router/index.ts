@@ -76,6 +76,14 @@ const router = createRouter({
       },
     },
     {
+      path: '/creator-policy',
+      name: 'creator-policy',
+      component: () => import('@/pages/CreatorPolicyPage.vue'),
+      meta: {
+        title: 'Quy định dành cho người đăng truyện — BlueToon',
+      },
+    },
+    {
       path: '/comics',
       name: 'comics',
       component: () => import('@/pages/ComicsPage.vue'),

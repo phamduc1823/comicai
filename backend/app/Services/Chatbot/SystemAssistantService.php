@@ -287,7 +287,7 @@ class SystemAssistantService
                 'Đến trang đăng ký', '/register'
             ),
             'help_creator' => $article(
-                "1. Đăng nhập và xác minh email.\n2. Mở trang Đăng ký Tác giả.\n3. Nhập bút danh (3–50 ký tự, không trùng), giới thiệu bản thân và lý do đăng ký; có thể kèm tối đa 3 link tác phẩm mẫu.\n4. Chờ Admin duyệt. Khi được duyệt, tài khoản chuyển thành Tác giả và dùng được Creator Studio.",
+                "1. Đăng nhập và xác minh email.\n2. Mở trang Đăng ký Tác giả và đọc hết quy định dành cho người đăng truyện.\n3. Nhập bút danh (3–50 ký tự, không trùng), giới thiệu bản thân và lý do đăng ký; có thể kèm tối đa 3 link tác phẩm mẫu.\n4. Xác minh số điện thoại và đồng ý cam kết trách nhiệm bản quyền.\n5. Chờ Admin duyệt. Khi được duyệt, tài khoản chuyển thành Tác giả và dùng được Creator Studio.",
                 'Đăng ký Tác giả', '/become-creator'
             ),
             'help_publish_comic' => $article(

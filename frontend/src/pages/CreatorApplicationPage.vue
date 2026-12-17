@@ -3,10 +3,13 @@ import { ref, computed, onMounted } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { CreatorApplicationService } from '@/services/creatorApplicationService'
+import CreatorCommitmentFields from '@/components/creator/CreatorCommitmentFields.vue'
+import CreatorPolicyGate from '@/components/creator/CreatorPolicyGate.vue'
 import { AuthService } from '@/services/authService'
 import { getErrorMessage, isAxiosError } from '@/services/httpClient'
 import type {
   CreatorApplication,
+  CreatorCommitmentForm,
   CreatorProfileInfo,
   SubmitApplicationPayload,
 } from '@/types/creatorApplication'
@@ -43,6 +46,14 @@ const form = ref<CreatorApplicationFormState>({
   sample_works: [''],
 })
 const formErrors = ref<Record<string, string>>({})
+
+function emptyCommitment(): CreatorCommitmentForm {
+  return { phone: '', phone_verified: false, accept_commitment: false, consent_phone: false }
+}
+const commitment = ref<CreatorCommitmentForm>(emptyCommitment())
+
+// Phải đọc hết quy định rồi mới mở biểu mẫu đăng ký
+const hasReadPolicy = ref(false)
 
 // Cancel Modal State
 const showCancelModal = ref(false)
@@ -191,6 +202,19 @@ function validateClient(): boolean {
     })
   }
 
+  if (!commitment.value.phone_verified) {
+    formErrors.value.phone = 'Vui lòng nhập và xác minh số điện thoại.'
+    isValid = false
+  }
+  if (!commitment.value.accept_commitment) {
+    formErrors.value.accept_commitment = 'Bạn phải đồng ý quy định và cam kết chịu trách nhiệm về bản quyền.'
+    isValid = false
+  }
+  if (!commitment.value.consent_phone) {
+    formErrors.value.consent_phone = 'Bạn phải đồng ý cho lưu số điện thoại để gửi hồ sơ.'
+    isValid = false
+  }
+
   return isValid
 }
 
@@ -199,6 +223,8 @@ async function handleSubmit() {
   successMessage.value = null
 
   if (!validateClient()) {
+    generalError.value = 'Hồ sơ còn thiếu hoặc sai thông tin. Vui lòng xem các mục được báo lỗi màu đỏ.'
+    window.scrollTo({ top: 0, behavior: 'smooth' })
     return
   }
 
@@ -212,6 +238,9 @@ async function handleSubmit() {
     bio: form.value.bio.trim(),
     reason: form.value.reason.trim(),
     sample_works: cleanedLinks.length > 0 ? cleanedLinks : undefined,
+    phone: commitment.value.phone,
+    accept_commitment: commitment.value.accept_commitment,
+    consent_phone: commitment.value.consent_phone,
   }
 
   isSubmitting.value = true
@@ -229,6 +258,8 @@ async function handleSubmit() {
       successMessage.value = 'Hồ sơ đăng ký người sáng tác đã được gửi thành công! Vui lòng chờ Ban Quản Trị xét duyệt.'
     }
     isEditing.value = false
+    commitment.value = emptyCommitment()
+    hasReadPolicy.value = false
     await fetchApplicationData()
   } catch (err: unknown) {
     handleApiError(err)
@@ -724,7 +755,9 @@ onMounted(async () => {
             </p>
           </div>
 
-          <form @submit.prevent="handleSubmit">
+          <CreatorPolicyGate v-if="!hasReadPolicy" @accepted="hasReadPolicy = true" />
+
+          <form v-else @submit.prevent="handleSubmit">
             <!-- Pen Name -->
             <div class="form-group" :class="{ 'has-error': !!formErrors.pen_name }">
               <div class="label-row">
@@ -858,6 +891,13 @@ onMounted(async () => {
                 + Thêm liên kết tác phẩm
               </button>
             </div>
+
+            <CreatorCommitmentFields
+              v-model="commitment"
+              :errors="formErrors"
+              :disabled="isSubmitting"
+              @edited="delete formErrors[$event]"
+            />
 
             <!-- Form Action Buttons -->
             <div class="form-actions">

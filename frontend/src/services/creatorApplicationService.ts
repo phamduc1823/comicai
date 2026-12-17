@@ -7,6 +7,24 @@ import type {
 
 export class CreatorApplicationService {
   /**
+   * POST /api/creator-applications/phone/send-code
+   */
+  static async sendPhoneCode(phone: string): Promise<{ message: string; demo_code: string | null }> {
+    const response = await httpClient.post<{ message: string; demo_code: string | null }>(
+      '/creator-applications/phone/send-code',
+      { phone }
+    )
+    return response.data
+  }
+
+  /**
+   * POST /api/creator-applications/phone/verify
+   */
+  static async verifyPhoneCode(phone: string, code: string): Promise<void> {
+    await httpClient.post('/creator-applications/phone/verify', { phone, code })
+  }
+
+  /**
    * Fetch authenticated user's current creator application and profile.
    * GET /api/creator-applications/my
    */

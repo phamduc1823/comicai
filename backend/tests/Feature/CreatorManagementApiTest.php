@@ -9,11 +9,13 @@ use App\Models\CreatorProfile;
 use App\Models\PenNameReservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Concerns\SubmitsCreatorCommitment;
 use Tests\TestCase;
 
 class CreatorManagementApiTest extends TestCase
 {
     use RefreshDatabase;
+    use SubmitsCreatorCommitment;
 
     protected User $admin;
     protected User $reader;

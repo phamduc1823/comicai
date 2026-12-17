@@ -20,11 +20,13 @@ use App\Notifications\ErrorFeedbackSubmittedNotification;
 use App\Notifications\ReportSubmittedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Tests\Concerns\SubmitsCreatorCommitment;
 use Tests\TestCase;
 
 class AdminRealtimeNotificationTest extends TestCase
 {
     use RefreshDatabase;
+    use SubmitsCreatorCommitment;
 
     protected User $admin1;
     protected User $admin2;

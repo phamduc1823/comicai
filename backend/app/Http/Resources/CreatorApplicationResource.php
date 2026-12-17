@@ -21,6 +21,12 @@ class CreatorApplicationResource extends JsonResource
             'rejection_reason' => $this->rejection_reason,
             'canceled_at' => $this->canceled_at?->toIso8601String(),
             'version' => $this->version,
+            $this->mergeWhen($request->user()?->role === 'admin', fn () => [
+                'phone' => $this->phone,
+                'phone_verified_at' => $this->phone_verified_at?->toIso8601String(),
+                'commitment_accepted_at' => $this->commitment_accepted_at?->toIso8601String(),
+                'commitment_version' => $this->commitment_version,
+            ]),
             'reviewed_at' => $this->reviewed_at?->toIso8601String(),
             'reviewed_by' => $this->reviewed_by,
             'reviewer' => $this->whenLoaded('reviewer', function () {

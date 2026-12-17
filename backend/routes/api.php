@@ -221,6 +221,8 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     // Creator Application System (Package CAI-CREATOR-01)
     Route::get('/creator-applications/my', [CreatorApplicationController::class, 'myApplication']);
     Route::post('/creator-applications', [CreatorApplicationController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('/creator-applications/phone/send-code', [CreatorApplicationController::class, 'sendPhoneCode'])->middleware('throttle:3,1,phone-otp-send');
+    Route::post('/creator-applications/phone/verify', [CreatorApplicationController::class, 'verifyPhoneCode'])->middleware('throttle:10,1,phone-otp-verify');
     Route::post('/creator-applications/{id}/cancel', [CreatorApplicationController::class, 'cancel']);
     Route::match(['put', 'patch'], '/creator-applications/{id}/resubmit', [CreatorApplicationController::class, 'resubmit']);
 });

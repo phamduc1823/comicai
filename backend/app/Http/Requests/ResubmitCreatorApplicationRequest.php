@@ -3,10 +3,13 @@
 namespace App\Http\Requests;
 
 use App\Helpers\PenNameHelper;
+use App\Http\Requests\Concerns\ValidatesCreatorCommitment;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ResubmitCreatorApplicationRequest extends FormRequest
 {
+    use ValidatesCreatorCommitment;
+
     public function authorize(): bool
     {
         return $this->user() !== null && (bool) $this->user()->is_active;
@@ -30,6 +33,7 @@ class ResubmitCreatorApplicationRequest extends FormRequest
             'reason' => ['nullable', 'string', 'max:1000'],
             'sample_works' => ['nullable', 'array', 'max:3'],
             'sample_works.*' => ['required', 'url', 'max:255'],
+            ...$this->commitmentRules(),
         ];
     }
 
@@ -42,6 +46,7 @@ class ResubmitCreatorApplicationRequest extends FormRequest
             'reason.max' => 'Lý do đăng ký không được vượt quá 1000 ký tự.',
             'sample_works.max' => 'Tối đa 3 liên kết tác phẩm mẫu.',
             'sample_works.*.url' => 'Liên kết tác phẩm mẫu phải là URL hợp lệ.',
+            ...$this->commitmentMessages(),
         ];
     }
 }

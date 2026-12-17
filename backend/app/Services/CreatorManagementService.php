@@ -14,10 +14,13 @@ use App\Models\PenNameReservation;
 use App\Models\SystemSequence;
 use App\Models\User;
 use App\Services\NotificationService;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class CreatorManagementService
 {
+    private const COMMITMENT_FIELDS = ['phone', 'phone_verified_at', 'commitment_accepted_at', 'commitment_version'];
+
     /**
      * Atomically generate the next sequential code with pessimistic row-locking on system_sequences.
      */
@@ -158,6 +161,7 @@ class CreatorManagementService
                 'sample_works' => $data['sample_works'] ?? null,
                 'status' => 'pending',
                 'version' => 1,
+                ...Arr::only($data, self::COMMITMENT_FIELDS),
             ]);
 
             // Link reservation to application
@@ -370,6 +374,7 @@ class CreatorManagementService
             $application->rejection_reason = null;
             $application->reviewed_by = null;
             $application->reviewed_at = null;
+            $application->fill(Arr::only($data, self::COMMITMENT_FIELDS));
             $application->save();
 
             // Create immutable snapshot history for new version

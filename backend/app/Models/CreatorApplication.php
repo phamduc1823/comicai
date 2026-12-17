@@ -24,13 +24,22 @@ class CreatorApplication extends Model
         'rejection_reason',
         'canceled_at',
         'version',
+        'phone',
+        'phone_verified_at',
+        'commitment_accepted_at',
+        'commitment_version',
     ];
+
+    protected $hidden = ['phone'];
 
     protected function casts(): array
     {
         return [
             'sample_works' => 'array',
             'version' => 'integer',
+            'phone' => 'encrypted',
+            'phone_verified_at' => 'datetime',
+            'commitment_accepted_at' => 'datetime',
             'reviewed_at' => 'datetime',
             'canceled_at' => 'datetime',
         ];

@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const authStore = useAuthStore()
 </script>
 
 <template>
@@ -41,6 +44,9 @@ import { RouterLink } from 'vue-router'
           <ul class="contact-list">
             <li class="contact-item">
               <RouterLink to="/terms" class="contact-link">Điều khoản dịch vụ của BlueToon</RouterLink>
+            </li>
+            <li v-if="authStore.userRole === 'creator'" class="contact-item">
+              <RouterLink to="/creator-policy" class="contact-link">Quy định người đăng truyện</RouterLink>
             </li>
           </ul>
         </nav>

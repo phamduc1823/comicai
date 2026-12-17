@@ -321,6 +321,20 @@ onMounted(() => {
                 <span class="meta-val">{{ formatDate(application.created_at) }}</span>
               </div>
 
+              <div v-if="application.phone" class="meta-row">
+                <span class="meta-label">Số điện thoại (đã xác minh):</span>
+                <span class="meta-val">{{ application.phone }}</span>
+              </div>
+
+              <div class="meta-row">
+                <span class="meta-label">Cam kết bản quyền:</span>
+                <span class="meta-val">{{
+                  application.commitment_accepted_at
+                    ? `${formatDate(application.commitment_accepted_at)} (bản ${application.commitment_version})`
+                    : 'Chưa có, hồ sơ nộp trước khi áp dụng'
+                }}</span>
+              </div>
+
               <div v-if="application.reviewed_at" class="meta-row">
                 <span class="meta-label">Thời gian xét duyệt:</span>
                 <span class="meta-val">{{ formatDate(application.reviewed_at) }}</span>
