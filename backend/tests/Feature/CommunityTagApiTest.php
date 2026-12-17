@@ -307,6 +307,7 @@ class CommunityTagApiTest extends TestCase
 
         $response = $this->actingAs($this->creator, 'sanctum')
             ->postJson('/api/creator/comics', [
+                'copyright_confirmed' => true,
                 'title' => 'Truyện Hợp Lệ 5 Tags',
                 'author_name' => 'Tác Giả',
                 'age_rating' => '13+',

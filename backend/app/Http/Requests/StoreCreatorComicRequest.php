@@ -58,6 +58,20 @@ class StoreCreatorComicRequest extends FormRequest
             'genres.*' => ['integer', 'exists:genres,id'],
             'tags' => ['nullable', 'array', 'max:10'],
             'tags.*' => ['integer', 'distinct', 'exists:tags,id'],
+            'copyright_confirmed' => ['required', 'accepted'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $message = 'Bạn phải xác nhận quyền sử dụng nội dung và đồng ý với chính sách bản quyền trước khi đăng truyện.';
+
+        return [
+            'copyright_confirmed.required' => $message,
+            'copyright_confirmed.accepted' => $message,
         ];
     }
 

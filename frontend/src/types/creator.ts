@@ -90,6 +90,7 @@ export interface ListCreatorComicsParams {
  * Payload sent to POST /api/creator/comics.
  */
 export interface CreateComicPayload {
+  copyright_confirmed: boolean
   title: string
   author_name: string
   cover: File

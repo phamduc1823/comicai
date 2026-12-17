@@ -140,6 +140,8 @@ class CreatorComicController extends Controller
                 $comic->views_count = 0;
                 $comic->follows_count = 0;
                 $comic->is_featured = false;
+                $comic->copyright_confirmed_at = now();
+                $comic->copyright_policy_version = config('legal.copyright_policy_version');
                 $comic->save();
 
                 if (! empty($validated['genres'])) {

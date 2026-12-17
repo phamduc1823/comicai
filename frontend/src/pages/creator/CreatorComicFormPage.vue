@@ -49,6 +49,7 @@ const vipPrice = ref<number>(50)
 const description = ref('')
 const selectedGenres = ref<number[]>([])
 const selectedTags = ref<number[]>([])
+const copyrightConfirmed = ref(false)
 
 // Cover file & preview
 const coverFile = ref<File | null>(null)
@@ -458,9 +459,16 @@ async function handleSubmit() {
     errors.cover = ['Vui lòng tải lên ảnh bìa cho bộ truyện.']
   }
 
+  if (!isEditMode.value && !copyrightConfirmed.value) {
+    errors.copyright_confirmed = ['Vui lòng xác nhận bản quyền trước khi đăng truyện.']
+  }
+
   if (Object.keys(errors).length > 0) {
     fieldErrors.value = errors
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    // Ô bản quyền ở cuối biểu mẫu: nếu chỉ thiếu ô này thì giữ nguyên vị trí để người dùng thấy lỗi.
+    if (Object.keys(errors).some((key) => key !== 'copyright_confirmed')) {
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
     return
   }
 
@@ -515,6 +523,7 @@ async function handleSubmit() {
         genres: selectedGenres.value,
         tags: selectedTags.value,
         cover: coverFile.value!,
+        copyright_confirmed: copyrightConfirmed.value,
       })
 
       isFormSubmitted.value = true
@@ -1107,6 +1116,32 @@ onUnmounted(() => {
           </div>
         </div>
 
+        <!-- Xác nhận bản quyền -->
+        <section v-if="!isEditMode" class="copyright-box" aria-labelledby="copyright-title">
+          <h2 id="copyright-title">Xác nhận bản quyền</h2>
+          <p>
+            Nếu truyện vi phạm bản quyền, <strong>bạn tự chịu trách nhiệm trước pháp luật</strong>. Truyện sẽ <strong>bị gỡ hoàn toàn</strong>;
+            với truyện VIP, người mua được <strong>hoàn toàn bộ Coin</strong> và <strong>doanh thu của bạn từ truyện bị thu hồi</strong>.
+          </p>
+          <label class="copyright-check">
+            <input
+              v-model="copyrightConfirmed"
+              type="checkbox"
+              :aria-invalid="!!fieldErrors.copyright_confirmed"
+              aria-describedby="copyright-error"
+              @change="delete fieldErrors.copyright_confirmed"
+            />
+            <span>
+              Tôi là <strong>chủ sở hữu hoặc được phép sử dụng</strong> toàn bộ nội dung của truyện này, gồm các chương đăng sau,
+              và đồng ý với
+              <a href="/terms" target="_blank" rel="noopener">Điều khoản và chính sách bản quyền</a>.
+            </span>
+          </label>
+          <span v-if="fieldErrors.copyright_confirmed" id="copyright-error" class="field-error" role="alert">
+            {{ fieldErrors.copyright_confirmed[0] }}
+          </span>
+        </section>
+
         <!-- Sticky Footer Action Bar -->
         <div class="form-actions-bar">
           <RouterLink to="/creator/comics" class="btn-form-cancel">
@@ -1318,6 +1353,52 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   font-size: 11px;
+}
+
+.copyright-box {
+  margin: var(--spacing-xl) 0;
+  padding: var(--spacing-xl);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background-color: var(--color-bg-surface);
+}
+
+.copyright-box strong {
+  font-weight: 700;
+  color: inherit;
+}
+
+.copyright-box h2 {
+  font-size: 17px;
+  color: #fbbf24;
+  margin: 0 0 8px;
+}
+
+.copyright-box p {
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+  margin: 0 0 14px;
+}
+
+.copyright-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.copyright-check input {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 3px;
+  accent-color: var(--color-primary);
+}
+
+.copyright-check a {
+  color: var(--color-primary);
+  text-decoration: underline;
 }
 
 .field-error {

@@ -334,7 +334,7 @@ class ComicVipMonetizationTest extends TestCase
             'genres' => [$genre->id],
         ];
 
-        $response = $this->actingAs($creator)->postJson('/api/creator/comics', $payload);
+        $response = $this->actingAs($creator)->postJson('/api/creator/comics', $payload + ['copyright_confirmed' => true]);
 
         $response->assertStatus(201)
             ->assertJsonPath('status', 'success')

@@ -103,6 +103,7 @@ class CreatorComicApiTest extends TestCase
         $cover = UploadedFile::fake()->image('cover.jpg', 600, 800)->size(1500);
 
         $payload = [
+            'copyright_confirmed' => true,
             'title' => 'Võ Thần Tái Sinh',
             'author_name' => 'Minh Trí',
             'description' => 'Một câu chuyện tu tiên hấp dẫn.',
@@ -189,6 +190,31 @@ class CreatorComicApiTest extends TestCase
         ]);
         $resOversize->assertStatus(422);
         $resOversize->assertJsonValidationErrors('cover');
+    }
+
+    public function test_creating_comic_requires_copyright_confirmation(): void
+    {
+        $payload = fn (array $extra) => [
+            'title' => 'Truyện Bản Quyền',
+            'author_name' => 'Minh Trí',
+            'genres' => [$this->actionGenre->id],
+            'cover' => UploadedFile::fake()->image('cover.jpg', 600, 800),
+            ...$extra,
+        ];
+
+        foreach ([[], ['copyright_confirmed' => '0']] as $extra) {
+            $this->actingAs($this->creatorA)->postJson('/api/creator/comics', $payload($extra))
+                ->assertStatus(422)
+                ->assertJsonValidationErrors('copyright_confirmed');
+        }
+        $this->assertDatabaseMissing('comics', ['title' => 'Truyện Bản Quyền']);
+
+        $this->actingAs($this->creatorA)->postJson('/api/creator/comics', $payload(['copyright_confirmed' => '1']))
+            ->assertStatus(201);
+
+        $comic = Comic::where('title', 'Truyện Bản Quyền')->firstOrFail();
+        $this->assertNotNull($comic->copyright_confirmed_at);
+        $this->assertSame(config('legal.copyright_policy_version'), $comic->copyright_policy_version);
     }
 
     /**

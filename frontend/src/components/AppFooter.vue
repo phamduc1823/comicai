@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// BlueToon Footer Redesign
+import { RouterLink } from 'vue-router'
 </script>
 
 <template>
@@ -35,6 +35,15 @@
             </li>
           </ul>
         </div>
+
+        <nav class="office-column" aria-labelledby="footer-terms-title">
+          <h3 id="footer-terms-title" class="office-title">Điều khoản dịch vụ</h3>
+          <ul class="contact-list">
+            <li class="contact-item">
+              <RouterLink to="/terms" class="contact-link">Điều khoản dịch vụ của BlueToon</RouterLink>
+            </li>
+          </ul>
+        </nav>
       </div>
 
       <!-- Đường phân cách ngang -->
@@ -42,7 +51,9 @@
 
       <!-- Khu vực dưới: Copyright -->
       <div class="footer-bottom-section">
-        <p class="copyright-text">Bản quyền © 2026 BlueToon.</p>
+        <p class="copyright-text">
+          Bản quyền © 2026 BlueToon
+        </p>
       </div>
     </div>
   </footer>
@@ -69,7 +80,8 @@
 /* Khu vực trên: Thông tin liên hệ */
 .footer-contact-section {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 32px 96px;
 }
 
 .office-column {

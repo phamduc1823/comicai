@@ -68,6 +68,14 @@ const router = createRouter({
       },
     },
     {
+      path: '/terms',
+      name: 'terms',
+      component: () => import('@/pages/TermsPage.vue'),
+      meta: {
+        title: 'Điều khoản dịch vụ — BlueToon',
+      },
+    },
+    {
       path: '/comics',
       name: 'comics',
       component: () => import('@/pages/ComicsPage.vue'),

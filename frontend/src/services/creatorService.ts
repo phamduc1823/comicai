@@ -68,6 +68,7 @@ export class CreatorService {
     formData.append('title', payload.title.trim())
     formData.append('author_name', payload.author_name.trim())
     formData.append('cover', payload.cover)
+    formData.append('copyright_confirmed', payload.copyright_confirmed ? '1' : '0')
 
     if (payload.description) {
       formData.append('description', payload.description)

@@ -380,6 +380,19 @@ async function handleDropdownLogout() {
                     </div>
                   </RouterLink>
 
+                  <!-- 3. Điều khoản dịch vụ -->
+                  <RouterLink
+                    to="/terms"
+                    class="dropdown-menu-item"
+                    role="menuitem"
+                    @click="closeDropdown"
+                  >
+                    <div class="item-info">
+                      <span class="item-title">Điều khoản dịch vụ</span>
+                      <span class="item-desc">Quy định sử dụng và bản quyền</span>
+                    </div>
+                  </RouterLink>
+
                   <div class="dropdown-separator" role="separator"></div>
 
                   <!-- 4. Creator Integration -->

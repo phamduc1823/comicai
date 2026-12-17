@@ -73,6 +73,7 @@ class Comic extends Model
         return [
             'is_vip' => 'boolean',
             'price' => 'integer',
+            'copyright_confirmed_at' => 'datetime',
             'pending_changes' => 'array',
             'embedding' => 'array',
             'is_featured' => 'boolean',
