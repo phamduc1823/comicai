@@ -8,9 +8,10 @@ use App\Models\Conversation;
 use App\Models\User;
 use App\Services\ConversationService;
 use App\Services\MessageService;
+use App\Services\SupportContactService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 
 class ChatShareController extends Controller
@@ -47,10 +48,7 @@ class ChatShareController extends Controller
             }
 
             return [
-                'id' => (int) $partner->id,
-                'name' => (string) $partner->name,
-                'avatar_url' => $partner->avatar_path ? Storage::disk('public')->url($partner->avatar_path) : null,
-                'role' => (string) $partner->role,
+                ...Arr::except(SupportContactService::summary($partner, $user), 'avatar_path'),
                 'conversation_id' => (int) $conv->id,
             ];
         })->filter()->unique('id')->values();

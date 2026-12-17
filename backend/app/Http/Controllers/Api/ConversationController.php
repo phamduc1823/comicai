@@ -9,6 +9,7 @@ use App\Http\Requests\StoreConversationRequest;
 use App\Http\Resources\ConversationResource;
 use App\Models\Conversation;
 use App\Services\ConversationService;
+use App\Services\SupportContactService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -71,16 +72,30 @@ class ConversationController extends Controller
 
         return response()->json([
             'data' => null,
-            'recipient' => [
-                'id' => $recipient->id,
-                'name' => $recipient->name,
-                'avatar_path' => $recipient->avatar_path,
-                'avatar_url' => $recipient->avatar_path
-                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($recipient->avatar_path)
-                    : null,
-                'role' => $recipient->role,
-            ],
+            'recipient' => SupportContactService::summary($recipient, $authUser),
         ], 200);
+    }
+
+    /**
+     * Mục "Hỗ trợ hệ thống" ghim đầu hộp thư. Không tạo cuộc trò chuyện cho tới khi có tin nhắn đầu tiên.
+     * Quản trị viên nhận data = null vì chính họ là bên hỗ trợ.
+     */
+    public function support(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', Conversation::class);
+
+        $user = $request->user();
+        $support = $user->role === 'admin' ? null : SupportContactService::user();
+        if (! $support) {
+            return response()->json(['data' => null]);
+        }
+
+        $conversation = $this->conversationService->findSupportConversation($user, $support);
+
+        return response()->json(['data' => [
+            'recipient' => SupportContactService::summary($support, $user),
+            'conversation' => $conversation ? new ConversationResource($conversation) : null,
+        ]]);
     }
 
     /**

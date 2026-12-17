@@ -169,6 +169,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->name('messages.store')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/read', [ConversationController::class, 'markAsRead'])->name('conversations.read')->middleware('throttle:60,1');
         Route::get('/unread-count', [ConversationController::class, 'unreadCount'])->name('unread-count');
+        Route::get('/support', [ConversationController::class, 'support'])->name('support');
         Route::get('/direct/{userId}', [ConversationController::class, 'findDirect'])->name('direct.find');
         Route::post('/direct/{userId}/messages', [MessageController::class, 'sendDirect'])->name('direct.messages')->middleware('throttle:60,1');
         Route::get('/share/recipients', [ChatShareController::class, 'getRecipients'])->name('share.recipients');

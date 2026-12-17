@@ -177,7 +177,7 @@ function closeImageLightbox() {
         <div class="header-name-row">
           <span class="header-name">{{ conversation.recipient?.name || 'Người dùng' }}</span>
           <span
-            v-if="conversation.recipient?.role"
+            v-if="conversation.recipient?.role && conversation.recipient.role !== 'support'"
             class="header-role-badge"
             :class="'role-' + conversation.recipient.role"
           >

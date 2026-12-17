@@ -37,6 +37,16 @@ export class ChatService {
   }
 
   /**
+   * Mục "Hỗ trợ hệ thống" ghim đầu hộp thư; null khi người dùng là quản trị viên.
+   */
+  static async getSupport(): Promise<{ recipient: import('@/types/chat').ChatUserSummary; conversation: Conversation | null } | null> {
+    const response = await httpClient.get<{
+      data: { recipient: import('@/types/chat').ChatUserSummary; conversation: Conversation | null } | null
+    }>('/chat/support')
+    return response.data.data
+  }
+
+  /**
    * Send a direct message to a user.
    * Atomically creates the conversation if this is the first message (lazy conversation flow).
    */

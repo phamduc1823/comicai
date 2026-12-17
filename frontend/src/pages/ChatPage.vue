@@ -17,6 +17,25 @@ const chatStore = useChatStore()
 const composerRef = ref<InstanceType<typeof MessageComposer> | null>(null)
 const isOpeningFromRoute = ref(false)
 
+// Mục "Hỗ trợ hệ thống" luôn ghim đầu hộp thư
+const support = ref<Awaited<ReturnType<typeof ChatService.getSupport>>>(null)
+
+async function loadSupport() {
+  try {
+    support.value = await ChatService.getSupport()
+  } catch {
+    // Không tải được thì chỉ ẩn mục ghim, các cuộc trò chuyện khác vẫn dùng bình thường.
+  }
+}
+
+async function handleSelectSupport(conversationId: number | null) {
+  if (conversationId) {
+    await handleSelectConversation(conversationId)
+  } else if (support.value) {
+    chatStore.openDraftConversation(support.value.recipient)
+  }
+}
+
 // Mobile view state: show message pane when conversation is active
 const isMobileActive = computed(() => chatStore.activeConversation !== null)
 
@@ -47,6 +66,8 @@ onMounted(async () => {
   }
 
   // Fetch initial conversations list & unread count
+  // Tải mục hỗ trợ trước vì máy chủ mở lại cuộc trò chuyện này, sau đó mới đếm tin nhắn chờ
+  await loadSupport()
   const initialTab = route.query.tab === 'requests' ? 'requests' : 'main'
   await Promise.all([
     chatStore.fetchConversations(1, 20, initialTab),
@@ -185,7 +206,7 @@ function handleRetrySidebar() {
 }
 
 async function handleChangeTab(tab: 'main' | 'requests') {
-  await chatStore.fetchConversations(1, 20, tab)
+  await Promise.all([chatStore.fetchConversations(1, 20, tab), loadSupport()])
   const query = { ...route.query }
   if (tab === 'requests') {
     query.tab = 'requests'
@@ -217,7 +238,10 @@ async function handleRejectRequest() {
           :error="chatStore.error"
           :active-tab="chatStore.activeTab"
           :requests-count="chatStore.messageRequestsCount"
+          :support="support"
+          :active-recipient-id="chatStore.activeConversation?.recipient?.id ?? null"
           @select="handleSelectConversation"
+          @select-support="handleSelectSupport"
           @retry="handleRetrySidebar"
           @change-tab="handleChangeTab"
         />

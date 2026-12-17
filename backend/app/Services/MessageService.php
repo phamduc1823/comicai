@@ -137,8 +137,11 @@ class MessageService
         $comicId = isset($data['comic_id']) && $data['comic_id'] ? (int) $data['comic_id'] : null;
         $postId = isset($data['post_id']) && $data['post_id'] ? (int) $data['post_id'] : null;
 
-        // A rejected request stays closed for the person who sent it
-        if ($conversation->status === 'rejected' && (int) $conversation->initiator_id === (int) $user->id) {
+        $isSupport = SupportContactService::isSupport((int) $conversation->user_one_id)
+            || SupportContactService::isSupport((int) $conversation->user_two_id);
+
+        // A rejected request stays closed for the person who sent it (trừ khi gửi cho bộ phận hỗ trợ)
+        if (! $isSupport && $conversation->status === 'rejected' && (int) $conversation->initiator_id === (int) $user->id) {
             throw new HttpException(403, 'Người này đã từ chối tin nhắn chờ của bạn.');
         }
 
@@ -204,7 +207,7 @@ class MessageService
 
         // Create message and update conversation within a single database transaction
         try {
-            $result = DB::transaction(function () use ($user, $conversation, $body, $type, $clientMessageId, $comicId, $postId, $uploadedImages) {
+            $result = DB::transaction(function () use ($user, $conversation, $body, $type, $clientMessageId, $comicId, $postId, $uploadedImages, $isSupport) {
                 $message = Message::create([
                     'conversation_id' => $conversation->id,
                     'sender_id' => $user->id,
@@ -223,7 +226,7 @@ class MessageService
                 ];
 
                 // Auto-accept pending message request when recipient replies
-                if (in_array($conversation->status, ['pending', 'rejected'], true) && $conversation->initiator_id && (int) $user->id !== (int) $conversation->initiator_id) {
+                if (in_array($conversation->status, ['pending', 'rejected'], true) && $conversation->initiator_id && ($isSupport || (int) $user->id !== (int) $conversation->initiator_id)) {
                     $updateData['status'] = 'accepted';
                     $conversation->status = 'accepted';
                 }

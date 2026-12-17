@@ -146,11 +146,41 @@ class ConversationService
             ->first();
 
         if ($existing) {
+            $this->restoreParticipants($existing);
             $existing->unread_count = $this->calculateUnreadCount($existing, $authUser->id);
             return $existing;
         }
 
         return null;
+    }
+
+    /**
+     * Cuộc trò chuyện với bộ phận hỗ trợ: luôn mở, kể cả khi trước đó là tin nhắn chờ hoặc bị từ chối.
+     */
+    public function findSupportConversation(User $user, User $support): ?Conversation
+    {
+        $conversation = $this->findDirectConversation($user, $support->id);
+        if ($conversation && $conversation->status !== 'accepted') {
+            Conversation::whereKey($conversation->id)->update(['status' => 'accepted']);
+            $conversation->status = 'accepted';
+        }
+
+        return $conversation;
+    }
+
+    /**
+     * Dữ liệu cũ có cuộc trò chuyện thiếu dòng thành viên khiến chính người trong cuộc không mở được.
+     */
+    private function restoreParticipants(Conversation $conversation): void
+    {
+        if ($conversation->participants->count() >= 2) {
+            return;
+        }
+
+        foreach ([$conversation->user_one_id, $conversation->user_two_id] as $userId) {
+            $conversation->participants()->firstOrCreate(['user_id' => $userId]);
+        }
+        $conversation->load(['users:id,name,avatar_path,role', 'participants.user:id,name,avatar_path,role']);
     }
 
     /**
@@ -193,6 +223,7 @@ class ConversationService
             ->first();
 
         if ($existing) {
+            $this->restoreParticipants($existing);
             $existing->unread_count = $this->calculateUnreadCount($existing, $authUser->id);
 
             return [
@@ -203,12 +234,15 @@ class ConversationService
 
         // Create new direct conversation in database transaction
         try {
-            $conversation = DB::transaction(function () use ($userOneId, $userTwoId, $authUser) {
+            // Tin nhắn với bộ phận hỗ trợ vào thẳng hộp thư, không qua mục Tin nhắn chờ.
+            $status = SupportContactService::isSupport($userOneId) || SupportContactService::isSupport($userTwoId) ? 'accepted' : 'pending';
+
+            $conversation = DB::transaction(function () use ($userOneId, $userTwoId, $authUser, $status) {
                 $conv = Conversation::create([
                     'type' => 'direct',
                     'user_one_id' => $userOneId,
                     'user_two_id' => $userTwoId,
-                    'status' => 'pending',
+                    'status' => $status,
                     'initiator_id' => $authUser->id,
                 ]);
 

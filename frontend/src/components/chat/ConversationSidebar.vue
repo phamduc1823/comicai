@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import type { Conversation } from '@/types/chat'
+import type { ChatUserSummary, Conversation } from '@/types/chat'
 import { isUserOnline } from '@/services/echoService'
 
 const props = withDefaults(
@@ -11,15 +11,20 @@ const props = withDefaults(
     error: string | null
     activeTab?: 'main' | 'requests'
     requestsCount?: number
+    support?: { recipient: ChatUserSummary; conversation: Conversation | null } | null
+    activeRecipientId?: number | null
   }>(),
   {
     activeTab: 'main',
     requestsCount: 0,
+    support: null,
+    activeRecipientId: null,
   }
 )
 
 const emit = defineEmits<{
   (e: 'select', conversationId: number): void
+  (e: 'select-support', conversationId: number | null): void
   (e: 'retry'): void
   (e: 'change-tab', tab: 'main' | 'requests'): void
 }>()
@@ -52,11 +57,17 @@ function handleAvatarError(convId: number) {
 
 const searchQuery = ref('')
 
+const supportId = computed(() => props.support?.recipient.id ?? null)
+// Ưu tiên bản trong danh sách vì được cập nhật tức thì, kể cả số tin chưa đọc.
+const supportConversation = computed(
+  () => props.conversations.find((c) => supportId.value && c.recipient?.id === supportId.value) ?? props.support?.conversation ?? null
+)
+
 const filteredConversations = computed(() => {
   const query = searchQuery.value.trim().toLowerCase()
   const validList = props.conversations
     .filter(
-      (conv) => conv.id !== 0 && (conv.last_message !== null || conv.last_message_at !== null)
+      (conv) => conv.id !== 0 && (!supportId.value || conv.recipient?.id !== supportId.value) && (conv.last_message !== null || conv.last_message_at !== null)
     )
     .slice()
     .sort((a, b) => {
@@ -180,6 +191,35 @@ function getRecipientInitials(conv: Conversation): string {
         Thử lại
       </button>
     </div>
+
+    <!-- Hỗ trợ hệ thống: luôn ghim trên cùng của Hộp thư -->
+    <button
+      v-if="support && activeTab === 'main'"
+      type="button"
+      class="conversation-item support-item"
+      :class="{ active: activeRecipientId === supportId }"
+      @click="emit('select-support', supportConversation?.id || null)"
+    >
+      <span class="avatar-container avatar-wrapper support-avatar" aria-hidden="true">
+        <i class="fa-solid fa-headset"></i>
+      </span>
+      <span class="conversation-info">
+        <span class="conversation-row-top">
+          <span class="recipient-name">{{ support.recipient.name }}</span>
+          <i class="fa-solid fa-thumbtack support-pin" title="Đã ghim" aria-hidden="true"></i>
+        </span>
+        <span class="conversation-row-bottom">
+          <span class="last-message-snippet">{{ supportConversation?.last_message?.body || 'Nhắn tin khi bạn cần giúp đỡ' }}</span>
+          <span
+            v-if="supportConversation && supportConversation.unread_count > 0"
+            class="unread-badge"
+            :aria-label="supportConversation.unread_count + ' tin nhắn chưa đọc'"
+          >
+            {{ supportConversation.unread_count > 99 ? '99+' : supportConversation.unread_count }}
+          </span>
+        </span>
+      </span>
+    </button>
 
     <!-- Loading Skeleton -->
     <div v-if="isLoading && conversations.length === 0" class="sidebar-skeleton-list" aria-busy="true">
@@ -526,6 +566,27 @@ function getRecipientInitials(conv: Conversation): string {
 .conversation-item.active {
   background-color: var(--color-primary-soft);
   border-color: rgba(56, 189, 248, 0.3);
+}
+
+.support-item {
+  flex-shrink: 0;
+  margin: 4px 4px 0;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-bg-surface-raised);
+  font: inherit;
+  text-align: left;
+}
+
+.support-item .support-avatar {
+  width: 40px;
+  height: 40px;
+  color: var(--color-primary);
+}
+
+.support-pin {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--color-primary);
 }
 
 .avatar-container {
