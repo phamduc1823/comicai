@@ -6,6 +6,32 @@ import type {
   UnreadCountData,
 } from '@/types/chat'
 
+export interface SendMessagePayload {
+  body?: string
+  type?: string
+  client_message_id?: string | null
+  comic_id?: number | null
+  post_id?: number | null
+  images?: File[]
+}
+
+/** Có ảnh thì gửi dạng multipart, không có ảnh thì gửi JSON. */
+function postMessage<T>(url: string, payload: SendMessagePayload) {
+  if (!payload.images || payload.images.length === 0) {
+    return httpClient.post<T>(url, payload)
+  }
+
+  const formData = new FormData()
+  if (payload.body) formData.append('body', payload.body)
+  if (payload.type) formData.append('type', payload.type)
+  if (payload.client_message_id) formData.append('client_message_id', payload.client_message_id)
+  if (payload.comic_id) formData.append('comic_id', String(payload.comic_id))
+  if (payload.post_id) formData.append('post_id', String(payload.post_id))
+  payload.images.forEach((img) => formData.append('images[]', img))
+
+  return httpClient.post<T>(url, formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+}
+
 export class ChatService {
   /**
    * Get paginated conversations for authenticated user with optional tab ('main' | 'requests').
@@ -52,9 +78,9 @@ export class ChatService {
    */
   static async sendDirectMessage(
     userId: number,
-    payload: { body: string; type?: string; client_message_id?: string | null }
+    payload: SendMessagePayload
   ): Promise<{ data: Message; conversation: Conversation }> {
-    const response = await httpClient.post<{ data: Message; conversation: Conversation }>(
+    const response = await postMessage<{ data: Message; conversation: Conversation }>(
       `/chat/direct/${userId}/messages`,
       payload
     )
@@ -88,33 +114,9 @@ export class ChatService {
    */
   static async sendMessage(
     conversationId: number,
-    payload: {
-      body?: string
-      type?: string
-      client_message_id?: string | null
-      comic_id?: number | null
-      post_id?: number | null
-      images?: File[]
-    }
+    payload: SendMessagePayload
   ): Promise<Message> {
-    if (payload.images && payload.images.length > 0) {
-      const formData = new FormData()
-      if (payload.body) formData.append('body', payload.body)
-      if (payload.type) formData.append('type', payload.type)
-      if (payload.client_message_id) formData.append('client_message_id', payload.client_message_id)
-      if (payload.comic_id) formData.append('comic_id', String(payload.comic_id))
-      if (payload.post_id) formData.append('post_id', String(payload.post_id))
-      payload.images.forEach((img) => formData.append('images[]', img))
-
-      const response = await httpClient.post<{ data: Message }>(
-        `/chat/conversations/${conversationId}/messages`,
-        formData,
-        { headers: { 'Content-Type': 'multipart/form-data' } }
-      )
-      return response.data.data
-    }
-
-    const response = await httpClient.post<{ data: Message }>(
+    const response = await postMessage<{ data: Message }>(
       `/chat/conversations/${conversationId}/messages`,
       payload
     )

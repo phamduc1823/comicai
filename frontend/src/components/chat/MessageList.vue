@@ -75,6 +75,16 @@ watch(
   }
 )
 
+// Ảnh, truyện của tin mới nhất được tải sau phần chữ nên cuộn xuống lần nữa
+watch(
+  () => props.messages[props.messages.length - 1]?.attachments,
+  (attachments, previous) => {
+    if (attachments && !previous && !isLoadingOlder.value) {
+      scrollToBottom(true)
+    }
+  }
+)
+
 // Watch conversation change to reset scroll position to bottom
 watch(
   () => props.conversation?.id,

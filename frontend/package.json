@@ -19,6 +19,7 @@
     "test:community": "node tests/unit-community.mjs",
     "test:profile": "node tests/unit-profile.mjs",
     "test:chat:lazy": "node tests/unit-chat-lazy.mjs",
+    "test:chat:attachments": "node tests/unit-chat-attachments.mjs",
     "test:messaging-fixes": "node tests/unit-messaging-fixes.mjs",
     "test:notifications": "node tests/unit-notifications.mjs",
     "test:creator-application": "node tests/unit-creator-application.mjs",

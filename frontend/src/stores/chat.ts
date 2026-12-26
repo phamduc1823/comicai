@@ -39,6 +39,7 @@ export const useChatStore = defineStore('chat', () => {
   let isSyncingUnread = false
   let debouncedSyncTimer: ReturnType<typeof setTimeout> | null = null
   let openConversationToken = 0
+  const loadingAttachmentIds = new Set<number>()
 
   // Idempotency state: preserve client_message_id across retries for the same draft text
   let lastDraftText = ''
@@ -69,6 +70,48 @@ export const useChatStore = defineStore('chat', () => {
       fetchUnreadCount()
       debouncedSyncTimer = null
     }, 1500)
+  }
+
+  /** Sự kiện realtime chỉ có chữ, nên giữ lại phần đính kèm đã có trên màn hình. */
+  function keepAttachments(message: Message, existing: Message): Message {
+    return message.attachments ? message : { ...message, attachments: existing.attachments }
+  }
+
+  /**
+   * Sự kiện realtime không kèm ảnh, truyện, bài viết (gói tin Reverb giới hạn 10 KB),
+   * nên tải riêng tin nhắn đó qua API. Thử lại vài lần vì tin có thể chưa kịp lưu xong.
+   */
+  async function loadMissingAttachments(conversationId: number, messageId: number): Promise<void> {
+    const findTarget = () =>
+      Number(activeConversation.value?.id) === conversationId
+        ? activeMessages.value.find((m) => Number(m.id) === messageId)
+        : undefined
+
+    const target = findTarget()
+    if (!target || target.type === 'text' || target.attachments || loadingAttachmentIds.has(messageId)) {
+      return
+    }
+
+    loadingAttachmentIds.add(messageId)
+    try {
+      for (const delay of [0, 500, 1500]) {
+        if (delay) await new Promise((resolve) => setTimeout(resolve, delay))
+        if (!findTarget()) return
+        try {
+          const res = await ChatService.getMessages(conversationId, { after_id: messageId - 1, limit: 1 })
+          const loaded = res.data.find((m) => Number(m.id) === messageId)
+          if (loaded?.attachments) {
+            const current = findTarget()
+            if (current) current.attachments = loaded.attachments
+            return
+          }
+        } catch {
+          // Thử lại ở lượt sau; hết lượt thì mở lại cuộc trò chuyện vẫn thấy đủ
+        }
+      }
+    } finally {
+      loadingAttachmentIds.delete(messageId)
+    }
   }
 
   // Computed
@@ -482,6 +525,9 @@ export const useChatStore = defineStore('chat', () => {
           body: trimmed,
           type,
           client_message_id: clientMessageId,
+          comic_id: attachments?.comic_id,
+          post_id: attachments?.post_id,
+          images: attachments?.images,
         })
 
         clearClientMessageId()
@@ -789,7 +835,7 @@ export const useChatStore = defineStore('chat', () => {
 
       if (existingIdx !== -1) {
         // Reconcile optimistic message or update existing
-        activeMessages.value[existingIdx] = message
+        activeMessages.value[existingIdx] = keepAttachments(message, activeMessages.value[existingIdx])
         activeMessages.value = [...activeMessages.value]
       } else {
         // Append new message and reassign for immediate Vue 3 reactivity
@@ -801,6 +847,7 @@ export const useChatStore = defineStore('chat', () => {
           markAsRead(Number(message.id), currentUserId)
         }
       }
+      loadMissingAttachments(convId, Number(message.id))
 
       if (activeConversation.value) {
         activeConversation.value.last_message = {
@@ -882,7 +929,7 @@ export const useChatStore = defineStore('chat', () => {
       )
 
       if (existingIdx !== -1) {
-        activeMessages.value[existingIdx] = message
+        activeMessages.value[existingIdx] = keepAttachments(message, activeMessages.value[existingIdx])
         activeMessages.value = [...activeMessages.value]
       } else {
         activeMessages.value = [...activeMessages.value, message]
@@ -892,6 +939,7 @@ export const useChatStore = defineStore('chat', () => {
           markAsRead(Number(message.id), currentUserId)
         }
       }
+      loadMissingAttachments(convId, Number(message.id))
 
       if (activeConversation.value) {
         activeConversation.value.last_message = {

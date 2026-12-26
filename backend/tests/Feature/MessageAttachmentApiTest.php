@@ -196,4 +196,23 @@ class MessageAttachmentApiTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.attachments.comic.is_unavailable', true);
     }
+
+    public function test_first_message_of_new_conversation_keeps_image_and_comic(): void
+    {
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+        $comic = $this->createComic();
+
+        $res = $this->actingAs($userA, 'sanctum')
+            ->post("/api/chat/direct/{$userB->id}/messages", [
+                'type' => 'text',
+                'comic_id' => $comic->id,
+                'images' => [UploadedFile::fake()->image('a.png', 50, 50)],
+            ], ['Accept' => 'application/json']);
+
+        $res->assertCreated()
+            ->assertJsonPath('data.type', 'mixed')
+            ->assertJsonCount(1, 'data.attachments.images')
+            ->assertJsonPath('data.attachments.comic.id', $comic->id);
+    }
 }
