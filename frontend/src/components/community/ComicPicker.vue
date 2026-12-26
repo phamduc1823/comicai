@@ -12,6 +12,8 @@ const props = defineProps<{
   fallbackTitle?: string
   disabled?: boolean
   id?: string
+  /** Show the list over the page instead of pushing the content below it down. */
+  floating?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -89,7 +91,7 @@ onBeforeUnmount(() => {
 
 <template>
   <!-- Escape closes only this list, not the whole post form. -->
-  <div ref="root" class="picker" @keydown.esc="isOpen && ($event.stopPropagation(), close())">
+  <div ref="root" class="picker" :class="{ 'picker--floating': floating }" @keydown.esc="isOpen && ($event.stopPropagation(), close())">
     <button :id="id" type="button" class="picker-trigger" :disabled="disabled" :aria-expanded="isOpen" @click="toggle">
       <span class="picker-value">{{ modelValue === null ? emptyLabel : selectedTitle }}</span>
       <span aria-hidden="true"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></span>
@@ -168,6 +170,24 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-sm);
   background: var(--color-bg-surface);
   padding: 6px;
+}
+
+.picker--floating {
+  position: relative;
+}
+
+.picker--floating .picker-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 30;
+  width: 100%;
+  min-width: min(300px, 80vw);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+}
+
+.picker--floating .picker-list {
+  max-height: 300px;
 }
 
 .picker-list {

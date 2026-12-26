@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import ConfirmModal from '@/components/common/ConfirmModal.vue'
+import ComicPicker from '@/components/community/ComicPicker.vue'
 import { AdminService } from '@/services/adminService'
 import { CatalogService } from '@/services/catalogService'
 import { getErrorMessage } from '@/services/httpClient'
@@ -77,6 +78,13 @@ async function fetchBanners() {
     errorMessage.value = getErrorMessage(err, 'Không thể tải danh sách banner quản trị.')
   } finally {
     isLoading.value = false
+  }
+}
+
+// Truyện tìm được bằng ô tìm kiếm có thể chưa nằm trong danh sách tải sẵn
+function rememberComic(comic: ComicListItem) {
+  if (!approvedComics.value.some((c) => c.id === comic.id)) {
+    approvedComics.value.unshift(comic)
   }
 }
 
@@ -512,35 +520,15 @@ onMounted(() => {
                   </button>
                 </div>
 
-                <select
+                <ComicPicker
                   id="form-comic-id"
-                  v-model.number="formComicId"
-                  class="form-select"
-                  :class="{ 'is-invalid': formErrors.comic_id || comicsLoadError }"
+                  v-model="formComicId"
+                  :comics="approvedComics"
+                  :empty-label="isComicsLoading ? 'Đang tải danh sách truyện đã duyệt...' : '-- Chọn bộ truyện đã duyệt --'"
+                  :fallback-title="banners.find((b) => b.comic_id === formComicId)?.comic?.title"
                   :disabled="isSubmitting || isComicsLoading"
-                  required
-                >
-                  <option v-if="isComicsLoading" :value="null" disabled>
-                    Đang tải danh sách truyện đã duyệt...
-                  </option>
-                  <option v-else-if="comicsLoadError" :value="null" disabled>
-                    Lỗi tải danh sách: {{ comicsLoadError }}
-                  </option>
-                  <option v-else-if="approvedComics.length === 0" :value="null" disabled>
-                    -- Hiện không có bộ truyện nào ở trạng thái đã duyệt (approved) --
-                  </option>
-                  <option v-else :value="null" disabled>
-                    -- Chọn bộ truyện đã duyệt (approved) --
-                  </option>
-
-                  <option
-                    v-for="comic in approvedComics"
-                    :key="comic.id"
-                    :value="comic.id"
-                  >
-                    {{ comic.title }} (ID: {{ comic.id }})
-                  </option>
-                </select>
+                  @found="rememberComic"
+                />
 
                 <p v-if="formErrors.comic_id" class="error-feedback">{{ formErrors.comic_id }}</p>
                 <div v-else-if="comicsLoadError" class="comics-error-row">
@@ -1228,28 +1216,8 @@ onMounted(() => {
 }
 
 .form-input,
-.form-select {
-  height: 40px;
-  padding: 0 12px;
-  background-color: var(--color-bg-elevated);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
-  font-size: var(--font-size-sm);
-  outline: none;
-  transition: border-color var(--transition-fast);
-}
-
 .form-input:focus,
-.form-select:focus {
-  border-color: var(--color-primary);
-}
-
 .form-input.is-invalid,
-.form-select.is-invalid {
-  border-color: var(--color-danger);
-}
-
 .file-upload-box {
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);

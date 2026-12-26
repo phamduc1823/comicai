@@ -13,6 +13,7 @@ import {
   currentHistoryPosition,
   usePositionRestore,
 } from '@/composables/usePageReturnPosition'
+import ComicPicker from '@/components/community/ComicPicker.vue'
 import PostCard from '@/components/community/PostCard.vue'
 import PostFormModal from '@/components/community/PostFormModal.vue'
 import ShareRecipientModal from '@/components/chat/ShareRecipientModal.vue'
@@ -183,7 +184,21 @@ function handleMineTab() {
   fetchPosts()
 }
 
-function handleComicFilterChange() {
+// Truyện tìm được bằng ô tìm kiếm có thể chưa nằm trong danh sách tải sẵn
+function rememberComic(comic: ComicListItem) {
+  if (!availableComics.value.some((c) => c.id === comic.id)) {
+    availableComics.value.unshift(comic)
+  }
+}
+
+// Tên truyện khi mở trang bằng đường dẫn có sẵn bộ lọc
+const selectedComicTitle = computed(
+  () => posts.value.find((post) => post.comic?.id === selectedComicId.value)?.comic?.title
+)
+
+function handleComicFilterChange(comicId: number | null) {
+  if (selectedComicId.value === comicId) return
+  selectedComicId.value = comicId
   currentPage.value = 1
   syncUrlQuery()
   fetchPosts()
@@ -460,22 +475,18 @@ onUnmounted(() => {
             <!-- Filter by Comic -->
             <div class="filter-group">
               <label for="filter-comic-select" class="filter-label">Lọc theo truyện:</label>
-              <select
+              <ComicPicker
                 id="filter-comic-select"
-                v-model="selectedComicId"
-                class="filter-select"
+                class="filter-comic"
+                floating
+                :model-value="selectedComicId"
+                :comics="availableComics"
+                empty-label="Tất cả truyện"
+                :fallback-title="selectedComicTitle"
                 :disabled="isLoadingComics"
-                @change="handleComicFilterChange"
-              >
-                <option :value="null">Tất cả truyện</option>
-                <option
-                  v-for="comic in availableComics"
-                  :key="comic.id"
-                  :value="comic.id"
-                >
-                  {{ comic.title }}
-                </option>
-              </select>
+                @found="rememberComic"
+                @update:model-value="handleComicFilterChange"
+              />
               <button
                 v-if="hasActiveFilter"
                 type="button"
@@ -859,21 +870,9 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.filter-select {
-  height: 36px;
-  padding: 0 var(--spacing-sm);
-  background-color: var(--color-bg-base);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  color: var(--color-text-primary);
+.filter-comic {
+  width: 220px;
   font-size: var(--font-size-xs);
-  max-width: 220px;
-  cursor: pointer;
-}
-
-.filter-select:focus {
-  outline: none;
-  border-color: var(--color-primary);
 }
 
 .btn-clear-filter {
@@ -1086,9 +1085,9 @@ onUnmounted(() => {
     width: 100%;
   }
 
-  .filter-select {
+  .filter-comic {
     flex: 1;
-    max-width: none;
+    width: auto;
   }
 }
 </style>
