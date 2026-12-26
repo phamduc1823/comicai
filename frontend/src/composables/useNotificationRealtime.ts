@@ -6,11 +6,23 @@ import {
 } from '@/services/echoService'
 import { useNotificationStore } from '@/stores/notification'
 import { useAuthStore } from '@/stores/auth'
+import { useWalletStore } from '@/stores/wallet'
 import type { User } from '@/types/auth'
 import type { NotificationCreatedPayload } from '@/types/notification'
 
 // Periodic polling interval (10 seconds, within the 10-15s required range)
 const POLL_INTERVAL_MS = 10_000
+
+// Notifications that mean the wallet balance has just changed on the server
+const WALLET_TYPES = [
+  'coin_payment_approved',
+  'creator_revenue_received',
+  'creator_revenue_clawback',
+  'wallet_refund',
+  'withdrawal_cancelled',
+  'withdrawal_rejected',
+  'withdrawal_failed',
+]
 
 /**
  * Composable managing realtime notification listeners and safe visibility-aware polling.
@@ -152,6 +164,7 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
           'report_processed',
           'error_feedback_submitted',
           'creator_revenue_received',
+          'creator_revenue_clawback',
           'wallet_refund',
           'coin_payment_submitted',
           'coin_payment_approved',
@@ -172,6 +185,9 @@ export function useNotificationRealtime(userRef: Ref<User | null>) {
           notificationStore.handleRealtimeNotification(payload)
           if (type === 'creator_application_approved') {
             useAuthStore().fetchUser()
+          }
+          if (WALLET_TYPES.includes(type)) {
+            useWalletStore().fetchWallet(true)
           }
           dispatchNotificationReceivedOnce(payload)
         }

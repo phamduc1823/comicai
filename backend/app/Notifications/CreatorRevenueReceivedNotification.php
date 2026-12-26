@@ -60,6 +60,7 @@ class CreatorRevenueReceivedNotification extends Notification
         $body = "Độc giả đã mua trọn bộ truyện \"{$this->comic->title}\". Bạn nhận được +{$this->creatorAmount} Coin doanh thu.";
 
         return [
+            'kind' => self::KIND,
             'type' => self::KIND,
             'title' => $title,
             'body' => $body,
@@ -73,7 +74,7 @@ class CreatorRevenueReceivedNotification extends Notification
             'transaction_id' => $this->transactionId,
             'cover_url' => $coverUrl,
             'actor' => [
-                'name' => 'Hệ thống ComicAI',
+                'name' => 'Hệ thống BlueToon',
                 'avatar_url' => null,
                 'role' => 'system',
             ],

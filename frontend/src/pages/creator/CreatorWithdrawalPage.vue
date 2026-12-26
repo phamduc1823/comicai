@@ -11,6 +11,7 @@ import WithdrawalHistoryTable from '@/components/creator/withdrawal/WithdrawalHi
 import WithdrawalDetailModal from '@/components/creator/withdrawal/WithdrawalDetailModal.vue'
 import { CreatorWithdrawalService } from '@/services/creatorWithdrawalService'
 import { useAuthStore } from '@/stores/auth'
+import { useWalletStore } from '@/stores/wallet'
 import { useWithdrawalRealtime } from '@/composables/useWithdrawalRealtime'
 import { mapWithdrawalApiError } from '@/utils/withdrawal'
 import type {
@@ -26,6 +27,7 @@ import type { WithdrawalEventName, WithdrawalRealtimePayload } from '@/types/not
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
+const walletStore = useWalletStore()
 
 // Balance & Eligibility State
 const balance = ref<CreatorWithdrawalBalance | null>(null)
@@ -69,6 +71,8 @@ function showFeedback(message: string, type: 'success' | 'error' = 'success') {
 }
 
 async function loadBalance() {
+  // Keep the Coin balance in the page header in step with this page
+  walletStore.fetchWallet(true)
   isBalanceLoading.value = true
   balanceError.value = null
   try {

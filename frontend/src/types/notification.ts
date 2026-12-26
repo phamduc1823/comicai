@@ -16,6 +16,7 @@ export type NotificationKind =
   | 'report_processed'
   | 'content_violation_warning'
   | 'wallet_refund'
+  | 'creator_revenue_clawback'
   | 'account_status_changed'
   | 'creator_privilege_changed'
   | 'user_followed'

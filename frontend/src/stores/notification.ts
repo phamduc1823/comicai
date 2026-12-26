@@ -220,6 +220,7 @@ export const useNotificationStore = defineStore('notification', () => {
       'report_processed',
       'error_feedback_submitted',
       'creator_revenue_received',
+      'creator_revenue_clawback',
       'wallet_refund',
       'coin_payment_submitted',
       'coin_payment_approved',

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\NotificationCreated;
 use App\Models\Chapter;
 use App\Models\CoinTransaction;
 use App\Models\Comic;
@@ -15,6 +16,7 @@ use App\Models\Wallet;
 use App\Notifications\CreatorRevenueClawbackNotification;
 use App\Services\Contracts\ComicPurchaseServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class ComicRefundTest extends TestCase
@@ -294,6 +296,28 @@ class ComicRefundTest extends TestCase
         $this->assertCount(1, $notifications);
         $this->assertSame(70, $notifications->first()->data['debt_created']);
         $this->assertStringContainsString('ghi nhận 70 Coin nợ', $notifications->first()->data['body']);
+    }
+
+    /** The browser refreshes the wallet from these types, so each one must reach it as its kind. */
+    public function test_sale_and_refund_reach_the_creator_and_reader_in_realtime_with_their_kind(): void
+    {
+        Event::fake([NotificationCreated::class]);
+        $creator = $this->createUser('creator');
+        Wallet::create(['user_id' => $creator->id, 'balance' => 0]);
+        $reader = $this->createUser('reader');
+        Wallet::create(['user_id' => $reader->id, 'balance' => 100]);
+        $comic = $this->createComic($creator, ['price' => 100]);
+
+        $this->actingAs($reader)->postJson("/api/comics/{$comic->id}/purchase")->assertStatus(200);
+        $purchase = ComicPurchase::where('user_id', $reader->id)->where('comic_id', $comic->id)->firstOrFail();
+        $this->actingAs($this->createUser('admin'))->postJson("/api/admin/comic-purchases/{$purchase->id}/refund", [
+            'reason' => 'Truyện bị khiếu nại',
+        ])->assertStatus(200);
+
+        $types = fn (User $user) => Event::dispatched(NotificationCreated::class, fn ($e) => $e->recipientId === $user->id)
+            ->map(fn ($args) => $args[0]->notificationPayload['type'])->values()->all();
+        $this->assertEqualsCanonicalizing(['creator_revenue_received', 'creator_revenue_clawback'], $types($creator));
+        $this->assertContains('wallet_refund', $types($reader));
     }
 
     public function test_debt_accumulation_when_creator_already_has_debt(): void
