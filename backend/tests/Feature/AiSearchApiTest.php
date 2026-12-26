@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Chapter;
 use App\Models\Comic;
 use App\Models\Genre;
 use App\Models\Tag;
@@ -99,6 +100,28 @@ class AiSearchApiTest extends TestCase
         $response->assertJsonPath('meta.query', 'Đại Hiệp');
         $response->assertJsonPath('meta.total', 1);
         $this->assertTrue($response->json('meta.is_fallback'));
+    }
+
+    /** Comic cards show the chapter count, so results must carry the published one. */
+    public function test_results_include_the_number_of_published_chapters(): void
+    {
+        $comic = $this->createComic(['title' => 'Đại Hiệp Khám Phá Bí Cảnh']);
+        $this->createComic(['title' => 'Đại Hiệp Chưa Có Chương']);
+        foreach (['published', 'published', 'draft'] as $i => $status) {
+            $chapter = Chapter::create([
+                'comic_id' => $comic->id,
+                'chapter_number' => $i + 1,
+                'title' => 'Chương thử',
+                'slug' => 'chuong-'.($i + 1),
+            ]);
+            $chapter->forceFill(['status' => $status])->save();
+        }
+
+        $counts = collect($this->getJson('/api/ai-search?q=Đại+Hiệp')->assertOk()->json('data'))
+            ->pluck('published_chapters_count', 'title');
+
+        $this->assertSame(2, $counts['Đại Hiệp Khám Phá Bí Cảnh']);
+        $this->assertSame(0, $counts['Đại Hiệp Chưa Có Chương']);
     }
 
     /**

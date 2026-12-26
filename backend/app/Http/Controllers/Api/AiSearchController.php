@@ -6,6 +6,7 @@ use App\Exceptions\InsufficientCoinsException;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequestIdMiddleware;
 use App\Http\Requests\AiSearchRequest;
+use App\Models\Chapter;
 use App\Models\CoinTransaction;
 use App\Models\User;
 use App\Services\AI\AiFeatureSettings;
@@ -204,7 +205,7 @@ class AiSearchController extends Controller
         }
 
         return response()->json([
-            'data' => $results,
+            'data' => $this->withChapterCounts($results),
             'meta' => [
                 'total' => count($results),
                 'query' => $query,
@@ -221,6 +222,27 @@ class AiSearchController extends Controller
                 'charged' => $charged,
             ],
         ])->header(RequestIdMiddleware::HEADER_NAME, $requestId);
+    }
+
+    /**
+     * Comic cards show the number of published chapters, whichever search produced the result.
+     *
+     * @param array<int, array<string, mixed>> $results
+     * @return array<int, array<string, mixed>>
+     */
+    protected function withChapterCounts(array $results): array
+    {
+        $counts = Chapter::query()
+            ->whereIn('comic_id', array_column($results, 'id'))
+            ->where('status', 'published')
+            ->selectRaw('comic_id, COUNT(*) as total')
+            ->groupBy('comic_id')
+            ->pluck('total', 'comic_id');
+
+        return array_map(
+            fn (array $item) => $item + ['published_chapters_count' => (int) ($counts[$item['id']] ?? 0)],
+            $results
+        );
     }
 
     /** The key is generated here: a repeated client request id must not buy a free search. */
