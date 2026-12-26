@@ -203,7 +203,7 @@ async function render(path, { user = null, prepare } = {}) {
 const reader = { id: 5, name: 'Reader', role: 'reader' }
 
 await test('the bubble is closed by default and hidden on admin and sign-in pages', async () => {
-  assert.match(await render('/'), /Mở chatbot ComicAI/)
+  assert.match(await render('/'), /Mở chatbot BlueToon/)
   assert.doesNotMatch(await render('/'), /id="chatbot-window"/)
   for (const path of ['/admin', '/admin/users', '/login', '/register']) {
     assert.doesNotMatch(await render(path), /floating-chatbot/, path)

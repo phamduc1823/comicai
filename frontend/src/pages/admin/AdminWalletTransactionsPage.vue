@@ -171,7 +171,7 @@ onMounted(() => {
     <header class="page-header">
       <div>
         <h1 class="page-title">Sổ Cái & Ví Coin</h1>
-        <p class="page-subtitle">Sổ cái giao dịch ảo ComicAI lưu vết bất biến tất cả luồng nạp, tiêu và hoàn trả Coin.</p>
+        <p class="page-subtitle">Sổ cái giao dịch ảo BlueToon lưu vết bất biến tất cả luồng nạp, tiêu và hoàn trả Coin.</p>
       </div>
     </header>
 

@@ -33,8 +33,8 @@ describe('CAI-CATALOG-04: Multi-select Search Filters & Updated Catalog Heading'
     )
     assert.match(
       homeSearchFile,
-      /Tìm kiếm theo bộ và hoặc tìm kiếm bằng AI/,
-      'HomeSearchSection must match exact subtitle: "Tìm kiếm theo bộ và hoặc tìm kiếm bằng AI"'
+      /Tìm kiếm theo bộ lọc hoặc bằng AI/,
+      'HomeSearchSection must match exact subtitle: "Tìm kiếm theo bộ lọc hoặc bằng AI"'
     )
 
     // Exact heading in ComicsPage: Tìm kiếm <span class="highlight">Truyện tranh</span>
@@ -45,8 +45,8 @@ describe('CAI-CATALOG-04: Multi-select Search Filters & Updated Catalog Heading'
     )
     assert.match(
       comicsPageFile,
-      /Tìm kiếm theo bộ và hoặc tìm kiếm bằng AI/,
-      'ComicsPage must match exact subtitle: "Tìm kiếm theo bộ và hoặc tìm kiếm bằng AI"'
+      /Tìm kiếm theo bộ lọc hoặc bằng AI/,
+      'ComicsPage must match exact subtitle: "Tìm kiếm theo bộ lọc hoặc bằng AI"'
     )
   })
 

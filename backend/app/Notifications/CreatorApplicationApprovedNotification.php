@@ -59,7 +59,7 @@ class CreatorApplicationApprovedNotification extends Notification
         return [
             'kind' => self::KIND,
             'title' => 'Hồ sơ Creator đã được duyệt',
-            'body' => 'Chúc mừng! Hồ sơ đăng ký Creator của bạn đã được duyệt. Bạn đã trở thành Creator trên ComicAI.',
+            'body' => 'Chúc mừng! Hồ sơ đăng ký Creator của bạn đã được duyệt. Bạn đã trở thành Creator trên BlueToon.',
             'actor' => [
                 'id' => (int) $this->admin->id,
                 'name' => (string) $this->admin->name,

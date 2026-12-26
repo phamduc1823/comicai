@@ -25,7 +25,7 @@ onMounted(() => store.loadChat())
       <template #before>
         <p v-if="store.isLoading" class="hint">Đang tải cuộc trò chuyện…</p>
         <p v-else-if="!store.messages.length" class="hint">
-          Hỏi về nội dung, so sánh hoặc nhờ gợi ý truyện trên ComicAI. Mỗi ngày 1 tin nhắn miễn phí, sau đó
+          Hỏi về nội dung, so sánh hoặc nhờ gợi ý truyện trên BlueToon. Mỗi ngày 1 tin nhắn miễn phí, sau đó
           {{ status?.price ?? 2 }} Coin mỗi câu trả lời. Lịch sử chỉ được lưu trong ngày.
         </p>
       </template>

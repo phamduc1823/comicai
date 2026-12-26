@@ -45,7 +45,7 @@ onMounted(() => {
     <header class="page-header">
       <div>
         <h1 class="page-title">Thống kê tổng quát</h1>
-        <p class="page-subtitle">Tổng quan chỉ số vận hành, hàng đợi kiểm duyệt và tình hình tài chính nền tảng ComicAI.</p>
+        <p class="page-subtitle">Tổng quan chỉ số vận hành, hàng đợi kiểm duyệt và tình hình tài chính nền tảng BlueToon.</p>
       </div>
       <button type="button" class="btn btn-secondary btn-sm" :disabled="isLoading" @click="fetchStats">
         <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> Làm mới dữ liệu

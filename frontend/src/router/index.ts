@@ -154,7 +154,7 @@ const router = createRouter({
       name: 'account-users',
       component: () => import('@/pages/UserConnectionsPage.vue'),
       meta: {
-        title: 'Người dùng — ComicAI',
+        title: 'Người dùng — BlueToon',
         requiresAuth: true,
       },
     },

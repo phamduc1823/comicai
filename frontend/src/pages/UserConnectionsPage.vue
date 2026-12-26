@@ -163,7 +163,7 @@ onMounted(() => {
         <div class="header-titles">
           <h1 class="page-title">Người dùng</h1>
           <p class="page-subtitle">
-            Quản lý danh sách Người theo dõi và Đang theo dõi của tài khoản trên ComicAI.
+            Quản lý danh sách Người theo dõi và Đang theo dõi của tài khoản trên BlueToon.
           </p>
         </div>
       </header>

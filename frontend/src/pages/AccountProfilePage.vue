@@ -527,7 +527,7 @@ onMounted(() => {
           <div class="panel-section-header">
             <h2 class="panel-section-title">Cập nhật thông tin cá nhân</h2>
             <p class="panel-section-desc">
-              Quản lý thông tin hiển thị và ảnh đại diện tài khoản của bạn trên ComicAI/BlueToon.
+              Quản lý thông tin hiển thị và ảnh đại diện tài khoản của bạn trên BlueToon.
             </p>
           </div>
 

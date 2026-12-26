@@ -1069,7 +1069,7 @@ onUnmounted(() => {
             <span class="ai-sparkle-icon" aria-hidden="true"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></span>
             <div class="ai-title-wrap">
               <h2 class="ai-title">Tóm tắt nội dung thông minh</h2>
-              <span class="ai-badge">Trợ lý AI ComicAI</span>
+              <span class="ai-badge">Trợ lý AI BlueToon</span>
             </div>
           </div>
           <p class="ai-text">{{ comic.ai_summary }}</p>

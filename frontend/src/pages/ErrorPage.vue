@@ -80,7 +80,7 @@ const errorContent = computed(() => {
       badgeText: 'LỖI ĐƯỜNG TRUYỀN',
       badgeClass: 'badge-info',
       title: 'Không thể kết nối đến máy chủ',
-      description: customMessage.value || 'Không thể kết nối đến hệ thống ComicAI. Vui lòng kiểm tra lại đường truyền internet của bạn và thử lại.',
+      description: customMessage.value || 'Không thể kết nối đến hệ thống BlueToon. Vui lòng kiểm tra lại đường truyền internet của bạn và thử lại.',
       showRetry: true,
     }
   }
@@ -356,7 +356,7 @@ onMounted(() => {
           <div class="success-icon" aria-hidden="true"><i class="fa-solid fa-circle-check" aria-hidden="true"></i></div>
           <h4 class="success-title">Đã gửi phản hồi thành công!</h4>
           <p class="success-text">
-            Cảm ơn bạn đã đóng góp giúp hệ thống ComicAI (BlueToon) ngày một hoàn thiện hơn. Đội ngũ kỹ thuật sẽ sớm kiểm tra và khắc phục sự cố này.
+            Cảm ơn bạn đã đóng góp giúp hệ thống BlueToon ngày một hoàn thiện hơn. Đội ngũ kỹ thuật sẽ sớm kiểm tra và khắc phục sự cố này.
           </p>
           <div class="modal-actions-right">
             <button

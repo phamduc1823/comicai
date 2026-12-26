@@ -640,7 +640,7 @@ onUnmounted(() => {
           Tìm kiếm <span class="highlight">Truyện tranh</span>
         </h1>
         <p class="hero-subtitle">
-          Tìm kiếm theo bộ và hoặc tìm kiếm bằng AI
+          Tìm kiếm theo bộ lọc hoặc bằng AI
         </p>
 
         <!-- Search Box -->

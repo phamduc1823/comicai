@@ -56,7 +56,7 @@ describe('CAI-QD1: Homepage Comic Search & Full Catalog Integration Suite', () =
 
     // Hero Header matching CAI-CATALOG-04 specification
     assert.match(searchFile, /Tìm kiếm\s+<span class="highlight">Truyện tranh<\/span>/, 'Must match exact title: Tìm kiếm Truyện tranh')
-    assert.match(searchFile, /Tìm kiếm theo bộ và hoặc tìm kiếm bằng AI/, 'Must match exact subtitle')
+    assert.match(searchFile, /Tìm kiếm theo bộ lọc hoặc bằng AI/, 'Must match exact subtitle')
 
     // Search bar with mode dropdown
     assert.match(searchFile, /search-mode-select/, 'Must have search-mode-select dropdown')

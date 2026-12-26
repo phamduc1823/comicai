@@ -43,7 +43,7 @@ class SystemBroadcastNotification extends Notification
             'body' => $this->message,
             'actor' => [
                 'id' => $this->admin?->id,
-                'name' => $this->admin?->name ?? 'Ban Quản Trị ComicAI',
+                'name' => $this->admin?->name ?? 'Ban Quản Trị BlueToon',
                 'avatar_path' => $this->admin?->avatar_path,
                 'role' => 'admin',
             ],

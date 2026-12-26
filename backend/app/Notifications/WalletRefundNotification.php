@@ -71,7 +71,7 @@ class WalletRefundNotification extends Notification
             'reason' => (string) $this->reason,
             'actor' => [
                 'id' => $this->admin ? (int) $this->admin->id : null,
-                'name' => $this->admin ? (string) $this->admin->name : 'Hệ Thống ComicAI',
+                'name' => $this->admin ? (string) $this->admin->name : 'Hệ Thống BlueToon',
                 'avatar_path' => $this->admin?->avatar_path,
                 'avatar_url' => $avatarUrl,
                 'role' => 'admin',

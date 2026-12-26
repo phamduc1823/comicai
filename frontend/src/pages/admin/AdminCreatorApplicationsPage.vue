@@ -229,7 +229,7 @@ onMounted(() => {
       <header class="page-header">
         <div class="header-left">
           <h1 class="page-title">Hồ sơ Đăng ký người sáng tác</h1>
-          <p class="page-desc">Xét duyệt và quản lý các hồ sơ đăng ký trở thành tác giả truyện tranh trên ComicAI.</p>
+          <p class="page-desc">Xét duyệt và quản lý các hồ sơ đăng ký trở thành tác giả truyện tranh trên BlueToon.</p>
         </div>
         <div class="header-right">
           <button

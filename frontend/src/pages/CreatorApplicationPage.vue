@@ -431,7 +431,7 @@ onMounted(async () => {
       <!-- 1. Hero / Introduction Section -->
       <section class="hero-section">
         <div class="hero-badge">BlueToon · Kênh sáng tác</div>
-        <h1 class="hero-title">Trở thành Tác giả trên ComicAI</h1>
+        <h1 class="hero-title">Trở thành Tác giả trên BlueToon</h1>
         <p class="hero-subtitle">
           Xuất bản tác phẩm của bạn, kết nối cùng hàng vạn người đọc và phát triển sự nghiệp sáng tác truyện tranh trực tuyến.
         </p>

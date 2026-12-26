@@ -142,7 +142,7 @@ onMounted(() => {
       <div class="guest-cta-icon" aria-hidden="true"><i class="fa-solid fa-handshake" aria-hidden="true"></i></div>
       <h2 class="guest-cta-title">Kết nối cùng người đọc</h2>
       <p class="guest-cta-desc">
-        Đăng nhập vào ComicAI để theo dõi tác giả, kết nối với cộng đồng và gửi nhận tin nhắn trực tiếp.
+        Đăng nhập vào BlueToon để theo dõi tác giả, kết nối với cộng đồng và gửi nhận tin nhắn trực tiếp.
       </p>
       <router-link to="/login?redirect=/community" class="btn-login-cta">
         Đăng nhập ngay

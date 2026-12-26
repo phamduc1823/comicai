@@ -33,9 +33,9 @@ class ChatbotContextBuilder
     /** Never offered as a suggestion; asking for such a comic by name is unaffected. */
     private const UNSUGGESTED_AGE_RATINGS = ['18+'];
 
-    private const OUT_OF_SCOPE_REPLY = 'Mình chỉ hỗ trợ về truyện tranh và cách sử dụng ComicAI. Bạn thử hỏi về một bộ truyện, thể loại hoặc tính năng của website nhé.';
+    private const OUT_OF_SCOPE_REPLY = 'Mình chỉ hỗ trợ về truyện tranh và cách sử dụng BlueToon. Bạn thử hỏi về một bộ truyện, thể loại hoặc tính năng của website nhé.';
 
-    private const BLOCKED_REPLY = 'Mình không thể hỗ trợ yêu cầu này theo quy định của nền tảng. Bạn có thể hỏi về truyện tranh hoặc cách sử dụng ComicAI.';
+    private const BLOCKED_REPLY = 'Mình không thể hỗ trợ yêu cầu này theo quy định của nền tảng. Bạn có thể hỏi về truyện tranh hoặc cách sử dụng BlueToon.';
 
     /** Always refused. Matched against the lowercased message with diacritics. */
     private const BLOCKED_PATTERNS = [
@@ -101,7 +101,7 @@ class ChatbotContextBuilder
         }
 
         if (preg_match('/^(xin chào|chào|hello|hi|alo|cảm ơn|thanks|ok)( (bạn|ad|bot|nhé|nha))?[\s!.?]*$/u', $lower)) {
-            return $this->result(self::REFUSED, 'Chào bạn! Mình có thể giới thiệu, so sánh và gợi ý truyện trên ComicAI. Bạn muốn tìm truyện gì?');
+            return $this->result(self::REFUSED, 'Chào bạn! Mình có thể giới thiệu, so sánh và gợi ý truyện trên BlueToon. Bạn muốn tìm truyện gì?');
         }
 
         $missing = $this->missingNames($message, $titles);
@@ -115,7 +115,7 @@ class ChatbotContextBuilder
         $suggesting = false;
         if ($matchedIds === [] && $help === []) {
             if ($missing !== []) {
-                return $this->result(self::NOT_FOUND, 'Mình không tìm thấy truyện "'.implode('", "', $missing).'" trên ComicAI. Bạn thử kiểm tra lại tên hoặc mô tả nội dung bạn muốn đọc nhé.', missing: $missing);
+                return $this->result(self::NOT_FOUND, 'Mình không tìm thấy truyện "'.implode('", "', $missing).'" trên BlueToon. Bạn thử kiểm tra lại tên hoặc mô tả nội dung bạn muốn đọc nhé.', missing: $missing);
             }
 
             $matchedIds = $this->searchByPreference($lower);
@@ -131,7 +131,7 @@ class ChatbotContextBuilder
         $comics = $this->metadata($matchedIds, $suggesting ? 200 : 600);
 
         if ($comics === [] && $help === []) {
-            return $this->result(self::NOT_FOUND, 'Mình chưa tìm thấy truyện phù hợp trên ComicAI. Bạn thử cho mình tên truyện, thể loại hoặc mô tả rõ hơn nhé.', missing: $missing);
+            return $this->result(self::NOT_FOUND, 'Mình chưa tìm thấy truyện phù hợp trên BlueToon. Bạn thử cho mình tên truyện, thể loại hoặc mô tả rõ hơn nhé.', missing: $missing);
         }
 
         return $this->result(self::READY, null, $comics, $missing, $help, $list);

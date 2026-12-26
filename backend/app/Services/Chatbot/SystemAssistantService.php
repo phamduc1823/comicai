@@ -307,7 +307,7 @@ class SystemAssistantService
                 'Xem danh mục truyện', '/comics'
             ),
             'help_vip' => $article(
-                "VIP trên ComicAI được mua theo từng truyện, không phải gói thuê bao. Giá mỗi truyện VIP do tác giả đặt, từ {$minPrice} đến {$maxPrice} Coin. Mua một lần để đọc toàn bộ chương của truyện đó.",
+                "VIP trên BlueToon được mua theo từng truyện, không phải gói thuê bao. Giá mỗi truyện VIP do tác giả đặt, từ {$minPrice} đến {$maxPrice} Coin. Mua một lần để đọc toàn bộ chương của truyện đó.",
                 'Xem danh mục truyện', '/comics'
             ),
             'help_comment' => $article(
