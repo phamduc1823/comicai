@@ -342,6 +342,15 @@ async function handleConfirmClearAll() {
 }
 
 /**
+ * Tải cả 3 mục ngay khi mở trang để số lượng trên mỗi mục hiện sẵn, không đợi bấm vào.
+ */
+function loadAllTabs() {
+  fetchFollows(1)
+  fetchBookmarks(1)
+  fetchHistory(1)
+}
+
+/**
  * Switch active library tab and synchronize with URL query.
  */
 function switchTab(tab: LibraryTab) {
@@ -456,30 +465,13 @@ watch(
       historyError.value = null
 
       if (authStore.isAuthenticated) {
-        if (activeTab.value === 'follows') {
-          fetchFollows(1)
-        } else if (activeTab.value === 'bookmarks') {
-          fetchBookmarks(1)
-        } else {
-          fetchHistory(1)
-        }
+        loadAllTabs()
       }
     }
   }
 )
 
-onMounted(() => {
-  if (route.query.tab === 'bookmarks') {
-    activeTab.value = 'bookmarks'
-    fetchBookmarks(1)
-  } else if (route.query.tab === 'history') {
-    activeTab.value = 'history'
-    fetchHistory(1)
-  } else {
-    activeTab.value = 'follows'
-    fetchFollows(1)
-  }
-})
+onMounted(loadAllTabs)
 
 onUnmounted(() => {
   isComponentMounted.value = false
