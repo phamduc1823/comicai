@@ -745,6 +745,12 @@ class CreatorChapterController extends Controller
                 throw new \DomainException('Chỉ có thể thu hồi chương đã phát hành.');
             }
 
+            // Tác giả còn công nợ phải giữ chương đã đăng để doanh thu tiếp tục trừ nợ; quản trị viên không bị chặn.
+            $user = request()->user();
+            if ($user->role !== 'admin' && (int) $user->wallet()->value('debt_balance') > 0) {
+                abort(422, 'Bạn đang có công nợ chưa trừ hết nên chưa thể thu hồi chương đã đăng. Vui lòng liên hệ quản trị viên nếu cần sửa chương.');
+            }
+
             $locked->status = 'draft';
             $locked->save();
             $chapter = $locked;

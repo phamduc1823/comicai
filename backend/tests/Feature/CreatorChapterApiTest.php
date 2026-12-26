@@ -7,6 +7,7 @@ use App\Models\ChapterImage;
 use App\Models\Comic;
 use App\Models\Genre;
 use App\Models\User;
+use App\Models\Wallet;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -601,6 +602,53 @@ class CreatorChapterApiTest extends TestCase
         // Recalling a draft chapter is denied by Policy (403)
         $resRecallDraft = $this->actingAs($this->creatorA)->postJson("/api/creator/chapters/{$chapter->id}/recall");
         $resRecallDraft->assertStatus(403);
+    }
+
+    /**
+     * 13b. Tác giả còn công nợ không thu hồi được chương đã đăng; trừ hết nợ thì thu hồi được.
+     */
+    public function test_creator_with_debt_cannot_recall_until_debt_is_cleared(): void
+    {
+        $chapter = $this->createPublishedChapterForDebtTest();
+        $wallet = Wallet::create(['user_id' => $this->creatorA->id, 'debt_balance' => 70]);
+
+        $this->actingAs($this->creatorA)
+            ->postJson("/api/creator/chapters/{$chapter->id}/recall")
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Bạn đang có công nợ chưa trừ hết nên chưa thể thu hồi chương đã đăng. Vui lòng liên hệ quản trị viên nếu cần sửa chương.');
+        $this->assertSame('published', $chapter->fresh()->status);
+
+        $wallet->update(['debt_balance' => 0]);
+
+        $this->actingAs($this->creatorA)
+            ->postJson("/api/creator/chapters/{$chapter->id}/recall")
+            ->assertStatus(200);
+        $this->assertSame('draft', $chapter->fresh()->status);
+    }
+
+    /**
+     * 13c. Quản trị viên vẫn thu hồi được chương của tác giả đang còn công nợ.
+     */
+    public function test_admin_can_recall_chapter_of_creator_with_debt(): void
+    {
+        $chapter = $this->createPublishedChapterForDebtTest();
+        Wallet::create(['user_id' => $this->creatorA->id, 'debt_balance' => 70]);
+
+        $this->actingAs($this->admin)
+            ->postJson("/api/creator/chapters/{$chapter->id}/recall")
+            ->assertStatus(200);
+        $this->assertSame('draft', $chapter->fresh()->status);
+    }
+
+    private function createPublishedChapterForDebtTest(): Chapter
+    {
+        return Chapter::create([
+            'comic_id' => $this->comicA->id,
+            'chapter_number' => '1.00',
+            'title' => 'Chương Đã Đăng',
+            'slug' => 'chuong-da-dang',
+            'status' => 'published',
+        ]);
     }
 
     /**
