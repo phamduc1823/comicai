@@ -962,6 +962,7 @@ class NotificationService
         }
 
         $notificationObj = new CreatorRevenueClawbackNotification(
+            creator: $creator,
             comic: $comic,
             clawbackAmount: $clawbackAmount,
             debtCreated: $debtCreated,

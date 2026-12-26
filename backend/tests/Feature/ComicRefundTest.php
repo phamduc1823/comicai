@@ -12,6 +12,7 @@ use App\Models\CreatorDebtLedger;
 use App\Models\PlatformRevenueLedger;
 use App\Models\User;
 use App\Models\Wallet;
+use App\Notifications\CreatorRevenueClawbackNotification;
 use App\Services\Contracts\ComicPurchaseServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -270,6 +271,29 @@ class ComicRefundTest extends TestCase
             'debt_before' => 0,
             'debt_after' => 35,
         ]);
+    }
+
+    public function test_creator_is_notified_when_refund_creates_debt(): void
+    {
+        $admin = $this->createUser('admin');
+        $creator = $this->createUser('creator');
+        $creatorWallet = Wallet::create(['user_id' => $creator->id, 'balance' => 0]);
+        $reader = $this->createUser('reader');
+        Wallet::create(['user_id' => $reader->id, 'balance' => 100]);
+        $comic = $this->createComic($creator, ['price' => 100]);
+
+        $this->actingAs($reader)->postJson("/api/comics/{$comic->id}/purchase")->assertStatus(200);
+        $creatorWallet->refresh()->update(['balance' => 0, 'withdrawable_balance' => 0]);
+        $purchase = ComicPurchase::where('user_id', $reader->id)->where('comic_id', $comic->id)->firstOrFail();
+
+        $this->actingAs($admin)->postJson("/api/admin/comic-purchases/{$purchase->id}/refund", [
+            'reason' => 'Truyện bị khiếu nại',
+        ])->assertStatus(200)->assertJsonPath('data.creator_debt_created', 70);
+
+        $notifications = $creator->notifications()->where('type', CreatorRevenueClawbackNotification::class)->get();
+        $this->assertCount(1, $notifications);
+        $this->assertSame(70, $notifications->first()->data['debt_created']);
+        $this->assertStringContainsString('ghi nhận 70 Coin nợ', $notifications->first()->data['body']);
     }
 
     public function test_debt_accumulation_when_creator_already_has_debt(): void
