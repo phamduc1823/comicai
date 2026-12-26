@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Comic;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -99,5 +100,25 @@ class AdminUserApiTest extends TestCase
 
         $this->assertEquals('creator', $this->reader->fresh()->role);
         $this->assertNotNull($this->reader->fresh()->creatorProfile);
+    }
+
+    public function test_admin_user_list_and_comic_detail_return_the_public_avatar_url(): void
+    {
+        $creator = User::factory()->create(['role' => 'creator', 'is_active' => true, 'avatar_path' => 'avatars/thu.jpg']);
+        $comic = Comic::create([
+            'user_id' => $creator->id,
+            'title' => 'Truyện thử ảnh đại diện',
+            'slug' => 'truyen-thu-anh-dai-dien',
+            'author_name' => 'Tác giả thử',
+            'cover_path' => 'comics/covers/thu.jpg',
+        ]);
+
+        $list = $this->actingAs($this->admin1, 'sanctum')->getJson('/api/admin/users')->assertOk();
+        $users = collect($list->json('data'))->keyBy('id');
+        $this->assertStringEndsWith('/storage/avatars/thu.jpg', $users[$creator->id]['avatar_url']);
+        $this->assertNull($users[$this->reader->id]['avatar_url']);
+
+        $detail = $this->actingAs($this->admin1, 'sanctum')->getJson("/api/admin/comics/{$comic->id}")->assertOk();
+        $this->assertStringEndsWith('/storage/avatars/thu.jpg', $detail->json('data.user.avatar_url'));
     }
 }

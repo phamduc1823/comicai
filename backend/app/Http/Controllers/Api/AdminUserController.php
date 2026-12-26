@@ -64,6 +64,7 @@ class AdminUserController extends Controller
 
         $perPage = min(max((int) $request->input('per_page', 20), 1), 100);
         $paginated = $query->paginate($perPage);
+        $paginated->getCollection()->each->append('avatar_url');
 
         return response()->json([
             'status' => 'success',

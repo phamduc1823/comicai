@@ -252,6 +252,7 @@ export interface AdminUser {
   role: 'reader' | 'creator' | 'admin'
   is_active: boolean
   avatar_path: string | null
+  avatar_url?: string | null
   email_verified_at: string | null
   created_at: string | null
   comics_count?: number
@@ -376,6 +377,7 @@ export interface AdminComicDetail {
     email: string
     role?: string
     is_active?: boolean
+    avatar_url?: string | null
     created_at?: string
   }
   approver?: {

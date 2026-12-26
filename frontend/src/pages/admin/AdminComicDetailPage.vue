@@ -588,7 +588,8 @@ watch(
               <h3 class="card-title">Hồ sơ Tác giả / Người đăng</h3>
               <div class="creator-profile-box">
                 <div class="creator-avatar-wrap">
-                  <span>{{ (comic.user?.name || 'A')[0].toUpperCase() }}</span>
+                  <img v-if="comic.user?.avatar_url" :src="comic.user.avatar_url" :alt="'Ảnh đại diện của ' + comic.user.name" class="creator-avatar-img" />
+                  <span v-else>{{ (comic.user?.name || 'A')[0].toUpperCase() }}</span>
                 </div>
                 <div class="creator-details">
                   <h4 class="creator-name">{{ comic.user?.name || 'Ẩn danh' }}</h4>
@@ -1429,6 +1430,14 @@ watch(
   font-weight: 700;
   color: #fff;
   font-size: 18px;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.creator-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .creator-name {

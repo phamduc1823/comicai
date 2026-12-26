@@ -100,13 +100,14 @@ class AdminComicCatalogController extends Controller
     public function show(int $id): JsonResponse
     {
         $comic = Comic::with([
-            'user:id,name,email,role,is_active,created_at',
+            'user:id,name,email,role,is_active,avatar_path,created_at',
             'genres:id,name,slug',
             'tags:id,name,slug',
             'approver:id,name,email',
         ])
             ->withCount(['chapters', 'purchases'])
             ->findOrFail($id);
+        $comic->user?->append('avatar_url');
 
         return response()->json([
             'status' => 'success',

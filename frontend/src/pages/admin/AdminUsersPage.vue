@@ -232,7 +232,8 @@ onMounted(() => {
             <td>#{{ u.id }}</td>
             <td>
               <div class="user-cell">
-                <div class="user-avatar-initial">{{ u.name.charAt(0).toUpperCase() }}</div>
+                <img v-if="u.avatar_url" :src="u.avatar_url" :alt="'Ảnh đại diện của ' + u.name" class="user-avatar-img" />
+                <div v-else class="user-avatar-initial">{{ u.name.charAt(0).toUpperCase() }}</div>
                 <div>
                   <strong class="user-name">{{ u.name }}</strong>
                   <div class="user-email">{{ u.email }}</div>
@@ -547,6 +548,14 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.user-avatar-img {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
 }
 
 .user-avatar-initial {
