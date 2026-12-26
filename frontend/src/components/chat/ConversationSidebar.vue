@@ -206,6 +206,7 @@ function getRecipientInitials(conv: Conversation): string {
       <span class="conversation-info">
         <span class="conversation-row-top">
           <span class="recipient-name">{{ support.recipient.name }}</span>
+          <i v-if="supportConversation?.is_muted" class="fa-solid fa-bell-slash muted-icon" title="Đã tắt thông báo" aria-label="Đã tắt thông báo"></i>
           <i class="fa-solid fa-thumbtack support-pin" title="Đã ghim" aria-hidden="true"></i>
         </span>
         <span class="conversation-row-bottom">
@@ -213,6 +214,7 @@ function getRecipientInitials(conv: Conversation): string {
           <span
             v-if="supportConversation && supportConversation.unread_count > 0"
             class="unread-badge"
+            :class="{ muted: supportConversation.is_muted }"
             :aria-label="supportConversation.unread_count + ' tin nhắn chưa đọc'"
           >
             {{ supportConversation.unread_count > 99 ? '99+' : supportConversation.unread_count }}
@@ -286,6 +288,7 @@ function getRecipientInitials(conv: Conversation): string {
             <span class="recipient-name" :title="conv.recipient?.name || 'Người dùng'">
               {{ conv.recipient?.name || 'Người dùng' }}
             </span>
+            <i v-if="conv.is_muted" class="fa-solid fa-bell-slash muted-icon" title="Đã tắt thông báo" aria-label="Đã tắt thông báo"></i>
             <span class="timestamp">{{ formatTime(conv.last_message_at) }}</span>
           </div>
 
@@ -296,6 +299,7 @@ function getRecipientInitials(conv: Conversation): string {
             <span
               v-if="conv.unread_count > 0"
               class="unread-badge"
+              :class="{ muted: conv.is_muted }"
               :aria-label="conv.unread_count + ' tin nhắn chưa đọc'"
             >
               {{ conv.unread_count > 99 ? '99+' : conv.unread_count }}
@@ -702,6 +706,17 @@ function getRecipientInitials(conv: Conversation): string {
   color: var(--color-text-inverse);
   font-size: 10px;
   font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
+}
+
+.unread-badge.muted {
+  background-color: var(--color-text-muted);
+}
+
+.muted-icon {
+  margin: 0 auto 0 6px;
+  font-size: 11px;
+  color: var(--color-text-muted);
   flex-shrink: 0;
 }
 </style>

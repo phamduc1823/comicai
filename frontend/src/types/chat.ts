@@ -98,6 +98,8 @@ export interface Conversation {
   last_message_at: string | null
   participants: ConversationParticipant[]
   unread_count: number
+  /** The current user turned notifications off for this conversation. */
+  is_muted?: boolean
   created_at: string | null
   updated_at: string | null
 }
@@ -135,6 +137,7 @@ export interface ConversationUpdatedPayload {
   conversation_id: number
   last_message: Message
   unread_count: number
+  is_muted?: boolean
 }
 
 export interface MessagesReadPayload {

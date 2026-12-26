@@ -261,7 +261,8 @@ class MessageService
                         $conversation->id,
                         $recipient->user_id,
                         $result,
-                        $unreadCount
+                        $unreadCount,
+                        (bool) $recipient->is_muted
                     ));
                 }
             } catch (\Throwable $e) {

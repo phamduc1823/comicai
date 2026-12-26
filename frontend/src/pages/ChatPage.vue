@@ -195,6 +195,13 @@ async function handleSendMessage(payload: any) {
   }
 }
 
+function handleToggleMute() {
+  const conversation = chatStore.activeConversation
+  if (conversation?.id) {
+    chatStore.setConversationMuted(conversation.id, !conversation.is_muted)
+  }
+}
+
 function handleLoadOlderMessages() {
   chatStore.loadOlderMessages()
 }
@@ -255,7 +262,9 @@ async function handleRejectRequest() {
           :is-loading="chatStore.isLoadingMessages"
           :has-more="chatStore.messagesPagination.has_more"
           @load-older="handleLoadOlderMessages"
+          :is-updating-mute="chatStore.isUpdatingMute"
           @back="handleBackToSidebar"
+          @toggle-mute="handleToggleMute"
         >
           <template #below-header>
             <section

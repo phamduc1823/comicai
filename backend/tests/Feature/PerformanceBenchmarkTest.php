@@ -640,11 +640,11 @@ class PerformanceBenchmarkTest extends TestCase
         $this->assertFalse($conversationUpdatedEvent->message->relationLoaded('sender'), 'sender relation must be stripped from ConversationUpdated');
         $this->assertFalse($conversationUpdatedEvent->message->relationLoaded('conversation'), 'conversation relation must be stripped from ConversationUpdated');
 
-        $expectedConvRootKeys = ['conversation_id', 'last_message', 'unread_count'];
+        $expectedConvRootKeys = ['conversation_id', 'last_message', 'unread_count', 'is_muted'];
         sort($expectedConvRootKeys);
         $actualConvRootKeys = array_keys($convPayload);
         sort($actualConvRootKeys);
-        $this->assertEquals($expectedConvRootKeys, $actualConvRootKeys, 'ConversationUpdated root payload must strictly contain only conversation_id, last_message, unread_count');
+        $this->assertEquals($expectedConvRootKeys, $actualConvRootKeys, 'ConversationUpdated root payload must strictly contain only conversation_id, last_message, unread_count, is_muted');
 
         $actualLastMessageKeys = array_keys($convPayload['last_message']);
         sort($actualLastMessageKeys);

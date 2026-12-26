@@ -23,7 +23,8 @@ class ConversationParticipantResource extends JsonResource
             'user' => $this->whenLoaded('user', fn () => SupportContactService::summary($this->user, $request->user())),
             'last_read_message_id' => $this->last_read_message_id !== null ? (int) $this->last_read_message_id : null,
             'last_read_at' => $this->last_read_at?->toISOString(),
-            'is_muted' => (bool) $this->is_muted,
+            // Private to its owner: the other side must not learn that they were muted
+            'is_muted' => $this->when((int) $this->user_id === (int) $request->user()?->id, fn () => (bool) $this->is_muted),
             'created_at' => $this->created_at?->toISOString(),
         ];
     }

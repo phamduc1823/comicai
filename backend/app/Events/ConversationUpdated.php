@@ -22,7 +22,8 @@ class ConversationUpdated implements ShouldBroadcastNow
         public int $conversationId,
         public int $recipientId,
         public Message $message,
-        public int $unreadCount
+        public int $unreadCount,
+        public bool $isMuted = false
     ) {
         $this->message = $message->withoutRelations();
     }
@@ -67,6 +68,7 @@ class ConversationUpdated implements ShouldBroadcastNow
                 'created_at' => $this->message->created_at?->toISOString(),
             ],
             'unread_count' => (int) $this->unreadCount,
+            'is_muted' => $this->isMuted,
         ];
     }
 }

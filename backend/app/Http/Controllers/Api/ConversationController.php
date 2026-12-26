@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\IndexConversationsRequest;
 use App\Http\Requests\MarkConversationReadRequest;
+use App\Http\Requests\MuteConversationRequest;
 use App\Http\Requests\StoreConversationRequest;
 use App\Http\Resources\ConversationResource;
 use App\Models\Conversation;
@@ -148,6 +149,25 @@ class ConversationController extends Controller
         return response()->json([
             'status' => 'success',
             'data' => $result,
+        ]);
+    }
+
+    /**
+     * Turn notifications of this conversation off or on, only for the authenticated participant.
+     */
+    public function mute(MuteConversationRequest $request, Conversation $conversation): JsonResponse
+    {
+        $this->authorize('view', $conversation);
+
+        $isMuted = $request->boolean('is_muted');
+        $this->conversationService->setMuted($request->user(), $conversation, $isMuted);
+
+        return response()->json([
+            'message' => $isMuted ? 'Đã tắt thông báo cuộc trò chuyện.' : 'Đã bật thông báo cuộc trò chuyện.',
+            'data' => [
+                'conversation_id' => (int) $conversation->id,
+                'is_muted' => $isMuted,
+            ],
         ]);
     }
 

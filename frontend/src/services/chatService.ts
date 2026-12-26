@@ -140,6 +140,17 @@ export class ChatService {
   }
 
   /**
+   * Turn notifications of a conversation off or on for the current user only.
+   */
+  static async setMuted(conversationId: number, isMuted: boolean): Promise<boolean> {
+    const response = await httpClient.put<{ data: { conversation_id: number; is_muted: boolean } }>(
+      `/chat/conversations/${conversationId}/mute`,
+      { is_muted: isMuted }
+    )
+    return response.data.data.is_muted
+  }
+
+  /**
    * Get total unread count and per-conversation breakdown.
    */
   static async getUnreadCount(): Promise<UnreadCountData> {

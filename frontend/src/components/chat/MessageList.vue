@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted, computed } from 'vue'
+import { ref, watch, nextTick, onMounted, onBeforeUnmount, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import type { Conversation, Message } from '@/types/chat'
 import { isUserOnline } from '@/services/echoService'
@@ -11,12 +11,39 @@ const props = defineProps<{
   isLoading: boolean
   hasMore: boolean
   isRecipientOnline?: boolean
+  isUpdatingMute?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'loadOlder'): void
   (e: 'back'): void
+  (e: 'toggle-mute'): void
 }>()
+
+// Menu 3 chấm; chỉ có khi cuộc trò chuyện đã được tạo và không phải tin nhắn chờ
+const isMenuOpen = ref(false)
+const menuRoot = ref<HTMLElement | null>(null)
+const canMute = computed(() => !!props.conversation?.id && !props.conversation.is_pending_request)
+
+function closeMenu() {
+  isMenuOpen.value = false
+}
+
+function closeMenuOnOutside(event: MouseEvent) {
+  if (!menuRoot.value?.contains(event.target as Node)) closeMenu()
+}
+
+function toggleMute() {
+  closeMenu()
+  emit('toggle-mute')
+}
+
+watch(() => props.conversation?.id, closeMenu)
+watch(isMenuOpen, (open) => {
+  if (open) document.addEventListener('mousedown', closeMenuOnOutside)
+  else document.removeEventListener('mousedown', closeMenuOnOutside)
+})
+onBeforeUnmount(() => document.removeEventListener('mousedown', closeMenuOnOutside))
 
 const isOnline = computed(() => {
   if (typeof props.isRecipientOnline === 'boolean') {
@@ -212,6 +239,26 @@ function closeImageLightbox() {
         >
           Ngoại tuyến
         </span>
+      </div>
+
+      <div v-if="canMute" ref="menuRoot" class="header-menu" @keydown.esc="closeMenu">
+        <i v-if="conversation.is_muted" class="fa-solid fa-bell-slash header-muted-icon" title="Đã tắt thông báo" aria-label="Đã tắt thông báo"></i>
+        <button
+          type="button"
+          class="btn-header-menu"
+          aria-label="Tùy chọn cuộc trò chuyện"
+          aria-haspopup="true"
+          :aria-expanded="isMenuOpen"
+          @click="isMenuOpen = !isMenuOpen"
+        >
+          <i class="fa-solid fa-ellipsis-vertical" aria-hidden="true"></i>
+        </button>
+        <div v-if="isMenuOpen" class="header-menu-panel">
+          <button type="button" class="header-menu-item" :disabled="isUpdatingMute" @click="toggleMute">
+            <i class="fa-solid" :class="conversation.is_muted ? 'fa-bell' : 'fa-bell-slash'" aria-hidden="true"></i>
+            {{ conversation.is_muted ? 'Bật thông báo' : 'Tắt thông báo' }}
+          </button>
+        </div>
       </div>
     </header>
 
@@ -457,9 +504,72 @@ function closeImageLightbox() {
 }
 
 .header-user-info {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   line-height: 1.2;
+}
+
+.header-menu {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.header-muted-icon {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.btn-header-menu {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.btn-header-menu:hover,
+.btn-header-menu[aria-expanded='true'] {
+  background-color: var(--color-bg-elevated);
+  color: var(--color-text-primary);
+}
+
+.header-menu-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  padding: 6px;
+  background-color: var(--color-bg-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.header-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.header-menu-item:hover {
+  background-color: var(--color-bg-surface);
 }
 
 .header-name-row {
@@ -469,12 +579,17 @@ function closeImageLightbox() {
 }
 
 .header-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   color: var(--color-text-primary);
 }
 
 .header-role-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 10px;
   padding: 1px 6px;
   border-radius: var(--radius-sm);

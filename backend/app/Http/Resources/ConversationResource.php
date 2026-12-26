@@ -56,6 +56,8 @@ class ConversationResource extends JsonResource
                 ? $this->resource->isPendingRequestFor($currentUserId)
                 : false,
             'unread_count' => (int) ($this->unread_count ?? 0),
+            'is_muted' => $this->relationLoaded('participants')
+                && (bool) $this->participants->firstWhere('user_id', $currentUserId)?->is_muted,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
         ];

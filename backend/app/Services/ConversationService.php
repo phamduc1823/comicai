@@ -394,7 +394,18 @@ class ConversationService
     }
 
     /**
+     * Mute or unmute a conversation for one participant; the other side is never affected or informed.
+     */
+    public function setMuted(User $user, Conversation $conversation, bool $isMuted): void
+    {
+        ConversationParticipant::where('conversation_id', $conversation->id)
+            ->where('user_id', $user->id)
+            ->update(['is_muted' => $isMuted]);
+    }
+
+    /**
      * Get aggregate unread messages count across all conversations for authenticated user.
+     * Muted conversations and message requests keep their own count but are left out of the total.
      *
      * @return array{total_unread: int, conversations: list<array{conversation_id: int, unread_count: int}>}
      */
@@ -409,6 +420,7 @@ class ConversationService
                             ->orWhereColumn('messages.id', '>', 'conversation_participants.last_read_message_id');
                     });
             })
+            ->join('conversations as conv', 'conv.id', '=', 'conversation_participants.conversation_id')
             ->where('conversation_participants.user_id', $user->id)
             ->whereNotExists(function ($q) use ($user) {
                 $q->select(DB::raw(1))
@@ -417,9 +429,12 @@ class ConversationService
                     ->where('conversations.status', 'rejected')
                     ->where('conversations.initiator_id', '!=', $user->id);
             })
-            ->groupBy('conversation_participants.conversation_id')
+            ->groupBy('conversation_participants.conversation_id', 'conversation_participants.is_muted', 'conv.status', 'conv.initiator_id')
             ->select([
                 'conversation_participants.conversation_id',
+                'conversation_participants.is_muted',
+                'conv.status',
+                'conv.initiator_id',
                 DB::raw('count(messages.id) as unread_count'),
             ])
             ->get();
@@ -431,7 +446,10 @@ class ConversationService
             ];
         })->values();
 
-        $totalUnread = (int) $conversations->sum('unread_count');
+        $totalUnread = (int) $unreadRows
+            ->reject(fn ($row) => $row->is_muted
+                || ($row->status === 'pending' && $row->initiator_id !== null && (int) $row->initiator_id !== (int) $user->id))
+            ->sum('unread_count');
 
         return [
             'total_unread' => $totalUnread,

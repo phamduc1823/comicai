@@ -33,10 +33,12 @@ export const useChatStore = defineStore('chat', () => {
   const isLoadingConversations = ref<boolean>(false)
   const isLoadingMessages = ref<boolean>(false)
   const isSendingMessage = ref<boolean>(false)
+  const isUpdatingMute = ref<boolean>(false)
   const error = ref<string | null>(null)
 
   // In-flight sync flag to prevent concurrent duplicate sync requests
   let isSyncingUnread = false
+  let needsUnreadResync = false
   let debouncedSyncTimer: ReturnType<typeof setTimeout> | null = null
   let openConversationToken = 0
   const loadingAttachmentIds = new Set<number>()
@@ -179,12 +181,17 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   /**
-   * Recalculate total unread count from existing conversations list.
+   * Recalculate total unread count of the inbox, leaving out muted conversations and message requests.
+   * The "requests" tab does not hold the inbox, so there the server is asked instead.
    */
   function updateComputedTotalUnread(): void {
+    if (activeTab.value === 'requests') {
+      fetchUnreadCount()
+      return
+    }
     if (conversations.value.length > 0) {
       totalUnreadCount.value = conversations.value.reduce(
-        (sum, conv) => sum + (conv.unread_count || 0),
+        (sum, conv) => sum + (conv.is_muted || conv.is_pending_request ? 0 : conv.unread_count || 0),
         0
       )
     }
@@ -764,10 +771,33 @@ export const useChatStore = defineStore('chat', () => {
   }
 
   /**
+   * Turn notifications of a conversation off or on for the current user.
+   */
+  async function setConversationMuted(conversationId: number, isMuted: boolean): Promise<void> {
+    if (isUpdatingMute.value) return
+    isUpdatingMute.value = true
+    error.value = null
+    try {
+      const saved = await ChatService.setMuted(conversationId, isMuted)
+      const conv = conversations.value.find((c) => c.id === conversationId)
+      if (conv) conv.is_muted = saved
+      if (activeConversation.value?.id === conversationId) {
+        activeConversation.value = { ...activeConversation.value, is_muted: saved }
+      }
+      updateComputedTotalUnread()
+    } catch (err) {
+      error.value = getErrorMessage(err, 'Không thể thay đổi thông báo của cuộc trò chuyện.')
+    } finally {
+      isUpdatingMute.value = false
+    }
+  }
+
+  /**
    * Fetch total unread count from authoritative REST API.
    */
   async function fetchUnreadCount(): Promise<void> {
     if (isSyncingUnread) {
+      needsUnreadResync = true
       return
     }
     isSyncingUnread = true
@@ -792,6 +822,10 @@ export const useChatStore = defineStore('chat', () => {
       // Preserve existing count on network error
     } finally {
       isSyncingUnread = false
+      if (needsUnreadResync) {
+        needsUnreadResync = false
+        fetchUnreadCount()
+      }
     }
   }
 
@@ -885,9 +919,6 @@ export const useChatStore = defineStore('chat', () => {
       bumpConversationToTop(convId, incomingLastMsg, message.created_at)
     } else {
       // Conversation not yet loaded in list; fetch authoritative list & unread count
-      if (!isViewing && currentUserId && Number(message.sender_id) !== Number(currentUserId)) {
-        totalUnreadCount.value = Math.max(0, totalUnreadCount.value + 1)
-      }
       fetchConversations()
       fetchUnreadCount()
     }
@@ -971,6 +1002,10 @@ export const useChatStore = defineStore('chat', () => {
       conv.last_message = updatedLastMsg
       conv.last_message_at = payload.last_message.created_at
 
+      if (typeof payload.is_muted === 'boolean') {
+        conv.is_muted = payload.is_muted
+      }
+
       // If user is currently looking at this conversation, unread count remains 0
       if (isViewing) {
         conv.unread_count = 0
@@ -983,10 +1018,7 @@ export const useChatStore = defineStore('chat', () => {
       updateComputedTotalUnread()
     } else {
       // Conversation not yet loaded in list (e.g. user on another page such as HomePage)
-      // Immediately increment totalUnreadCount so Header unread badge updates without reload!
-      if (!isViewing) {
-        totalUnreadCount.value = Math.max(1, totalUnreadCount.value + Number(payload.unread_count || 1))
-      }
+      // The server decides whether it counts towards the header badge (requests and muted ones do not)
       fetchConversations()
       fetchUnreadCount()
     }
@@ -1074,6 +1106,7 @@ export const useChatStore = defineStore('chat', () => {
     isLoadingConversations,
     isLoadingMessages,
     isSendingMessage,
+    isUpdatingMute,
     error,
     onlineUserIds,
     isUserOnline,
@@ -1096,6 +1129,7 @@ export const useChatStore = defineStore('chat', () => {
     loadOlderMessages,
     sendMessage,
     markAsRead,
+    setConversationMuted,
     fetchUnreadCount,
     handleMessageSent,
     handleConversationUpdated,

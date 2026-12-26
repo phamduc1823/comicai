@@ -165,6 +165,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('/conversations/{conversation}', [ConversationController::class, 'show'])->name('conversations.show');
         Route::post('/conversations/{conversation}/accept', [ConversationController::class, 'accept'])->name('conversations.accept');
         Route::post('/conversations/{conversation}/reject', [ConversationController::class, 'reject'])->name('conversations.reject');
+        Route::put('/conversations/{conversation}/mute', [ConversationController::class, 'mute'])->name('conversations.mute')->middleware('throttle:30,1');
         Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index'])->name('messages.index');
         Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->name('messages.store')->middleware('throttle:60,1');
         Route::post('/conversations/{conversation}/read', [ConversationController::class, 'markAsRead'])->name('conversations.read')->middleware('throttle:60,1');
