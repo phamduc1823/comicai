@@ -14,7 +14,6 @@ const router = useRouter()
 const authStore = useAuthStore()
 const chatStore = useChatStore()
 
-const composerRef = ref<InstanceType<typeof MessageComposer> | null>(null)
 const isOpeningFromRoute = ref(false)
 
 // Mục "Hỗ trợ hệ thống" luôn ghim đầu hộp thư
@@ -187,13 +186,12 @@ async function handleSendMessage(payload: any) {
         }
       )
     }
-    composerRef.value?.clear()
     if (wasDraft && chatStore.activeConversation?.id) {
       const currentQuery = { ...route.query, conversation_id: String(chatStore.activeConversation.id) }
       router.replace({ path: '/chat', query: currentQuery })
     }
   } catch {
-    // MessageComposer preserves user's text on error
+    // The failed message stays in the list, marked as failed
   }
 }
 
@@ -282,7 +280,6 @@ async function handleRejectRequest() {
 
         <MessageComposer
           v-if="chatStore.activeConversation"
-          ref="composerRef"
           :is-sending="chatStore.isSendingMessage"
           :error="chatStore.error"
           @send="handleSendMessage"
