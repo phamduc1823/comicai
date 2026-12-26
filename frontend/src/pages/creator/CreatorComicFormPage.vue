@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, nextTick, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter, RouterLink, onBeforeRouteLeave } from 'vue-router'
 import CreatorLayout from '@/layouts/CreatorLayout.vue'
 import { CreatorService } from '@/services/creatorService'
@@ -423,6 +423,8 @@ async function initializePage() {
       generalError.value = getErrorMessage(err, 'Không thể tải thông tin bộ truyện.')
     }
   } finally {
+    // Chờ watcher chạy xong lượt điền dữ liệu ban đầu, nếu không biểu mẫu bị coi là đã sửa.
+    await nextTick()
     isInitialLoading.value = false
     isDirty.value = false
   }
