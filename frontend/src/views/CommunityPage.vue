@@ -8,6 +8,11 @@ import { CatalogService } from '@/services/catalogService'
 import { useAuthStore } from '@/stores/auth'
 import { useCommunityFeedStore } from '@/stores/communityFeed'
 import { getErrorMessage } from '@/services/httpClient'
+import {
+  capturePosition,
+  currentHistoryPosition,
+  usePositionRestore,
+} from '@/composables/usePageReturnPosition'
 import PostCard from '@/components/community/PostCard.vue'
 import PostFormModal from '@/components/community/PostFormModal.vue'
 import ShareRecipientModal from '@/components/chat/ShareRecipientModal.vue'
@@ -47,6 +52,7 @@ const errorMessage = ref<string | null>(null)
 
 // Filters & Sorting
 const currentSort = ref<PostSortOption>('latest')
+const showMine = ref(false)
 const selectedComicId = ref<number | null>(null)
 const currentPage = ref(1)
 const perPage = 15
@@ -120,6 +126,7 @@ async function fetchPosts() {
       page: number
       per_page: number
       comic_id?: number
+      user_id?: number
     } = {
       sort: currentSort.value,
       page: currentPage.value,
@@ -128,6 +135,10 @@ async function fetchPosts() {
 
     if (selectedComicId.value !== null) {
       params.comic_id = selectedComicId.value
+    }
+
+    if (showMine.value && authStore.user) {
+      params.user_id = authStore.user.id
     }
 
     const res = await CommunityService.getPosts(params)
@@ -157,8 +168,17 @@ async function fetchPosts() {
 }
 
 function handleTabChange(sort: PostSortOption) {
-  if (currentSort.value === sort) return
+  if (!showMine.value && currentSort.value === sort) return
+  showMine.value = false
   currentSort.value = sort
+  currentPage.value = 1
+  fetchPosts()
+}
+
+function handleMineTab() {
+  if (showMine.value || !authStore.user) return
+  showMine.value = true
+  currentSort.value = 'latest'
   currentPage.value = 1
   fetchPosts()
 }
@@ -264,14 +284,30 @@ watch(
   }
 )
 
+// Đăng xuất khi đang ở tab "Bài đăng của tôi" thì về lại tab mới nhất
+watch(
+  () => authStore.user?.id,
+  (userId) => {
+    if (showMine.value && !userId) handleTabChange('latest')
+  }
+)
+
+const historyPosition = currentHistoryPosition()
+const { restorePosition } = usePositionRestore()
+
 onBeforeRouteLeave((to, _from) => {
-  // If navigating to a post detail, preserve feed state & scroll position
-  if (to.name === 'post-detail' || to.path.startsWith('/posts/')) {
-    const rawId = to.params.id
-    const targetPostId = rawId ? parseInt(String(rawId), 10) : null
-    if (targetPostId && !isNaN(targetPostId)) {
-      communityFeedStore.setLastActivePostId(targetPostId)
-    }
+  // Mở trang khác từ đây (bài viết, trang cá nhân, truyện...): nhớ lại để khi quay lại về đúng chỗ cũ.
+  // Bấm Back để rời trang Cộng đồng thì không cần nhớ.
+  if (currentHistoryPosition() >= historyPosition) {
+    // Bấm từ danh sách (PostCard đã ghi lại bài được bấm): mốc là chính bài đó.
+    // Bấm từ bảng Top Yêu Thích / Top Bình Luận: mốc là chỗ đang đứng, không phải bài vừa mở.
+    const targetPostId = to.name === 'post-detail' ? Number(to.params.id) : null
+    const openedFromList =
+      targetPostId !== null && communityFeedStore.lastActivePostId === targetPostId
+    const position = capturePosition(
+      posts.value.map((post) => post.id),
+      openedFromList ? targetPostId : null
+    )
 
     communityFeedStore.saveFeedState({
       posts: posts.value,
@@ -279,46 +315,50 @@ onBeforeRouteLeave((to, _from) => {
       currentSort: currentSort.value,
       selectedComicId: selectedComicId.value,
       currentPage: currentPage.value,
-      scrollY: window.scrollY || document.documentElement.scrollTop || 0,
+      ...position,
+      historyPosition,
+      lastActivePostId: null,
+      mineUserId: showMine.value ? (authStore.user?.id ?? null) : null,
     })
   } else {
-    // Navigating elsewhere (home, catalog, etc.), reset saved feed cache
     communityFeedStore.clearFeedState()
   }
 })
 
 onMounted(() => {
+  // Trang khác (hồ sơ cá nhân) cũng dùng PostCard nên phải xóa bài được bấm trước đó
+  communityFeedStore.setLastActivePostId(null)
+
+  // Bộ nhớ tạm của tab "Bài đăng của tôi" không dùng lại cho người khác hoặc khi đã đăng xuất
+  const cachedMineUserId = communityFeedStore.mineUserId ?? null
+  const isOtherUser = cachedMineUserId !== null && cachedMineUserId !== authStore.user?.id
+  // Chỉ dùng lại khi quay lại đúng trang cũ hoặc đi từ trang bài viết sang; bấm menu thì tải mới từ đầu
+  const isReturning =
+    (communityFeedStore.savedHistoryPosition ?? historyPosition) === historyPosition ||
+    String(window.history.state?.back ?? '').startsWith('/posts/')
+  if (isOtherUser || !isReturning) {
+    communityFeedStore.clearFeedState()
+  }
+
   if (communityFeedStore.hasSavedState) {
     // Restore cached state from previous scroll session
     posts.value = [...communityFeedStore.posts]
     paginationMeta.value = communityFeedStore.paginationMeta
     currentSort.value = communityFeedStore.currentSort
+    showMine.value = cachedMineUserId !== null
     selectedComicId.value = communityFeedStore.selectedComicId
     currentPage.value = communityFeedStore.currentPage
     isLoading.value = false
 
     loadFilterComics()
 
-    // Smoothly restore scroll after DOM renders
-    function restoreScroll() {
-      const targetId = communityFeedStore.lastActivePostId
-      if (targetId) {
-        const el = document.getElementById(`post-${targetId}`)
-        if (el) {
-          el.scrollIntoView({ block: 'center', behavior: 'auto' })
-          return
-        }
-      }
-      if (communityFeedStore.savedScrollY > 0) {
-        window.scrollTo({ top: communityFeedStore.savedScrollY, behavior: 'auto' })
-      }
+    // window.scrollTo về đúng vị trí đã lưu sau khi danh sách hiện ra
+    const position = {
+      anchorId: communityFeedStore.savedAnchorId ?? null,
+      anchorTop: communityFeedStore.savedAnchorTop ?? null,
+      scrollY: communityFeedStore.savedScrollY,
     }
-
-    nextTick(() => {
-      restoreScroll()
-      setTimeout(restoreScroll, 60)
-      setTimeout(restoreScroll, 180)
-    })
+    nextTick(() => restorePosition(position))
   } else {
     if (route.query.comic_id) {
       const parsed = parseInt(String(route.query.comic_id), 10)
@@ -385,8 +425,8 @@ onUnmounted(() => {
                 type="button"
                 role="tab"
                 class="tab-btn"
-                :class="{ active: currentSort === 'latest' }"
-                :aria-selected="currentSort === 'latest'"
+                :class="{ active: !showMine && currentSort === 'latest' }"
+                :aria-selected="!showMine && currentSort === 'latest'"
                 @click="handleTabChange('latest')"
               >
                 <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i></span>
@@ -396,12 +436,24 @@ onUnmounted(() => {
                 type="button"
                 role="tab"
                 class="tab-btn"
-                :class="{ active: currentSort === 'popular' }"
-                :aria-selected="currentSort === 'popular'"
+                :class="{ active: !showMine && currentSort === 'popular' }"
+                :aria-selected="!showMine && currentSort === 'popular'"
                 @click="handleTabChange('popular')"
               >
                 <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-fire" aria-hidden="true"></i></span>
                 <span>Phổ biến nhất</span>
+              </button>
+              <button
+                v-if="authStore.user"
+                type="button"
+                role="tab"
+                class="tab-btn"
+                :class="{ active: showMine }"
+                :aria-selected="showMine"
+                @click="handleMineTab"
+              >
+                <span class="tab-icon" aria-hidden="true"><i class="fa-solid fa-user-pen" aria-hidden="true"></i></span>
+                <span>Bài đăng của tôi</span>
               </button>
             </div>
 
@@ -469,7 +521,8 @@ onUnmounted(() => {
             <div class="empty-icon" aria-hidden="true"><i class="fa-solid fa-comment" aria-hidden="true"></i></div>
             <h2 class="empty-title">Chưa có bài viết nào</h2>
             <p class="empty-desc">
-              {{ hasActiveFilter ? 'Không tìm thấy bài viết nào gắn kèm bộ truyện này.' : 'Chưa có bài viết nào được đăng tải trên bảng tin cộng đồng.' }}
+              <template v-if="showMine && !hasActiveFilter">Bạn chưa đăng bài viết nào.</template>
+              <template v-else>{{ hasActiveFilter ? 'Không tìm thấy bài viết nào gắn kèm bộ truyện này.' : 'Chưa có bài viết nào được đăng tải trên bảng tin cộng đồng.' }}</template>
             </p>
             <div class="empty-actions">
               <button
@@ -761,6 +814,7 @@ onUnmounted(() => {
 
 .sort-tabs {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--spacing-xs);
 }
@@ -775,6 +829,7 @@ onUnmounted(() => {
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
+  white-space: nowrap;
   color: var(--color-text-secondary);
   cursor: pointer;
   transition: all var(--transition-fast);

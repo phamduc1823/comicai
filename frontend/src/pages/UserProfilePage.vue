@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
-import { useRoute, useRouter, RouterLink } from 'vue-router'
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter, RouterLink, onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { UserProfileService } from '@/services/userProfileService'
 import { CommunityService } from '@/services/communityService'
 import { getErrorMessage, isNotFoundError } from '@/services/httpClient'
+import {
+  capturePosition,
+  currentHistoryPosition,
+  usePositionRestore,
+  type PagePosition,
+} from '@/composables/usePageReturnPosition'
 import type { UserProfile } from '@/types/userProfile'
 import type { ComicListItem, PaginationMeta } from '@/types/catalog'
 import type { Post } from '@/types/community'
@@ -47,6 +53,40 @@ const editingPost = ref<Post | null>(null)
 let activeRequestId = 0
 let isMounted = true
 
+// Mục, trang và vị trí đang xem, lưu trong chính mục lịch sử trình duyệt của trang này
+// để khi quay lại (kể cả qua nhiều trang cá nhân khác nhau) vẫn về đúng chỗ cũ.
+interface SavedProfileView {
+  userId: number
+  tab: 'comics' | 'posts'
+  comicsPage: number
+  postsPage: number
+  position: PagePosition
+}
+
+const { restorePosition } = usePositionRestore()
+let historyPosition = currentHistoryPosition()
+
+function saveProfileView() {
+  // Vị trí lịch sử đã đổi nghĩa là đang bấm Back/Forward, không phải mở trang mới từ đây
+  if (!profile.value || currentHistoryPosition() !== historyPosition) return
+  const profileView: SavedProfileView = {
+    userId: profile.value.id,
+    tab: activeTab.value,
+    comicsPage: currentComicsPage.value,
+    postsPage: currentPostsPage.value,
+    position: capturePosition(activeTab.value === 'posts' ? posts.value.map((post) => post.id) : []),
+  }
+  window.history.replaceState({ ...window.history.state, profileView }, '')
+}
+
+function readSavedProfileView(userId: number): SavedProfileView | null {
+  const saved = window.history.state?.profileView as SavedProfileView | undefined
+  return saved?.userId === userId ? saved : null
+}
+
+onBeforeRouteLeave(saveProfileView)
+onBeforeRouteUpdate(saveProfileView)
+
 const isOwnProfile = computed(() => {
   return authStore.isAuthenticated && authStore.user?.id === profile.value?.id
 })
@@ -81,6 +121,9 @@ async function loadProfileData() {
     return
   }
 
+  historyPosition = currentHistoryPosition()
+  const savedView = readSavedProfileView(userId)
+
   isLoadingProfile.value = true
   profileError.value = null
   isNotFound.value = false
@@ -96,12 +139,12 @@ async function loadProfileData() {
     // Determine default tab based on role
     if (profile.value.role === 'reader') {
       activeTab.value = 'posts'
-      await loadUserPosts(1)
+      await loadUserPosts(savedView?.postsPage ?? 1)
     } else {
-      activeTab.value = 'comics'
+      activeTab.value = savedView?.tab ?? 'comics'
       await Promise.all([
-        loadUserComics(1),
-        loadUserPosts(1),
+        loadUserComics(savedView?.comicsPage ?? 1),
+        loadUserPosts(savedView?.postsPage ?? 1),
       ])
     }
   } catch (err: unknown) {
@@ -114,6 +157,10 @@ async function loadProfileData() {
   } finally {
     if (isMounted && requestId === activeRequestId) {
       isLoadingProfile.value = false
+      if (savedView && profile.value?.id === userId) {
+        await nextTick()
+        restorePosition(savedView.position)
+      }
     }
   }
 }
@@ -264,9 +311,13 @@ function handlePostFormSaved(savedPost: Post) {
 watch(
   () => route.params.id,
   (newId) => {
-    if (newId) {
+    // Khi mở bài viết, tham số id là của bài viết chứ không phải của người dùng
+    if (newId && route.name === 'user-profile') {
+      const isReturning = readSavedProfileView(Number(newId)) !== null
       loadProfileData()
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      if (!isReturning) {
+        window.scrollTo({ top: 0, behavior: 'smooth' })
+      }
     }
   }
 )

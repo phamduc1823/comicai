@@ -139,7 +139,7 @@ onUnmounted(() => {
       <nav class="back-nav" aria-label="Điều hướng quay lại">
         <a href="/community" class="btn-back" @click.prevent="handleGoBack">
           <span aria-hidden="true"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></span>
-          <span>Quay lại Bảng tin Cộng đồng</span>
+          <span>Quay lại</span>
         </a>
       </nav>
 
