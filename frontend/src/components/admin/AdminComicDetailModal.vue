@@ -220,8 +220,8 @@ const bannerDisplayUrl = computed(() => {
                   <div class="creator-info">
                     <div class="creator-avatar">
                       <img
-                        v-if="comic.creator?.avatar_path"
-                        :src="comic.creator.avatar_path"
+                        v-if="comic.creator?.avatar_url"
+                        :src="comic.creator.avatar_url"
                         :alt="comic.creator.name"
                         class="creator-avatar-img"
                       />

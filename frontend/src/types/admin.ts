@@ -51,6 +51,7 @@ export interface AdminModerationComic {
     id: number
     name: string
     avatar_path: string | null
+    avatar_url?: string | null
   } | null
   approver: {
     id: number

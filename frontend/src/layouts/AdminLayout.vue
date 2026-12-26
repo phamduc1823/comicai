@@ -378,8 +378,8 @@ onBeforeUnmount(() => {
         <div class="user-profile">
           <div class="avatar-wrap">
             <img
-              v-if="authStore.user?.avatar_path && !avatarLoadError"
-              :src="authStore.user.avatar_path"
+              v-if="authStore.user?.avatar_url && !avatarLoadError"
+              :src="authStore.user.avatar_url"
               :alt="authStore.user.name"
               class="user-avatar"
               @error="avatarLoadError = true"

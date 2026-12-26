@@ -28,6 +28,7 @@ class CreatorProfileResource extends JsonResource
                     'name' => $this->user->name,
                     'email' => $this->user->email,
                     'avatar_path' => $this->user->avatar_path,
+                    'avatar_url' => $this->user->avatar_url,
                 ];
             }),
             'comics_count' => $this->when(isset($this->comics_count), $this->comics_count),

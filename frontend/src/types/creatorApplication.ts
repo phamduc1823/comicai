@@ -92,6 +92,7 @@ export interface CreatorProfileInfo {
     name: string
     email?: string
     avatar_path: string | null
+    avatar_url?: string | null
   } | null
   comics_count?: number
   approved_comics_count?: number

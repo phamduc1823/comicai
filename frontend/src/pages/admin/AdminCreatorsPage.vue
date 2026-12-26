@@ -299,8 +299,8 @@ watch(perPage, () => {
                   <div class="user-cell">
                     <div class="avatar-cell">
                       <img
-                        v-if="creator.user?.avatar_path"
-                        :src="creator.user.avatar_path"
+                        v-if="creator.user?.avatar_url"
+                        :src="creator.user.avatar_url"
                         :alt="creator.user.name"
                         class="avatar-img"
                       />

@@ -53,6 +53,7 @@ class AdminModerationComicResource extends JsonResource
                     'id' => $this->user->id,
                     'name' => $this->user->name,
                     'avatar_path' => $this->user->avatar_path,
+                    'avatar_url' => $this->user->avatar_url,
                 ] : null;
             }),
             'approver' => $this->whenLoaded('approver', function () {

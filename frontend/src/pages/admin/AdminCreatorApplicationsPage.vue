@@ -224,21 +224,21 @@ onMounted(() => {
 
 <template>
   <AdminLayout>
-    <div class="admin-page-container">
+    <div class="admin-applications-page">
       <!-- Page Header -->
       <header class="page-header">
         <div class="header-left">
           <h1 class="page-title">Hồ sơ Đăng ký người sáng tác</h1>
-          <p class="page-desc">Xét duyệt và quản lý các hồ sơ đăng ký trở thành tác giả truyện tranh trên BlueToon.</p>
+          <p class="page-subtitle">Xét duyệt và quản lý các hồ sơ đăng ký trở thành tác giả truyện tranh trên BlueToon.</p>
         </div>
         <div class="header-right">
           <button
             type="button"
-            class="btn btn-export"
+            class="btn-export"
             :disabled="isExporting || isLoading"
             @click="handleExport"
           >
-            <span v-if="isExporting" class="spinner-sm" aria-hidden="true"></span>
+            <span v-if="isExporting" class="spinner-small" aria-hidden="true"></span>
             <span v-else class="btn-icon" aria-hidden="true"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span>
             <span>{{ isExporting ? 'Đang xuất file...' : 'Xuất Excel (.xlsx)' }}</span>
           </button>
@@ -258,88 +258,86 @@ onMounted(() => {
       </div>
 
       <!-- Stats Tabs Row -->
-      <section class="stats-tabs-row" aria-label="Thống kê trạng thái">
+      <section class="stats-tabs" aria-label="Thống kê trạng thái">
         <button
           type="button"
-          class="stat-tab-btn"
+          class="stat-tab-item"
           :class="{ active: statusFilter === 'all' }"
           @click="setStatusFilter('all')"
         >
           <span class="tab-label">Tất cả</span>
-          <span class="tab-badge">{{ stats.all }}</span>
+          <span class="tab-count count-all">{{ stats.all }}</span>
         </button>
 
         <button
           type="button"
-          class="stat-tab-btn tab-pending"
+          class="stat-tab-item"
           :class="{ active: statusFilter === 'pending' }"
           @click="setStatusFilter('pending')"
         >
           <span class="tab-label">Chờ duyệt</span>
-          <span class="tab-badge badge-pending">{{ stats.pending }}</span>
+          <span class="tab-count badge-pending">{{ stats.pending }}</span>
         </button>
 
         <button
           type="button"
-          class="stat-tab-btn tab-approved"
+          class="stat-tab-item"
           :class="{ active: statusFilter === 'approved' }"
           @click="setStatusFilter('approved')"
         >
           <span class="tab-label">Đã duyệt</span>
-          <span class="tab-badge badge-approved">{{ stats.approved }}</span>
+          <span class="tab-count badge-approved">{{ stats.approved }}</span>
         </button>
 
         <button
           type="button"
-          class="stat-tab-btn tab-rejected"
+          class="stat-tab-item"
           :class="{ active: statusFilter === 'rejected' }"
           @click="setStatusFilter('rejected')"
         >
           <span class="tab-label">Từ chối</span>
-          <span class="tab-badge badge-rejected">{{ stats.rejected }}</span>
+          <span class="tab-count badge-rejected">{{ stats.rejected }}</span>
         </button>
 
         <button
           type="button"
-          class="stat-tab-btn tab-canceled"
+          class="stat-tab-item"
           :class="{ active: statusFilter === 'canceled' }"
           @click="setStatusFilter('canceled')"
         >
           <span class="tab-label">Đã hủy</span>
-          <span class="tab-badge badge-canceled">{{ stats.canceled }}</span>
+          <span class="tab-count badge-canceled">{{ stats.canceled }}</span>
         </button>
       </section>
 
       <!-- Filter Controls Bar -->
-      <div class="filters-bar">
-        <form class="search-form" @submit.prevent="handleSearch">
-          <div class="search-input-wrapper">
-            <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
-            <input
-              v-model="searchQuery"
-              type="text"
-              class="search-input"
-              placeholder="Tìm theo mã hồ sơ, bút danh, tên, email..."
-            />
-            <button
-              v-if="searchQuery"
-              type="button"
-              class="btn-clear-search"
-              aria-label="Xóa tìm kiếm"
-              @click="searchQuery = ''; handleSearch()"
-            >
-              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-            </button>
-          </div>
-          <button type="submit" class="btn btn-search">Tìm kiếm</button>
+      <div class="toolbar-card">
+        <form class="search-box" @submit.prevent="handleSearch">
+          <span class="search-icon" aria-hidden="true"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+          <input
+            v-model="searchQuery"
+            type="text"
+            class="search-input"
+            placeholder="Tìm theo mã hồ sơ, bút danh, tên, email..."
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="search-clear"
+            aria-label="Xóa tìm kiếm"
+            @click="searchQuery = ''; handleSearch()"
+          >
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+          </button>
+          <button type="submit" class="btn-search">Tìm kiếm</button>
         </form>
 
-        <div class="per-page-selector">
-          <label for="app-per-page">Hiển thị:</label>
-          <select id="app-per-page" v-model="perPage" class="select-control">
-            <option :value="15">15 hồ sơ</option>
-            <option :value="30">30 hồ sơ</option>
-            <option :value="50">50 hồ sơ</option>
+        <div class="per-page-select-wrap">
+          <label for="app-per-page" class="control-label">Hiển thị:</label>
+          <select id="app-per-page" v-model="perPage" class="select-input">
+            <option :value="15">15 / trang</option>
+            <option :value="30">30 / trang</option>
+            <option :value="50">50 / trang</option>
           </select>
         </div>
       </div>
@@ -370,7 +368,7 @@ onMounted(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="app in applications" :key="app.id" class="data-row">
+              <tr v-for="app in applications" :key="app.id" class="table-row">
                 <td>
                   <RouterLink
                     :to="`/admin/creator-applications/${app.id}`"
@@ -381,22 +379,26 @@ onMounted(() => {
                   </RouterLink>
                 </td>
                 <td>
-                  <div class="applicant-cell">
-                    <span class="applicant-name">{{ app.user?.name || 'N/A' }}</span>
-                    <span class="applicant-email">{{ app.user?.email || 'N/A' }}</span>
+                  <div class="user-text">
+                    <span class="user-name">{{ app.user?.name || 'N/A' }}</span>
+                    <span class="user-email">{{ app.user?.email || 'N/A' }}</span>
                   </div>
                 </td>
                 <td>
-                  <strong class="pen-name-cell">{{ app.pen_name }}</strong>
+                  <span class="pen-name-badge">
+                    <span class="pen-icon"><i class="fa-solid fa-pen-nib" aria-hidden="true"></i></span>
+                    <strong>{{ app.pen_name }}</strong>
+                  </span>
                 </td>
                 <td>
                   <span class="version-tag">v{{ app.version }}</span>
                 </td>
                 <td>
-                  <span class="date-cell">{{ formatDate(app.created_at) }}</span>
+                  <span class="text-muted">{{ formatDate(app.created_at) }}</span>
                 </td>
                 <td>
-                  <span class="status-badge" :class="getStatusBadgeClass(app.status)">
+                  <span class="status-pill" :class="getStatusBadgeClass(app.status)">
+                    <span class="pill-dot"></span>
                     {{ getStatusLabel(app.status) }}
                   </span>
                 </td>
@@ -404,10 +406,10 @@ onMounted(() => {
                   <div class="row-actions">
                     <RouterLink
                       :to="`/admin/creator-applications/${app.id}`"
-                      class="btn-action btn-view"
+                      class="btn-view-detail"
                       title="Xem chi tiết & So sánh"
                     >
-                      Chi tiết
+                      Chi tiết &rarr;
                     </RouterLink>
 
                     <!-- Quick Actions for PENDING -->
@@ -437,12 +439,12 @@ onMounted(() => {
         </div>
 
         <!-- Pagination Bar -->
-        <div v-if="!isLoading && totalItems > 0" class="pagination-bar">
+        <div v-if="!isLoading && totalItems > 0" class="table-pagination">
           <span class="pagination-info">
             Hiển thị {{ (currentPage - 1) * perPage + 1 }}–{{ Math.min(currentPage * perPage, totalItems) }} trên tổng số {{ totalItems }} hồ sơ
           </span>
 
-          <div class="pagination-controls">
+          <div class="pagination-buttons">
             <button
               type="button"
               class="btn-page"
@@ -576,202 +578,488 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.admin-page-container {
-  padding: 24px 32px 60px;
+.admin-applications-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }
 
+/* Page Header */
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 24px;
-  gap: 16px;
-}
-
-.page-title {
-  font-size: 24px;
-  font-weight: 700;
-  color: #f0f6fc;
-  margin: 0 0 6px;
-}
-
-.page-desc {
-  font-size: 14px;
-  color: #8b949e;
-  margin: 0;
-}
-
-/* Stats Tabs */
-.stats-tabs-row {
-  display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-  overflow-x: auto;
-  padding-bottom: 4px;
-}
-
-.stat-tab-btn {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 6px;
-  color: #8b949e;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.stat-tab-btn:hover {
-  border-color: #8b949e;
-  color: #c9d1d9;
-}
-
-.stat-tab-btn.active {
-  background-color: #21262d;
-  border-color: #58a6ff;
-  color: #f0f6fc;
-}
-
-.tab-badge {
-  padding: 2px 8px;
-  border-radius: 10px;
-  font-size: 11px;
-  background-color: #30363d;
-  color: #f0f6fc;
-}
-
-.tab-badge.badge-pending {
-  background-color: rgba(227, 179, 65, 0.2);
-  color: #e3b341;
-}
-
-.tab-badge.badge-approved {
-  background-color: rgba(46, 160, 67, 0.2);
-  color: #3fb950;
-}
-
-.tab-badge.badge-rejected {
-  background-color: rgba(248, 81, 73, 0.2);
-  color: #f85149;
-}
-
-.tab-badge.badge-canceled {
-  background-color: rgba(139, 148, 158, 0.2);
-  color: #8b949e;
-}
-
-/* Filters Bar */
-.filters-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  gap: 16px;
+  gap: 1.5rem;
   flex-wrap: wrap;
 }
 
-.search-form {
-  display: flex;
-  gap: 10px;
-  flex: 1;
-  max-width: 500px;
+.page-title {
+  margin: 0 0 0.375rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #f1f5f9;
+  letter-spacing: -0.02em;
 }
 
-.search-input-wrapper {
+.page-subtitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: #94a3b8;
+  max-width: 650px;
+  line-height: 1.5;
+}
+
+.btn-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.125rem;
+  background-color: #1e293b;
+  color: #38bdf8;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-export:hover:not(:disabled) {
+  background-color: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+.btn-export:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spinner-small {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(56, 189, 248, 0.3);
+  border-top-color: #38bdf8;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* Stats Tabs */
+.stats-tabs {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.stat-tab-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 1rem;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  color: #94a3b8;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.stat-tab-item:hover {
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+.stat-tab-item.active {
+  background-color: #0f172a;
+  border-color: #38bdf8;
+  color: #38bdf8;
+  font-weight: 600;
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 0.375rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.count-all {
+  background-color: #334155;
+  color: #cbd5e1;
+}
+
+/* Toolbar */
+.toolbar-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
+  flex-wrap: wrap;
+}
+
+.search-box {
   position: relative;
   display: flex;
   align-items: center;
   flex: 1;
+  min-width: 280px;
+  gap: 0.5rem;
 }
 
 .search-icon {
   position: absolute;
-  left: 12px;
-  color: #8b949e;
+  left: 0.875rem;
+  color: #64748b;
   pointer-events: none;
 }
 
 .search-input {
-  width: 100%;
-  padding: 8px 34px 8px 36px;
-  background-color: #0d1117;
-  border: 1px solid #30363d;
+  flex: 1;
+  padding: 0.5625rem 2.25rem 0.5625rem 2.5rem;
+  background-color: #0f172a;
+  border: 1px solid #334155;
   border-radius: 6px;
-  color: #e6edf3;
-  font-size: 13px;
+  color: #f1f5f9;
+  font-size: 0.875rem;
+  outline: none;
+  transition: border-color 0.2s;
 }
 
 .search-input:focus {
-  outline: none;
-  border-color: #58a6ff;
+  border-color: #38bdf8;
 }
 
-.btn-clear-search {
+.search-clear {
   position: absolute;
-  right: 10px;
+  right: 6.25rem;
   background: transparent;
   border: none;
-  color: #8b949e;
+  color: #94a3b8;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 0.25rem;
+  font-size: 0.875rem;
 }
 
 .btn-search {
-  padding: 8px 14px;
-  background-color: #21262d;
-  border: 1px solid #30363d;
-  color: #c9d1d9;
+  padding: 0.5625rem 1rem;
+  background-color: #0284c7;
+  color: #ffffff;
+  border: none;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.2s;
 }
 
-.per-page-selector {
+.btn-search:hover {
+  background-color: #0369a1;
+}
+
+.toolbar-controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: #8b949e;
+  gap: 0.75rem;
 }
 
-.select-control {
-  padding: 6px 10px;
-  background-color: #0d1117;
-  border: 1px solid #30363d;
+.per-page-select-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.control-label {
+  font-size: 0.8125rem;
+  color: #94a3b8;
+}
+
+.select-input {
+  padding: 0.5rem 0.75rem;
+  background-color: #0f172a;
+  border: 1px solid #334155;
   border-radius: 6px;
-  color: #e6edf3;
-  font-size: 13px;
+  color: #f1f5f9;
+  font-size: 0.875rem;
+  outline: none;
 }
 
 /* Table Card */
 .table-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
-  border-radius: 8px;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 10px;
   overflow: hidden;
 }
 
 .table-loading,
 .table-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 2rem;
   text-align: center;
-  padding: 60px 20px;
-  color: #8b949e;
+  color: #94a3b8;
 }
 
+.empty-icon {
+  font-size: 3rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Table */
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+}
+
+.data-table th {
+  padding: 0.875rem 1rem;
+  background-color: #0f172a;
+  color: #94a3b8;
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid #334155;
+}
+
+.data-table td {
+  padding: 1rem;
+  border-bottom: 1px solid #334155;
+  color: #cbd5e1;
+  vertical-align: middle;
+}
+
+.table-row:hover {
+  background-color: rgba(51, 65, 85, 0.4);
+}
+
+.code-link {
+  font-family: monospace;
+  font-weight: 700;
+  color: #38bdf8;
+  text-decoration: none;
+  padding: 0.25rem 0.5rem;
+  background-color: rgba(56, 189, 248, 0.1);
+  border-radius: 4px;
+}
+
+.code-link:hover {
+  text-decoration: underline;
+  background-color: rgba(56, 189, 248, 0.2);
+}
+
+.user-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-name {
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.user-email {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.pen-name-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: #e2e8f0;
+}
+
+.pen-icon {
+  font-size: 0.875rem;
+}
+
+/* Status Pill */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.btn-view-detail {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.375rem 0.75rem;
+  background-color: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  color: #38bdf8;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all 0.2s;
+}
+
+.btn-view-detail:hover {
+  background-color: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
+}
+
+/* Pagination */
+.table-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  background-color: #0f172a;
+  border-top: 1px solid #334155;
+  font-size: 0.875rem;
+  color: #94a3b8;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-page {
+  padding: 0.375rem 0.875rem;
+  background-color: #1e293b;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  color: #f1f5f9;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-page:hover:not(:disabled) {
+  background-color: #334155;
+}
+
+.btn-page:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.text-muted {
+  color: #64748b;
+}
+
+/* Spinner */
 .spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid rgba(88, 166, 255, 0.2);
-  border-top-color: #58a6ff;
+  border: 3px solid rgba(56, 189, 248, 0.2);
+  border-top-color: #38bdf8;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
-  margin: 0 auto 12px;
+  margin-bottom: 0.75rem;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Application status, version and quick actions */
+.badge-pending {
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+.badge-approved {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}
+
+.badge-rejected {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+}
+
+.badge-canceled {
+  background-color: rgba(100, 116, 139, 0.2);
+  color: #94a3b8;
+}
+
+.version-tag {
+  background-color: #334155;
+  color: #94a3b8;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.row-actions {
+  display: flex;
+  white-space: nowrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.btn-action {
+  padding: 0.375rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+}
+
+.btn-approve {
+  background-color: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.btn-approve:hover {
+  background-color: #059669;
+  color: #fff;
+}
+
+.btn-reject {
+  background-color: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #f87171;
+}
+
+.btn-reject:hover {
+  background-color: #dc2626;
+  color: #fff;
 }
 
 .spinner-sm {
@@ -786,205 +1074,9 @@ onMounted(() => {
   vertical-align: middle;
 }
 
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.empty-icon {
-  font-size: 36px;
-  display: block;
-  margin-bottom: 8px;
-}
-
-.table-responsive {
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  text-align: left;
-}
-
-.data-table th {
-  background-color: #0d1117;
-  color: #8b949e;
-  font-weight: 600;
-  padding: 12px 16px;
-  border-bottom: 1px solid #30363d;
-}
-
-.data-table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid #21262d;
-  color: #c9d1d9;
-}
-
-.data-row:hover td {
-  background-color: rgba(56, 139, 253, 0.03);
-}
-
-.code-link {
-  font-family: monospace;
-  font-weight: 700;
-  color: #58a6ff;
-  text-decoration: none;
-}
-
-.code-link:hover {
-  text-decoration: underline;
-}
-
-.applicant-cell {
-  display: flex;
-  flex-direction: column;
-}
-
-.applicant-name {
-  color: #f0f6fc;
-  font-weight: 600;
-}
-
-.applicant-email {
-  font-size: 12px;
-  color: #8b949e;
-}
-
-.pen-name-cell {
-  color: #f0f6fc;
-}
-
-.version-tag {
-  background-color: #21262d;
-  color: #8b949e;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-}
-
-.date-cell {
-  font-size: 12px;
-  color: #8b949e;
-}
-
-.status-badge {
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 12px;
-  text-transform: uppercase;
-}
-
-.badge-pending {
-  background-color: rgba(227, 179, 65, 0.2);
-  color: #e3b341;
-}
-
-.badge-approved {
-  background-color: rgba(46, 160, 67, 0.2);
-  color: #3fb950;
-}
-
-.badge-rejected {
-  background-color: rgba(248, 81, 73, 0.2);
-  color: #f85149;
-}
-
-.badge-canceled {
-  background-color: rgba(139, 148, 158, 0.2);
-  color: #8b949e;
-}
-
-.row-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.btn-action {
-  padding: 4px 10px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  border: 1px solid transparent;
-  transition: all 0.2s ease;
-}
-
-.btn-view {
-  background-color: #21262d;
-  border-color: #30363d;
-  color: #c9d1d9;
-}
-
-.btn-view:hover {
-  border-color: #58a6ff;
-  color: #58a6ff;
-}
-
-.btn-approve {
-  background-color: rgba(46, 160, 67, 0.15);
-  border-color: rgba(46, 160, 67, 0.4);
-  color: #3fb950;
-}
-
-.btn-approve:hover {
-  background-color: #238636;
-  color: #fff;
-}
-
-.btn-reject {
-  background-color: rgba(248, 81, 73, 0.15);
-  border-color: rgba(248, 81, 73, 0.4);
-  color: #f85149;
-}
-
-.btn-reject:hover {
-  background-color: #da3633;
-  color: #fff;
-}
-
-/* Pagination */
-.pagination-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 20px;
-  background-color: #0d1117;
-  border-top: 1px solid #30363d;
-}
-
-.pagination-info {
-  font-size: 12px;
-  color: #8b949e;
-}
-
-.pagination-controls {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.btn-page {
-  padding: 5px 12px;
-  background-color: #21262d;
-  border: 1px solid #30363d;
-  border-radius: 4px;
-  color: #c9d1d9;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.btn-page:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 .page-indicator {
   font-size: 12px;
-  color: #8b949e;
+  color: #94a3b8;
 }
 
 /* Buttons */
@@ -1000,30 +1092,19 @@ onMounted(() => {
   border: 1px solid transparent;
 }
 
-.btn-export {
-  background-color: #21262d;
-  border-color: #30363d;
-  color: #58a6ff;
-}
-
-.btn-export:hover:not(:disabled) {
-  background-color: #30363d;
-  border-color: #58a6ff;
-}
-
 .btn-outline {
   background-color: transparent;
-  border-color: #30363d;
-  color: #c9d1d9;
+  border-color: #334155;
+  color: #cbd5e1;
 }
 
 .btn-success {
-  background-color: #238636;
+  background-color: #059669;
   color: #fff;
 }
 
 .btn-danger {
-  background-color: #da3633;
+  background-color: #dc2626;
   color: #fff;
 }
 
@@ -1034,20 +1115,19 @@ onMounted(() => {
   gap: 10px;
   padding: 12px 16px;
   border-radius: 6px;
-  margin-bottom: 20px;
   font-size: 13px;
 }
 
 .alert-success {
-  background-color: rgba(46, 160, 67, 0.15);
-  border: 1px solid rgba(46, 160, 67, 0.4);
-  color: #3fb950;
+  background-color: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  color: #34d399;
 }
 
 .alert-danger {
-  background-color: rgba(248, 81, 73, 0.15);
-  border: 1px solid rgba(248, 81, 73, 0.4);
-  color: #f85149;
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #f87171;
 }
 
 .alert-close {
@@ -1074,8 +1154,8 @@ onMounted(() => {
 }
 
 .modal-card {
-  background-color: #161b22;
-  border: 1px solid #30363d;
+  background-color: #1e293b;
+  border: 1px solid #334155;
   border-radius: 8px;
   width: 100%;
   max-width: 480px;
@@ -1087,53 +1167,53 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 16px 20px;
-  border-bottom: 1px solid #30363d;
+  border-bottom: 1px solid #334155;
 }
 
 .modal-title {
   font-size: 16px;
   font-weight: 600;
-  color: #f0f6fc;
+  color: #f1f5f9;
   margin: 0;
 }
 
 .modal-close {
   background: transparent;
   border: none;
-  color: #8b949e;
+  color: #94a3b8;
   cursor: pointer;
 }
 
 .modal-body {
   padding: 20px;
   font-size: 14px;
-  color: #c9d1d9;
+  color: #cbd5e1;
 }
 
 .info-callout {
-  background-color: rgba(56, 139, 253, 0.1);
-  border-left: 3px solid #58a6ff;
+  background-color: rgba(56, 189, 248, 0.1);
+  border-left: 3px solid #38bdf8;
   padding: 10px 12px;
   border-radius: 0 4px 4px 0;
   margin-top: 12px;
   font-size: 12px;
-  color: #58a6ff;
+  color: #38bdf8;
 }
 
 .form-control {
   width: 100%;
   padding: 10px;
-  background-color: #0d1117;
-  border: 1px solid #30363d;
+  background-color: #0f172a;
+  border: 1px solid #334155;
   border-radius: 6px;
-  color: #e6edf3;
+  color: #f1f5f9;
   font-size: 13px;
   box-sizing: border-box;
   resize: vertical;
 }
 
 .error-text {
-  color: #f85149;
+  color: #f87171;
   font-size: 12px;
   margin: 6px 0 0;
 }
@@ -1143,6 +1223,6 @@ onMounted(() => {
   justify-content: flex-end;
   gap: 10px;
   padding: 14px 20px;
-  border-top: 1px solid #30363d;
+  border-top: 1px solid #334155;
 }
 </style>

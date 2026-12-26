@@ -329,15 +329,15 @@ function formatDate(iso: string | undefined): string {
 
 <style scoped>
 .diff-viewer {
-  background-color: #161b22;
-  border: 1px solid #30363d;
+  background-color: #1e293b;
+  border: 1px solid #334155;
   border-radius: 8px;
   padding: 20px;
   margin-top: 20px;
 }
 
 .diff-header {
-  border-bottom: 1px solid #30363d;
+  border-bottom: 1px solid #334155;
   padding-bottom: 16px;
   margin-bottom: 20px;
 }
@@ -352,7 +352,7 @@ function formatDate(iso: string | undefined): string {
 .diff-title {
   font-size: 16px;
   font-weight: 600;
-  color: #f0f6fc;
+  color: #f1f5f9;
   margin: 0;
 }
 
@@ -361,15 +361,15 @@ function formatDate(iso: string | undefined): string {
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 12px;
-  background-color: rgba(56, 139, 253, 0.15);
-  color: #58a6ff;
-  border: 1px solid rgba(56, 139, 253, 0.3);
+  background-color: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 .changes-count-badge.no-changes {
-  background-color: rgba(139, 148, 158, 0.15);
-  color: #8b949e;
-  border-color: rgba(139, 148, 158, 0.3);
+  background-color: rgba(100, 116, 139, 0.15);
+  color: #94a3b8;
+  border-color: rgba(100, 116, 139, 0.3);
 }
 
 .version-selectors-row {
@@ -387,27 +387,27 @@ function formatDate(iso: string | undefined): string {
 
 .selector-label {
   font-size: 13px;
-  color: #8b949e;
+  color: #94a3b8;
 }
 
 .version-select {
   padding: 6px 12px;
-  background-color: #0d1117;
-  border: 1px solid #30363d;
+  background-color: #0f172a;
+  border: 1px solid #334155;
   border-radius: 6px;
-  color: #e6edf3;
+  color: #f1f5f9;
   font-size: 13px;
 }
 
 .diff-arrow {
-  color: #58a6ff;
+  color: #38bdf8;
   font-size: 16px;
 }
 
 .diff-same-version-note {
-  background-color: rgba(227, 179, 65, 0.1);
-  border: 1px solid rgba(227, 179, 65, 0.3);
-  color: #e3b341;
+  background-color: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  color: #fbbf24;
   padding: 10px 14px;
   border-radius: 6px;
   font-size: 13px;
@@ -421,16 +421,16 @@ function formatDate(iso: string | undefined): string {
 }
 
 .diff-field-card {
-  background-color: #0d1117;
-  border: 1px solid #30363d;
+  background-color: #0f172a;
+  border: 1px solid #334155;
   border-radius: 6px;
   padding: 14px;
   transition: border-color 0.2s ease;
 }
 
 .diff-field-card.is-modified {
-  border-color: rgba(56, 139, 253, 0.5);
-  background-color: rgba(56, 139, 253, 0.02);
+  border-color: rgba(56, 189, 248, 0.5);
+  background-color: rgba(56, 189, 248, 0.02);
 }
 
 .field-header {
@@ -443,7 +443,7 @@ function formatDate(iso: string | undefined): string {
 .field-name {
   font-size: 13px;
   font-weight: 600;
-  color: #f0f6fc;
+  color: #f1f5f9;
 }
 
 .delta-tag {
@@ -454,13 +454,13 @@ function formatDate(iso: string | undefined): string {
 }
 
 .tag-changed {
-  background-color: rgba(227, 179, 65, 0.2);
-  color: #e3b341;
+  background-color: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
 }
 
 .tag-same {
-  background-color: rgba(139, 148, 158, 0.15);
-  color: #8b949e;
+  background-color: rgba(100, 116, 139, 0.15);
+  color: #94a3b8;
 }
 
 .field-diff-content {
@@ -477,18 +477,18 @@ function formatDate(iso: string | undefined): string {
 
 .col-version-label {
   font-size: 11px;
-  color: #8b949e;
+  color: #94a3b8;
   font-weight: 600;
   text-transform: uppercase;
 }
 
 .diff-box {
-  background-color: #161b22;
-  border: 1px solid #30363d;
+  background-color: #1e293b;
+  border: 1px solid #334155;
   border-radius: 4px;
   padding: 8px 12px;
   font-size: 13px;
-  color: #c9d1d9;
+  color: #cbd5e1;
   min-height: 38px;
   box-sizing: border-box;
 }
@@ -500,24 +500,24 @@ function formatDate(iso: string | undefined): string {
 
 .text-strikethrough {
   text-decoration: line-through;
-  color: #f85149;
-  background-color: rgba(248, 81, 73, 0.08);
+  color: #f87171;
+  background-color: rgba(239, 68, 68, 0.08);
 }
 
 .text-highlight-green {
-  color: #3fb950;
+  color: #34d399;
   font-weight: 600;
-  background-color: rgba(46, 160, 67, 0.08);
+  background-color: rgba(16, 185, 129, 0.08);
 }
 
 .box-removed-tint {
-  background-color: rgba(248, 81, 73, 0.08);
-  border-color: rgba(248, 81, 73, 0.3);
+  background-color: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.3);
 }
 
 .box-added-tint {
-  background-color: rgba(46, 160, 67, 0.08);
-  border-color: rgba(46, 160, 67, 0.3);
+  background-color: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.3);
 }
 
 .sample-links {
@@ -537,7 +537,7 @@ function formatDate(iso: string | undefined): string {
 }
 
 .link-text {
-  color: #58a6ff;
+  color: #38bdf8;
   text-decoration: none;
   word-break: break-all;
 }
@@ -558,33 +558,33 @@ function formatDate(iso: string | undefined): string {
 }
 
 .delta-indicator.added {
-  background-color: rgba(46, 160, 67, 0.2);
-  color: #3fb950;
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
 }
 
 .delta-indicator.removed {
-  background-color: rgba(248, 81, 73, 0.2);
-  color: #f85149;
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #f87171;
 }
 
 .item-added {
-  background-color: rgba(46, 160, 67, 0.1);
+  background-color: rgba(16, 185, 129, 0.1);
   padding: 4px 6px;
   border-radius: 4px;
 }
 
 .item-removed {
-  background-color: rgba(248, 81, 73, 0.1);
+  background-color: rgba(239, 68, 68, 0.1);
   padding: 4px 6px;
   border-radius: 4px;
 }
 
 .text-muted {
-  color: #8b949e;
+  color: #94a3b8;
 }
 
 .text-danger {
-  color: #f85149;
+  color: #f87171;
 }
 
 .text-xs {

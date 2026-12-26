@@ -263,8 +263,8 @@ onMounted(() => {
             <div class="header-identity">
               <div class="avatar-box">
                 <img
-                  v-if="creator.user?.avatar_path"
-                  :src="creator.user.avatar_path"
+                  v-if="creator.user?.avatar_url"
+                  :src="creator.user.avatar_url"
                   :alt="creator.pen_name"
                   class="avatar-image"
                 />

@@ -251,6 +251,25 @@ class CreatorManagementApiTest extends TestCase
         $this->actingAs($this->creator, 'sanctum')->getJson('/api/admin/creators')->assertStatus(403);
     }
 
+    /** Admin pages show the avatar from its public URL, not from the storage path. */
+    public function test_admin_creator_list_returns_the_public_avatar_url(): void
+    {
+        $user = User::factory()->create(['role' => 'creator', 'is_active' => true, 'avatar_path' => 'avatars/thu.jpg']);
+        CreatorProfile::create([
+            'user_id' => $user->id,
+            'creator_code' => 'CR-900001',
+            'pen_name' => 'Bút Danh Có Ảnh',
+            'pen_name_canonical' => 'bút danh có ảnh',
+            'bio' => 'Bio',
+            'status' => 'active',
+            'approved_at' => now(),
+        ]);
+
+        $creators = $this->actingAs($this->admin, 'sanctum')->getJson('/api/admin/creators')->assertOk()->json('data');
+
+        $this->assertStringEndsWith('/storage/avatars/thu.jpg', collect($creators)->firstWhere('user_id', $user->id)['user']['avatar_url']);
+    }
+
     /**
      * 11. Admin can list applications with filters, statistics counters, and search.
      */
