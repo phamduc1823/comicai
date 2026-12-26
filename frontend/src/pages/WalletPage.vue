@@ -423,7 +423,7 @@ function formatOrderStatus(status: string): { label: string; class: string } {
           </div>
 
           <p class="modal-desc">
-            Coin là đơn vị tiền tệ nội bộ của BlueToon dùng để mở khóa bản quyền các bộ truyện VIP. Các gói nạp cố định và ưu đãi hiện hành:
+            Các gói nạp
           </p>
 
           <div class="rate-table-wrapper">
@@ -456,17 +456,6 @@ function formatOrderStatus(status: string): { label: string; class: string } {
                 </tr>
               </tbody>
             </table>
-          </div>
-
-          <div class="modal-benefits-note">
-            <p class="benefit-item">
-              <span class="benefit-bullet" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-              <span><strong>Sở hữu vĩnh viễn:</strong> Chỉ cần thanh toán Coin 1 lần để sở hữu toàn bộ các chương hiện tại và tất cả các chương mới phát hành sau này của truyện VIP.</span>
-            </p>
-            <p class="benefit-item">
-              <span class="benefit-bullet" aria-hidden="true"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-              <span><strong>Ủng hộ tác giả:</strong> 70% doanh thu truyện VIP được phân phối trực tiếp đến ví của tác giả sáng tác.</span>
-            </p>
           </div>
         </div>
 
@@ -1375,10 +1364,10 @@ function formatOrderStatus(status: string): { label: string; class: string } {
 }
 
 .modal-desc {
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
+  font-size: var(--font-size-base);
+  font-weight: 700;
+  color: var(--color-text-primary);
   margin: 0;
-  line-height: 1.5;
 }
 
 .rate-table-wrapper {
@@ -1428,29 +1417,6 @@ function formatOrderStatus(status: string): { label: string; class: string } {
 .discount-tag.has-deal {
   color: #16a34a;
   background: rgba(22, 163, 74, 0.1);
-}
-
-.modal-benefits-note {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: var(--color-bg);
-  padding: var(--spacing-md);
-  border-radius: var(--radius-md);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
-  line-height: 1.5;
-}
-
-.benefit-item {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-}
-
-.benefit-bullet {
-  color: #16a34a;
-  font-weight: 700;
 }
 
 .modal-footer {
